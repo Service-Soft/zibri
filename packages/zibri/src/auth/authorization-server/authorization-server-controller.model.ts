@@ -14,6 +14,7 @@ import { Param } from '../../routing/decorators/param.decorator';
 import { Post } from '../../routing/decorators/post.decorator';
 import { Newable } from '../../types/newable.type';
 import { Ms } from '../../utilities/ms';
+import { UrlUtilities } from '../../utilities/url.utilities';
 import { Auth } from '../decorators/auth.decorator';
 import { AuthorizationServerControllerClass } from './authorization-server-controller-class.type';
 import { AuthorizationServerControllerOptions } from './authorization-server-controller-options.model';
@@ -136,7 +137,7 @@ function toEndpoint(
         throw new InternalError('The issuer of the authorization server is the baseUrl of the application, which is not set.');
     }
     return {
-        issuer: baseUrl.replace(/\/+$/, ''),
+        issuer: UrlUtilities.withoutTrailingSlashes(baseUrl),
         url: ControllerUtilities.resolveUrl(controller),
         introspectionPermission: options.introspectionPermission,
         resources: options.resources,

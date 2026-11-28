@@ -61,6 +61,8 @@ describe('NetworkAddressUtilities', () => {
             '::ffff:a00:5',
             '0:0:0:0:0:ffff:7f00:1',
             '2002:a00:5::%eth0',
+            '::ffff:127.0.0.1%eth0',
+            '64:ff9b::10.0.0.1%9',
             // teredo, and translation for local use, where each network chooses where the ipv4 address goes
             '2001:0:4136:e378:8000:63bf:3fff:fdd2',
             '64:ff9b:1::808:808'

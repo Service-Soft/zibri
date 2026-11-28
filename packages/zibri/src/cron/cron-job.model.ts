@@ -1,4 +1,4 @@
-import cron, { Logger as NodeCronLogger, ScheduledTask, TaskContext } from 'node-cron';
+import cron, { ScheduledTask } from 'node-cron';
 
 import { Repository } from '../data-source/repository/repository';
 import { ZIBRI_DI_TOKENS } from '../di/default/zibri-di-tokens.default';
@@ -69,6 +69,17 @@ export type CronConfig = OmitStrict<
 };
 
 /**
+ * How long a job waits for its next slot at most before it looks at the clock again: a timer of more than about 24 days
+ * fires at once.
+ */
+const MAX_SLOT_WAIT_IN_MS: number = Ms.DAY;
+
+/**
+ * How late a job without `catchUpWithinInMs` may reach a slot and still run it.
+ */
+const DEFAULT_LATE_SLOT_TOLERANCE_IN_MS: number = Ms.SECOND;
+
+/**
  * The initial configuration that needs to be provided for a cron job.
  */
 export type InitialCronConfig = Partial<CronConfig> & Pick<CronConfig, 'name' | 'cron'>;
@@ -108,9 +119,20 @@ export abstract class CronJob {
     protected entity: CronJobEntity | undefined;
 
     /**
-     * The node cron scheduled task.
+     * The schedule: which moments it names, and which come next, in the time zone of the job. Never started, as the
+     * job waits for its slots itself.
      */
     protected task: ScheduledTask | undefined;
+
+    /**
+     * Fires at the next slot, while the job is on the schedule.
+     */
+    private slotTimer: NodeJS.Timeout | undefined;
+
+    /**
+     * Start the runs of slots reached, each after its random delay.
+     */
+    private readonly delayTimers: Set<NodeJS.Timeout> = new Set();
 
     /**
      * Runs a given execution if this instance is the one that runs it, so that a job scheduled on
@@ -293,7 +315,8 @@ export abstract class CronJob {
         }
 
         if (this.entity.runOnInit && await this.claimsStartupRun()) {
-            await this.task.execute();
+            // a run of no slot, which start claimed above
+            await this.runReportingErrors(undefined);
         }
         await this.resume();
     }
@@ -312,7 +335,117 @@ export abstract class CronJob {
         if (this.entity.state !== CronJobState.ACTIVE) {
             return;
         }
-        await this.task.start();
+        this.stopSchedule();
+        const [next] = this.resolveNextRuns(1);
+        if (next != undefined) {
+            this.waitForSlot(next);
+        }
+        await Promise.resolve();
+    }
+
+    /**
+     * Waits for a slot, and reaches it once its time came.
+     * @param slot - The slot.
+     */
+    private waitForSlot(slot: Date): void {
+        clearTimeout(this.slotTimer);
+        const waitInMs: number = Math.min(Math.max(0, slot.getTime() - Date.now()), MAX_SLOT_WAIT_IN_MS);
+        this.slotTimer = setTimeout(() => this.reachSlot(slot), waitInMs);
+    }
+
+    /**
+     * Decides what a slot whose timer fired comes to, and waits for the next one.
+     *
+     * One decision however far the clock moved: the latest slot that passed runs when it is no later than
+     * `catchUpWithinInMs`, every other one is missed and named once in a warning.
+     * @param slot - The slot the timer was set for.
+     */
+    private reachSlot(slot: Date): void {
+        const now: number = Date.now();
+        // early: the wait was capped, or the clock stepped back. Waited for again rather than the schedule read from
+        // now, which would run the slots of the time stepped back over a second time
+        if (now < slot.getTime()) {
+            this.waitForSlot(slot);
+            return;
+        }
+        const toleranceInMs: number = this.catchUpWithinInMs ?? DEFAULT_LATE_SLOT_TOLERANCE_IN_MS;
+        // searched back from now no further than the tolerance: a clock stepped a week ahead passed a week of slots, of
+        // which at most the latest runs, and walking each of them blocked the process for as long as it took
+        const latest: Date | undefined = this.findLatestSlot(new Date(now), Math.max(slot.getTime() - 1, now - toleranceInMs - 1));
+        if (latest?.getTime() !== slot.getTime()) {
+            const runs: string = latest == undefined ? '' : `, and runs the one at ${latest.toISOString()}`;
+            const reached: string = new Date(now).toISOString();
+            this.logger.warn(`cron job "${this.name}": missed the slots from ${slot.toISOString()} to ${reached}${runs}`);
+        }
+        const next: Date | undefined = this.resolveNextRuns(2).find(run => run.getTime() > now);
+        if (next != undefined) {
+            this.waitForSlot(next);
+        }
+        if (latest != undefined) {
+            this.runAfterRandomDelay(latest);
+        }
+    }
+
+    /**
+     * Runs a slot after up to `maxRandomDelayInMs`, at random.
+     * @param slot - The slot.
+     */
+    private runAfterRandomDelay(slot: Date): void {
+        const delayInMs: number = Math.floor(Math.random() * this.fullInitialConfig.maxRandomDelayInMs);
+        if (delayInMs === 0) {
+            void this.runReportingErrors(slot);
+            return;
+        }
+        const timer: NodeJS.Timeout = setTimeout(() => {
+            this.delayTimers.delete(timer);
+            void this.runReportingErrors(slot);
+        }, delayInMs);
+        this.delayTimers.add(timer);
+    }
+
+    /**
+     * Runs the job, logging what the run threw past its own handling, such as a failed claim of its slot.
+     * @param scheduledAt - The slot the run is for, if it is for one.
+     */
+    private async runReportingErrors(scheduledAt: Date | undefined): Promise<void> {
+        try {
+            await this.runOnTick(scheduledAt);
+        }
+        catch (error) {
+            this.logger.error(new InternalError(`cron job "${this.name}": failed`, { cause: error }));
+        }
+    }
+
+    /**
+     * Takes the job off the schedule: no slot is waited for, and no run waiting for its random delay starts.
+     */
+    private stopSchedule(): void {
+        clearTimeout(this.slotTimer);
+        this.slotTimer = undefined;
+        for (const timer of this.delayTimers) {
+            clearTimeout(timer);
+        }
+        this.delayTimers.clear();
+    }
+
+    /**
+     * Finds the latest moment the schedule names, searched back from a moment one second at a time.
+     * @param from - The moment to search back from.
+     * @param afterInMs - Where the search ends: a moment at or before it is not found.
+     * @returns The moment, or undefined when the schedule names none in between.
+     * @throws When the cron job has not been initialized yet.
+     */
+    findLatestSlot(from: Date, afterInMs: number): Date | undefined {
+        // a second at a time rather than computed, as the schedule answers whether a moment is on it and which come
+        // next, never which came last. Whole seconds, as no cron expression names a moment between two of them. The cost
+        // is the seconds in between, so a caller bounds them
+        for (let ms: number = Math.floor(from.getTime() / Ms.SECOND) * Ms.SECOND; ms > afterInMs; ms -= Ms.SECOND) {
+            const candidate: Date = new Date(ms);
+            if (this.matches(candidate)) {
+                return candidate;
+            }
+        }
+        return undefined;
     }
 
     /**
@@ -337,61 +470,34 @@ export abstract class CronJob {
      */
     async shutdown(): Promise<void> {
         this.stopping.abort();
-        await this.task?.stop();
+        this.stopSchedule();
+        await Promise.resolve();
     }
 
     /**
-     * Builds the node cron task, without starting it.
+     * Builds the schedule of the job, which it reads its slots from.
      * @throws When the cron job has not been initialized yet.
      */
     protected createTask(): void {
         if (!this.entity) {
             throw new CronJobNotInitializedError();
         }
-        this.task = cron.createTask(this.entity.cron, async (context: TaskContext) => await this.runOnTick(context.date), {
-            maxRandomDelay: this.fullInitialConfig.maxRandomDelayInMs,
+        // node-cron reads the schedule and is never started: its runner walks every slot between the one it waited for
+        // and the clock, one by one, so a clock that stepped ahead blocked the process for as long as that took
+        this.task = cron.createTask(this.entity.cron, () => undefined, {
             // without this the expression is read in whatever zone the machine is set to, so the same
             // schedule fires at a different moment on a laptop than in production, and moves by an
             // hour twice a year anywhere that observes daylight saving. And in UTC where that is the
             // same moments: node-cron skips the hour a zone goes through twice when its clocks go back
-            timezone: CronExpression.resolveTimezoneOfTask(this.entity.cron, this.entity.timezone),
-            // a slot node-cron reaches late because the event loop was blocked is the same question as
-            // one no instance was up for, so the one option answers both. Unset keeps node-cron's own
-            // tolerance. Several slots passed run as one, the most recent, like a catch-up at start.
-            missedExecutionTolerance: this.entity.catchUpWithinInMs ?? undefined,
-            // node-cron writes to the console otherwise, past the app's logger
-            logger: this.resolveTaskLogger(),
-            // not node-cron's own coordination: that only elects before the body and holds nothing
-            // across it. The election happens in runOnTick, around the run
-            name: this.entity.name
+            timezone: CronExpression.resolveTimezoneOfTask(this.entity.cron, this.entity.timezone)
         });
-    }
-
-    /**
-     * Builds the logger node-cron writes to, which hands everything to the app's logger under this
-     * job's name.
-     * @returns The logger for the node cron task.
-     */
-    private resolveTaskLogger(): NodeCronLogger {
-        const prefix: string = `cron job "${this.name}":`;
-        return {
-            info: (message: string) => this.logger.info(`${prefix} ${message}`),
-            warn: (message: string) => this.logger.warn(`${prefix} ${message}`),
-            error: (message: string | Error, error?: Error) => this.logger.error(typeof message === 'string'
-                ? new InternalError(`${prefix} ${message}`, { cause: error })
-                : new InternalError(`${prefix} failed`, { cause: message })),
-            debug: (message: string | Error, error?: Error) => this.logger.debug(
-                `${prefix} ${typeof message === 'string' ? message : message.message}`,
-                { error: error ?? (typeof message === 'string' ? undefined : message) }
-            )
-        };
     }
 
     /**
      * Decides whether this instance is the one that performs the startup run.
      *
      * A startup run is not a slot on the schedule, so there is no scheduled time for the replicas to
-     * agree on and `task.execute` runs whatever it is given without asking anybody. What they can all
+     * agree on, and the run of no slot asks nobody. What they can all
      * agree on is the slot that is coming: every instance of a rolling deploy computes the same next
      * fire time, so that is what the claim is keyed on. An instance restarting a week later sees a
      * different one and runs again, which is the point of the option.
@@ -408,9 +514,8 @@ export abstract class CronJob {
             return true;
         }
 
-        // `getNextRuns` rather than `getNextRun`, which answers null for a task that is not on the
-        // schedule yet - and the startup run happens before the task is started, so that is every
-        // single time. Both read the same matcher, so the slot they name is the same one.
+        // `getNextRuns` rather than `getNextRun`, which answers null for a task that is not started,
+        // and the task never is: the job waits for its slots itself.
         const [nextRun] = this.task.getNextRuns(1);
         if (nextRun == undefined) {
             // no slot to key on means nothing for the instances to agree on. Refusing here would
@@ -424,7 +529,7 @@ export abstract class CronJob {
         // deploy started after that won the same key again and repeated the run. Never less than the
         // execution lease, so a slot a moment away does not make a claim that lapses on arrival.
         const untilSlotInMs: number = nextRun.getTime() - Date.now();
-        // the claim alone: the startup run itself is node-cron's to execute once this answers
+        // the claim alone: start runs the startup run once this answers
         return await this.runExecution(
             `${this.entity.name}:startup:${nextRun.toISOString()}`,
             Math.max(untilSlotInMs, inject(ZIBRI_DI_TOKENS.CRON_EXECUTION_LEASE_IN_MS)),
@@ -627,7 +732,7 @@ export abstract class CronJob {
         if (stored.state !== CronJobState.ACTIVE) {
             this.entity.state = stored.state;
             this.entity.previousState = stored.previousState;
-            await this.task.stop();
+            this.stopSchedule();
             return false;
         }
         if (stored.cron === this.entity.cron) {
@@ -659,7 +764,7 @@ export abstract class CronJob {
 
         if (stored.cron !== this.entity.cron) {
             this.entity.cron = stored.cron;
-            await this.task.stop();
+            this.stopSchedule();
             await this.task.destroy();
             this.createTask();
             await this.resume();
@@ -670,7 +775,7 @@ export abstract class CronJob {
             return;
         }
         if (!this.active && wasActive) {
-            await this.task.stop();
+            this.stopSchedule();
         }
     }
 
@@ -752,7 +857,7 @@ export abstract class CronJob {
             throw new CronJobNotInitializedError();
         }
 
-        await this.task.stop();
+        this.stopSchedule();
         await this.moveToState(CronJobState.STOPPED_ON_ERROR, this.entity.state);
     }
 
@@ -800,7 +905,7 @@ export abstract class CronJob {
             throw new CronJobNotInitializedError();
         }
 
-        await this.task.stop();
+        this.stopSchedule();
         await this.moveToState(CronJobState.INACTIVE);
     }
 
@@ -820,7 +925,7 @@ export abstract class CronJob {
         if (this.fullInitialConfig.syncToDataSource) {
             await this.cronJobRepository.updateAll({ name: this.fullInitialConfig.name }, { cron: this.entity.cron });
         }
-        await this.task.stop();
+        this.stopSchedule();
         await this.task.destroy();
         this.createTask();
         await this.resume();
@@ -852,7 +957,7 @@ export abstract class CronJob {
         if (this.fullInitialConfig.syncToDataSource) {
             await this.cronJobRepository.updateAll({ name: this.fullInitialConfig.name }, { ...data });
         }
-        await this.task.stop();
+        this.stopSchedule();
         await this.task.destroy();
         this.createTask();
         await this.resume();

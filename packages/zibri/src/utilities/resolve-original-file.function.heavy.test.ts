@@ -16,7 +16,7 @@ import { UUIDUtilities } from '../utilities/uuid.utilities';
  */
 const PROJECT_FILES: Record<string, string> = {
     'package.json': JSON.stringify({ name: 'bundled-source-files', version: '1.0.0', private: true }),
-    'tsconfig.json': JSON.stringify({ compilerOptions: { outDir: 'dist' }, extends: 'zibri/tsconfig.application.json', include: ['src'] }),
+    'tsconfig.json': JSON.stringify({ compilerOptions: { outDir: 'dist', rootDir: '.' }, extends: 'zibri/tsconfig.application.json', include: ['src'] }),
     'webpack.config.js': `
         const { resolveWebpackConfiguration } = require('zibri/webpack');
 

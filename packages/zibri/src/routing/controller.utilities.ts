@@ -1,6 +1,7 @@
 import { InternalError } from '../error-handling/internal-error.model';
 import { GlobalRegistry } from '../global/global-registry';
 import { MetadataUtilities } from '../utilities/metadata.utilities';
+import { UrlUtilities } from '../utilities/url.utilities';
 import { ControllerData } from './decorators/controller.decorator';
 
 /**
@@ -23,6 +24,6 @@ export abstract class ControllerUtilities {
         if (data == undefined) {
             throw new InternalError(`${controller.name} is no controller, so it has no url.`);
         }
-        return `${baseUrl.replace(/\/+$/, '')}${data.baseRoute === '/' ? '' : data.baseRoute}`;
+        return `${UrlUtilities.withoutTrailingSlashes(baseUrl)}${data.baseRoute === '/' ? '' : data.baseRoute}`;
     }
 }

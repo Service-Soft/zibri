@@ -20,6 +20,7 @@ import { Post } from '../../routing/decorators/post.decorator';
 import { Put } from '../../routing/decorators/put.decorator';
 import { Newable } from '../../types/newable.type';
 import { MetadataUtilities } from '../../utilities/metadata.utilities';
+import { UrlUtilities } from '../../utilities/url.utilities';
 import { Auth } from '../decorators/auth.decorator';
 import { ApiKeyAuthStrategy } from '../strategies/api-key/api-key.auth-strategy';
 import { BaseScimProvisioner } from './base-scim-provisioner';
@@ -103,7 +104,7 @@ export function ScimController(
             const path: string = controller.baseRoute === '/' ? '' : controller.baseRoute;
             return {
                 provisioner,
-                url: `${baseUrl.replace(/\/+$/, '')}${path}`,
+                url: `${UrlUtilities.withoutTrailingSlashes(baseUrl)}${path}`,
                 maxBulkOperations: options.bulk?.maxOperations ?? DEFAULT_MAX_BULK_OPERATIONS,
                 maxBulkPayloadSize: fileSizeToBytes(maxBulkPayloadSize).toNumber(),
                 maxResults: options.maxResults ?? DEFAULT_MAX_RESULTS

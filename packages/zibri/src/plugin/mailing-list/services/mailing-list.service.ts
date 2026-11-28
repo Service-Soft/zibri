@@ -25,6 +25,7 @@ import { TsxUtilities } from '../../../tsx/tsx.utilities';
 import { Newable } from '../../../types/newable.type';
 import { OmitStrict } from '../../../types/omit-strict.type';
 import { PromiseUtilities } from '../../../utilities/promise.utilities';
+import { UrlUtilities } from '../../../utilities/url.utilities';
 import { MailingListController } from '../mailing-list.controller';
 import { ZIBRI_MAILING_LIST_PLUGIN_DI_TOKENS } from '../mailing-list.tokens';
 import { type MailingListBaseEmailTemplate, MailingListTemplateData } from '../models/mailing-list-base-email-template.model';
@@ -178,7 +179,7 @@ export class MailingListService implements MailingListServiceInterface, OnAppIni
      * @throws An InternalError when neither is there.
      */
     protected resolvePagesUrl(): string {
-        return this.pagesUrl == undefined ? this.resolveControllerUrl() : this.pagesUrl.replace(/\/+$/, '');
+        return this.pagesUrl == undefined ? this.resolveControllerUrl() : UrlUtilities.withoutTrailingSlashes(this.pagesUrl);
     }
 
     /**
