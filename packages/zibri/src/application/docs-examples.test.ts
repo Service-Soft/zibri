@@ -418,7 +418,6 @@ describe('the examples in docs/', () => {
             resolveJsonModule: true,
             skipLibCheck: true,
             noEmit: true,
-            baseUrl: __dirname,
             paths: {
                 zibri: [path.join(__dirname, '..', 'index.ts')],
                 'zibri/plugin/*': [path.join(__dirname, '..', 'plugin', '*', 'index.ts')],

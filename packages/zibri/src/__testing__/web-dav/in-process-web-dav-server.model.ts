@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { createServer, IncomingMessage, Server, ServerResponse } from 'node:http';
 import { AddressInfo } from 'node:net';
 
+import { UrlUtilities } from '../../utilities/url.utilities';
 import { WebDavConnection } from '../../web-dav/web-dav-connection.model';
 
 /**
@@ -402,7 +403,7 @@ export class InProcessWebDavServer {
                 this.handleShares(request, response, url, header('ocs-apirequest'), body);
                 return;
             }
-            const trimmed: string = path.replace(/\/+$/, '');
+            const trimmed: string = UrlUtilities.withoutTrailingSlashes(path);
             if (trimmed === this.trashBinPath || trimmed.startsWith(`${this.trashBinPath}/`)) {
                 this.handleTrashBin(request.method ?? '', response, trimmed);
                 return;
@@ -587,7 +588,9 @@ export class InProcessWebDavServer {
     }
 
     private moveTo(response: ServerResponse, path: string, destination: string | undefined, overwrite: boolean): void {
-        const to: string = decodeURIComponent(new URL(destination ?? '', this.origin).pathname.slice(DAV_PATH.length)).replace(/\/+$/, '');
+        const to: string = UrlUtilities.withoutTrailingSlashes(
+            decodeURIComponent(new URL(destination ?? '', this.origin).pathname.slice(DAV_PATH.length))
+        );
         if (!this.files.has(path) && (path === '' || !this.folders.has(path))) {
             this.answer(response, 404);
             return;
@@ -634,7 +637,7 @@ export class InProcessWebDavServer {
 
     private search(response: ServerResponse, body: string): void {
         // the scope as Nextcloud reads it, a path relative to the WebDAV root, and the id the search is for
-        const scope: string = (/<d:href>([^<]*)<\/d:href>/.exec(body)?.[1] ?? '').replaceAll(/^\/+|\/+$/g, '');
+        const scope: string = UrlUtilities.withoutSurroundingSlashes(/<d:href>([^<]*)<\/d:href>/.exec(body)?.[1] ?? '');
         const fileId: string | undefined = /<d:literal>(\d+)<\/d:literal>/.exec(body)?.[1];
         const found: string[] = [...this.files].filter(([path, file]) => file.fileId === fileId && path.startsWith(`${scope}/`))
             .map(([path]) => path);

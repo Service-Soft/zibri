@@ -8,6 +8,7 @@ import { BadRequestError } from '../../../error-handling/errors/bad-request.erro
 import { InternalError } from '../../../error-handling/internal-error.model';
 import { $ts } from '../../../localization/translate.function';
 import { Ms } from '../../../utilities/ms';
+import { UrlUtilities } from '../../../utilities/url.utilities';
 import { TenantWebDavConnection } from '../../../web-dav/tenant-web-dav-connection.model';
 import { type ProjectAccess } from '../models/project-access.model';
 import { ProjectCalendarDefaults } from '../models/project-calendar-defaults.model';
@@ -256,7 +257,7 @@ export class WorkingCalendarService implements WorkingCalendarServiceInterface {
         return {
             target: target == undefined
                 ? null
-                : { connectionId: target.connectionId, calendarPath: target.calendarPath.replaceAll(/^\/+|\/+$/g, '') }
+                : { connectionId: target.connectionId, calendarPath: UrlUtilities.withoutSurroundingSlashes(target.calendarPath) }
         };
     }
 
@@ -293,7 +294,7 @@ export class WorkingCalendarService implements WorkingCalendarServiceInterface {
         if (this.options.calendarSync == undefined) {
             throw new BadRequestError($ts`A calendar to write the due dates into needs the calendar sync of your application turned on.`);
         }
-        const segments: string[] = target.calendarPath.replaceAll(/^\/+|\/+$/g, '').split('/');
+        const segments: string[] = UrlUtilities.withoutSurroundingSlashes(target.calendarPath).split('/');
         if (segments.some(segment => segment === '' || segment === '.' || segment === '..' || /[\\\0]/.test(segment))) {
             throw new BadRequestError(
                 $ts`The calendarPath of a calendar needs to be segments separated by "/", none of them empty, "." or "..".`

@@ -113,7 +113,6 @@ describe('the code of generated migrations', () => {
             noEmit: true,
             noUnusedLocals: true,
             noUnusedParameters: true,
-            baseUrl: __dirname,
             paths: { zibri: [path.join(__dirname, '..', '..', 'index.ts')] }
         });
 

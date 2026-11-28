@@ -3,6 +3,7 @@ import { repositoryTokenFor } from '../di/decorators/inject-repository.decorator
 import { Injectable } from '../di/decorators/injectable.decorator';
 import { inject } from '../di/inject.function';
 import { Ms } from '../utilities/ms';
+import { UrlUtilities } from '../utilities/url.utilities';
 import { WebDavClient } from '../web-dav/web-dav-client';
 import { WebDavNotFoundError } from '../web-dav/web-dav-not-found.error';
 import { WebDavPreconditionFailedError } from '../web-dav/web-dav-precondition-failed.error';
@@ -146,6 +147,6 @@ export class CalendarSyncService implements CalendarSyncServiceInterface {
      */
     private resolveHref(target: CalendarSyncTarget, uid: string): string {
         // a calendar named with the slash a collection ends in, or with one in front, is the same calendar
-        return `${target.calendarPath.replaceAll(/^\/+|\/+$/g, '')}/${uid}.ics`;
+        return `${UrlUtilities.withoutSurroundingSlashes(target.calendarPath)}/${uid}.ics`;
     }
 }

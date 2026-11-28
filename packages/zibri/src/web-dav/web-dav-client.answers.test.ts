@@ -623,7 +623,8 @@ describe('WebDavClient, creating a folder', () => {
     it('creates the folders above that do not exist, from the deepest up', async () => {
         const existing: Set<string> = new Set([FILES_PATH, `${FILES_PATH}Customers/`]);
         answering = request => {
-            const parent: string = request.url.replace(/[^/]+\/$/, '');
+            // the url of a folder ends in its slash, so its parent ends in the slash before that
+            const parent: string = request.url.slice(0, request.url.lastIndexOf('/', request.url.length - 2) + 1);
             if (!existing.has(parent)) {
                 return { status: HttpStatus.CONFLICT };
             }

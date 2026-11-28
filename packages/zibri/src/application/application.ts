@@ -69,6 +69,7 @@ import { Ms } from '../utilities/ms';
 import { NumberUtilities } from '../utilities/number.utilities';
 import { PromiseUtilities } from '../utilities/promise.utilities';
 import { RequiredEntities } from '../utilities/required-entities.model';
+import { UrlUtilities } from '../utilities/url.utilities';
 import { AppCommand } from './app-command.model';
 import { HstsOptions, ZibriApplicationOptions, ZibriApplicationSecurityOptions } from './application-options.model';
 import { ZIBRI_ENVIRONMENTS } from './zibri-environment.type';
@@ -95,6 +96,11 @@ const DEFAULT_SHUTDOWN_TIMEOUT_IN_MS: number = Ms.SECOND * 30;
  * How long the log is given to write what it holds before the process ends.
  */
 const LOG_FLUSH_TIMEOUT_IN_MS: number = Ms.SECOND * 5;
+
+/**
+ * How many of the requests still running a drain that timed out names, so that a busy server does not write them all.
+ */
+const MAX_NAMED_RUNNING_REQUESTS: number = 10;
 
 const defaultHstsOptions: HstsOptions = {
     maxAgeInSeconds: NumberUtilities.multiply(Ms.YEAR, 2).dividedBy(1000)
@@ -180,6 +186,11 @@ export class ZibriApplication {
      * The connections the http server handed over to another protocol, which it no longer ends.
      */
     private readonly upgradedSockets: Set<Duplex> = new Set();
+
+    /**
+     * The requests the http server is answering, which a drain that timed out names.
+     */
+    private readonly runningRequests: Set<IncomingMessage> = new Set();
 
     // eslint-disable-next-line jsdoc/require-returns
     /**
@@ -649,6 +660,8 @@ export class ZibriApplication {
                 res.end();
                 return;
             }
+            this.runningRequests.add(req);
+            res.once('close', () => this.runningRequests.delete(req));
             this.express(req, res);
         });
         server.maxHeadersCount = limits.maxHeaderCount + 1;
@@ -1132,7 +1145,14 @@ export class ZibriApplication {
             await PromiseUtilities.withTimeout(() => closed, drainTimeoutInMs);
         }
         catch {
-            this.logger.warn('requests were still running when the drain timed out, ending them');
+            // named, so that what holds up a shutdown is the route to look at rather than a guess. Without
+            // the query, which can carry what the log is not the place for
+            const running: string[] = [...this.runningRequests]
+                .map(req => `${req.method ?? ''} ${UrlUtilities.withoutQuery(req.url ?? '')}`);
+            const named: string = running.slice(0, MAX_NAMED_RUNNING_REQUESTS).join(', ');
+            const unnamed: number = running.length - MAX_NAMED_RUNNING_REQUESTS;
+            const more: string = unnamed > 0 ? ` and ${unnamed} more` : '';
+            this.logger.warn(`requests were still running when the drain timed out, ending them: ${named}${more}`);
             // stops the wait above from being unbounded rather than merely long: close on its own
             // never gives up on an open connection. The upgraded ones are not in the list it walks
             server.closeAllConnections();

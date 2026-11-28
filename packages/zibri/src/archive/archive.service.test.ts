@@ -123,8 +123,21 @@ async function createReceipt(tenant: string): Promise<ArchivedReceipt> {
     });
 }
 
+/**
+ * How long a request of these tests is given, its body included: well below the time of a test, so that one that is
+ * not answered is named rather than the test timing out around it.
+ */
+const REQUEST_TIMEOUT_IN_MS: number = Ms.SECOND * 2;
+
 async function send(tenant: string, path: string, init: RequestInit = {}): Promise<Response> {
-    return await fetch(`${baseUrl}${path}`, { ...init, headers: { 'x-tenant-id': tenant } });
+    const request: string = `${init.method ?? 'GET'} ${path}`;
+    try {
+        // the signal also ends reading the body, which is where a response that never finishes waits
+        return await fetch(`${baseUrl}${path}`, { ...init, headers: { 'x-tenant-id': tenant }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_IN_MS) });
+    }
+    catch (error) {
+        throw new Error(`${request} was not answered: ${String(error)}`, { cause: error });
+    }
 }
 
 describe('an archived entity counting from its date', () => {
