@@ -46,6 +46,11 @@ export class WebDavStorageSession implements StorageSessionInterface {
     private writePrepared: Promise<void> | undefined;
 
     /**
+     * The folders this session created, below which a folder cannot exist yet unless another writer created it since.
+     */
+    private readonly createdFolders: Set<string> = new Set();
+
+    /**
      * Creates the session with a folder.
      * @param naming - How the errors name the store.
      * @param client - The client of the server.
@@ -214,21 +219,54 @@ export class WebDavStorageSession implements StorageSessionInterface {
      * @param body - What it holds.
      */
     private async putCreatingFolders(path: string, body: HttpClientBufferedBody): Promise<void> {
+        const parent: string = path.split('/').slice(0, -1)
+            .join('/');
+        // below a folder this session created the folder of the key is missing, so it is created before the put rather
+        // than after a put refused for it: a backup writes its chunks into many new folders at once
+        if (!this.createdFolders.has(parent) && this.isBelowCreatedFolder(parent)) {
+            await this.createFolder(parent);
+            await this.client.put(path, body, { contentType: CONTENT_TYPE, overwrite: true });
+            return;
+        }
         try {
             await this.client.put(path, body, { contentType: CONTENT_TYPE, overwrite: true });
         }
         catch (error) {
             // put first and the folders created only when missing: most keys go into a folder that exists, where
-            // creating it first would cost two requests of every put
-            const parent: string = path.split('/').slice(0, -1)
-                .join('/');
+            // creating it first would cost two requests of every put, as the MKCOL of a folder that exists is answered
+            // with a refusal that is checked with a request of its own
             // the folder of the connection is not created: a url that leads nowhere is a mistake to report
             if (!(error instanceof WebDavConflictError) || parent === '') {
                 throw error;
             }
-            await this.client.createFolder(parent);
+            await this.createFolder(parent);
             await this.client.put(path, body, { contentType: CONTENT_TYPE, overwrite: true });
         }
+    }
+
+    /**
+     * Creates a folder, with the folders above it that do not exist, and remembers those it created.
+     * @param path - The path of the folder.
+     */
+    private async createFolder(path: string): Promise<void> {
+        for (const created of await this.client.createFolder(path)) {
+            this.createdFolders.add(created);
+        }
+    }
+
+    /**
+     * Whether a folder is below one this session created.
+     * @param path - The path of the folder.
+     * @returns True when a folder above it was created by this session.
+     */
+    private isBelowCreatedFolder(path: string): boolean {
+        const segments: string[] = path.split('/');
+        for (let i: number = segments.length - 1; i > 0; i--) {
+            if (this.createdFolders.has(segments.slice(0, i).join('/'))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -203,9 +203,9 @@ The invoice run is still worth doing at 06:00 when the outage clears, up to a da
 
 On start, the job runs once for the most recent slot it missed. A week of downtime owes one invoice run, not seven. `catchUpWithinInMs` is also how far back it looks: an older slot stays missed.
 
-The same limit covers a slot a running process reaches late, for example while a long synchronous computation blocks it. A slot no later than `catchUpWithinInMs` still runs, and of several such slots only the most recent one.
+The same limit covers a slot a running process reaches late, for example while a long synchronous computation blocks it, or once the clock of the machine steps ahead, as when it wakes up from sleep. A slot no later than `catchUpWithinInMs` still runs, and of several such slots only the most recent one.
 
-Left unset, a missed slot stays missed, and so does a slot reached more than a second late. The app logger warns about each slot left out this way. Leave it unset for work that only matters at its moment, such as collecting this minute's metrics.
+Left unset, a missed slot stays missed, and so does a slot reached more than a second late. The app logger warns once for the slots left out this way, naming the first of them. A clock that steps back runs no slot a second time: the job waits for the slot it was waiting for. Leave it unset for work that only matters at its moment, such as collecting this minute's metrics.
 
 A job that has never run catches up nothing, so a new environment does not fire every job on its first boot.
 

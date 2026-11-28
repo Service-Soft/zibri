@@ -56,7 +56,7 @@
       </trans-unit>
       <trans-unit id="A calendar to write the due dates into needs the calendar sync of your application turned on." xml:space="preserve">
         <source>A calendar to write the due dates into needs the calendar sync of your application turned on.</source>
-        <note>src/plugin/projects/services/working-calendar.service.ts:294</note>
+        <note>src/plugin/projects/services/working-calendar.service.ts:295</note>
       </trans-unit>
       <trans-unit id="A client_assertion needs to be a jwt, sent with the client_assertion_type {$1}." xml:space="preserve">
         <source>A client_assertion needs to be a jwt, sent with the client_assertion_type <x id="$1" equiv-text="{$1}"/>.</source>
@@ -252,7 +252,7 @@
       </trans-unit>
       <trans-unit id="A working calendar needs at least one working weekday." xml:space="preserve">
         <source>A working calendar needs at least one working weekday.</source>
-        <note>src/plugin/projects/services/working-calendar.service.ts:271</note>
+        <note>src/plugin/projects/services/working-calendar.service.ts:272</note>
       </trans-unit>
       <trans-unit id="Access tokens work until they expire, so they cannot be revoked." xml:space="preserve">
         <source>Access tokens work until they expire, so they cannot be revoked.</source>
@@ -392,7 +392,7 @@
       </trans-unit>
       <trans-unit id="cannot change the cron jobs name from &#x22;{$1}&#x22; to &#x22;{$2}&#x22;:" xml:space="preserve">
         <source>cannot change the cron jobs name from "<x id="$1" equiv-text="{$1}"/>" to "<x id="$2" equiv-text="{$2}"/>":</source>
-        <note>src/cron/cron.service.ts:319</note>
+        <note>src/cron/cron.service.ts:282</note>
       </trans-unit>
       <trans-unit id="Cannot confirm payment in status {$1}." xml:space="preserve">
         <source>Cannot confirm payment in status <x id="$1" equiv-text="{$1}"/>.</source>
@@ -468,7 +468,7 @@
       </trans-unit>
       <trans-unit id="Could not find cron job with name &#x22;{$1}&#x22;" xml:space="preserve">
         <source>Could not find cron job with name "<x id="$1" equiv-text="{$1}"/>"</source>
-        <note>src/cron/cron.service.ts:45</note>
+        <note>src/cron/cron.service.ts:44</note>
       </trans-unit>
       <trans-unit id="Could not find handler for websocket event for version &#x22;{$1}&#x22;" xml:space="preserve">
         <source>Could not find handler for websocket event for version "<x id="$1" equiv-text="{$1}"/>"</source>
@@ -828,7 +828,7 @@
       </trans-unit>
       <trans-unit id="Link expired" xml:space="preserve">
         <source>Link expired</source>
-        <note>src/plugin/mailing-list/services/mailing-list.service.ts:289, src/auth/invitation/invitation.service.ts:626, src/auth/email-verification/email-verification.service.ts:393, src/auth/authenticators/password/password.authenticator.ts:304</note>
+        <note>src/plugin/mailing-list/services/mailing-list.service.ts:290, src/auth/invitation/invitation.service.ts:626, src/auth/email-verification/email-verification.service.ts:393, src/auth/authenticators/password/password.authenticator.ts:304</note>
       </trans-unit>
       <trans-unit id="Link expired. A new link was sent to the invited email." xml:space="preserve">
         <source>Link expired. A new link was sent to the invited email.</source>
@@ -836,7 +836,7 @@
       </trans-unit>
       <trans-unit id="Link invalid" xml:space="preserve">
         <source>Link invalid</source>
-        <note>src/plugin/mailing-list/services/mailing-list.service.ts:145, src/plugin/mailing-list/services/mailing-list.service.ts:286, src/plugin/mailing-list/services/mailing-list.service.ts:302, src/plugin/mailing-list/services/mailing-list.service.ts:337, src/auth/invitation/invitation.service.ts:619, src/auth/invitation/invitation.service.ts:698, src/auth/email-verification/email-verification.service.ts:132, src/auth/email-verification/email-verification.service.ts:389, src/auth/authenticators/password/password.authenticator.ts:300</note>
+        <note>src/plugin/mailing-list/services/mailing-list.service.ts:146, src/plugin/mailing-list/services/mailing-list.service.ts:287, src/plugin/mailing-list/services/mailing-list.service.ts:303, src/plugin/mailing-list/services/mailing-list.service.ts:338, src/auth/invitation/invitation.service.ts:619, src/auth/invitation/invitation.service.ts:698, src/auth/email-verification/email-verification.service.ts:132, src/auth/email-verification/email-verification.service.ts:389, src/auth/authenticators/password/password.authenticator.ts:300</note>
       </trans-unit>
       <trans-unit id="Loans to affiliated companies" xml:space="preserve">
         <source>Loans to affiliated companies</source>
@@ -888,7 +888,7 @@
       </trans-unit>
       <trans-unit id="name is already taken" xml:space="preserve">
         <source>name is already taken</source>
-        <note>src/cron/cron.service.ts:320</note>
+        <note>src/cron/cron.service.ts:283</note>
       </trans-unit>
       <trans-unit id="Name one of {$1} in &#x22;{$2}&#x22;." xml:space="preserve">
         <source>Name one of <x id="$1" equiv-text="{$1}"/> in "<x id="$2" equiv-text="{$2}"/>".</source>
@@ -1628,7 +1628,7 @@
       </trans-unit>
       <trans-unit id="The calendarPath of a calendar needs to be segments separated by &#x22;/&#x22;, none of them empty, &#x22;.&#x22; or &#x22;..&#x22;." xml:space="preserve">
         <source>The calendarPath of a calendar needs to be segments separated by "/", none of them empty, "." or "..".</source>
-        <note>src/plugin/projects/services/working-calendar.service.ts:299</note>
+        <note>src/plugin/projects/services/working-calendar.service.ts:300</note>
       </trans-unit>
       <trans-unit id="The caller may not use the permission to introspect." xml:space="preserve">
         <source>The caller may not use the permission to introspect.</source>
@@ -1688,7 +1688,7 @@
       </trans-unit>
       <trans-unit id="The connectionId of a calendar needs to be a WebDAV connection of the tenant." xml:space="preserve">
         <source>The connectionId of a calendar needs to be a WebDAV connection of the tenant.</source>
-        <note>src/plugin/projects/services/working-calendar.service.ts:304</note>
+        <note>src/plugin/projects/services/working-calendar.service.ts:305</note>
       </trans-unit>
       <trans-unit id="The credit note {$1}" xml:space="preserve">
         <source>The credit note <x id="$1" equiv-text="{$1}"/></source>
@@ -1696,7 +1696,7 @@
       </trans-unit>
       <trans-unit id="The cron job &#x22;{$1}&#x22; is declared in code, so only enable, disable and changeCron change it at runtime." xml:space="preserve">
         <source>The cron job "<x id="$1" equiv-text="{$1}"/>" is declared in code, so only enable, disable and changeCron change it at runtime.</source>
-        <note>src/cron/cron-job.model.ts:845</note>
+        <note>src/cron/cron-job.model.ts:950</note>
       </trans-unit>
       <trans-unit id="The currency of the amounts, such as EUR." xml:space="preserve">
         <source>The currency of the amounts, such as EUR.</source>
@@ -2084,7 +2084,7 @@
       </trans-unit>
       <trans-unit id="The holiday calendar &#x22;{$1}&#x22; needs to be one your application provides." xml:space="preserve">
         <source>The holiday calendar "<x id="$1" equiv-text="{$1}"/>" needs to be one your application provides.</source>
-        <note>src/plugin/projects/services/working-calendar.service.ts:277</note>
+        <note>src/plugin/projects/services/working-calendar.service.ts:278</note>
       </trans-unit>
       <trans-unit id="The host {$1} of the WebDAV connection cannot be found." xml:space="preserve">
         <source>The host <x id="$1" equiv-text="{$1}"/> of the WebDAV connection cannot be found.</source>

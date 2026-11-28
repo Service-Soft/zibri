@@ -84,7 +84,7 @@ describe('A cron job reaching a slot late inside a running process', () => {
 
         // half a second before a slot, then blocked until well past it, the way a long synchronous
         // computation would block it
-        const slot: number = catchingUp['task']?.getNextRun()?.getTime() ?? 0;
+        const slot: number = catchingUp['task']?.getNextRuns(1)[0]?.getTime() ?? 0;
         await new Promise(resolve => setTimeout(resolve, slot - Date.now() - 500));
         catchingUp.ticks = 0;
         notCatchingUp.ticks = 0;

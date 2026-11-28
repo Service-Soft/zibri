@@ -17,7 +17,6 @@ import { $ts } from '../localization/translate.function';
 import { type LoggerInterface } from '../logging/logger.interface';
 import { WAKE_UP_TOPICS } from '../polling/wake-up-topics';
 import { OmitStrict } from '../types/omit-strict.type';
-import { Ms } from '../utilities/ms';
 import { validateEntitiesRegistered } from '../utilities/validate-entities-registered.function';
 import { CronExpressionString } from './cron-expression.utilities';
 import { CreateCronJobEntityData, CronJobEntity } from './cron-job-entity.model';
@@ -153,52 +152,16 @@ export class CronService implements CronServiceInterface, AfterAppInit, AfterApp
             return;
         }
 
-        const missed: Date | undefined = this.findMissedSlot(d => cronJob.matches(d), new Date(), lastRun, withinInMs);
+        // the last run is the only durable record of what happened, so a slot after it is one that did not. The first
+        // slot going back is the one run: a deployment down for a week owes the last invoice run, not seven of them
+        const now: Date = new Date();
+        const missed: Date | undefined = cronJob.findLatestSlot(now, Math.max(lastRun.getTime(), now.getTime() - withinInMs));
         if (!missed) {
             return;
         }
 
         this.logger.info(`catching up cron job "${cronJob.name}", missed at ${missed.toISOString()}`);
         await cronJob.runOnTick(missed);
-    }
-
-    /**
-     * Finds the most recent scheduled time that passed without the job running.
-     *
-     * `lastRun` is the only durable record of what happened, so anything the schedule named after it
-     * is something that did not.
-     *
-     * Searched backwards a second at a time rather than computed, because node-cron answers "does
-     * this date match" and nothing else - it can say when the next run is, never when the last one
-     * was. The cost is bounded by whichever is nearer, the last run or the caller's limit, so a job
-     * that has been running normally stops after a step or two and only real downtime is walked over.
-     *
-     * The first match going backwards is the answer: one make-up run, not one per slot the outage
-     * covered. A deployment that was down for a week owes the last invoice run, not seven of them.
-     * @param matches - Whether the schedule names the given moment.
-     * @param now - The moment to search back from.
-     * @param lastRun - When the job last ran. Nothing at or before it was missed.
-     * @param withinInMs - How far back to look.
-     * @returns The missed scheduled time, or undefined if nothing was missed.
-     */
-    private findMissedSlot(
-        matches: (date: Date) => boolean,
-        now: Date,
-        lastRun: Date,
-        withinInMs: number
-    ): Date | undefined {
-        const earliest: number = Math.max(lastRun.getTime(), now.getTime() - withinInMs);
-        // whole seconds, because no cron expression names a moment between two of them
-        const start: number = Math.floor(now.getTime() / Ms.SECOND) * Ms.SECOND;
-
-        for (let ms: number = start; ms > earliest; ms -= Ms.SECOND) {
-            const candidate: Date = new Date(ms);
-            if (matches(candidate)) {
-                return candidate;
-            }
-        }
-
-        return undefined;
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc

@@ -57,6 +57,12 @@ const MAX_IGNORED_BODY_SIZE: FileSize = '1mb';
  */
 const LOCKED_RETRY_DELAYS_IN_MS: readonly number[] = [100, 200, 400, 800];
 
+/**
+ * What the MKCOL of one folder came to: the folder created, the folder already there, or the refusal of the server for
+ * a folder above it that does not exist.
+ */
+type FolderCreation = 'created' | 'existed' | HttpClientError;
+
 // the status line of a group of properties the server found, such as `HTTP/1.1 200 OK`
 const SUCCESS_STATUS_LINE: RegExp = /^HTTP\/\S+ 2\d\d\b/;
 // the name of a property within its namespace, as an xml element is named
@@ -115,7 +121,7 @@ export class WebDavClient {
     /**
      * The folders being created, by their path, which a call creating the same one waits for.
      */
-    private readonly foldersBeingCreated: Map<string, Promise<void>> = new Map();
+    private readonly foldersBeingCreated: Map<string, Promise<string[]>> = new Map();
 
     /**
      * Creates the client of a folder.
@@ -425,10 +431,12 @@ export class WebDavClient {
     /**
      * Creates a folder, with the folders above it that do not exist. A folder that exists is left as it is.
      * @param path - The path of the folder.
+     * @returns The paths of the folders that did not exist and were created, from the top down: empty when the folder
+     * existed.
      * @throws {WebDavConflictError} When a file is where the folder, or a folder above it, would be.
      */
-    async createFolder(path: string): Promise<void> {
-        await this.createFolderAt(this.resolveSegments(path, false));
+    async createFolder(path: string): Promise<string[]> {
+        return await this.createFolderAt(this.resolveSegments(path, false));
     }
 
     /**
@@ -741,21 +749,21 @@ export class WebDavClient {
     /**
      * Creates a folder, and the folders above it that do not exist.
      * @param segments - The segments of the path of the folder.
+     * @returns The paths of the folders created, from the top down.
      * @throws {WebDavConflictError} When a file is where the folder, or a folder above it, would be.
      */
-    private async createFolderAt(segments: string[]): Promise<void> {
+    private async createFolderAt(segments: string[]): Promise<string[]> {
         // the calls creating one folder at once wait for the same requests, rather than each sending their own and
         // racing for it: the files of a backup or a mirror are put into one new folder at once
         const key: string = segments.join('/');
-        const creating: Promise<void> | undefined = this.foldersBeingCreated.get(key);
+        const creating: Promise<string[]> | undefined = this.foldersBeingCreated.get(key);
         if (creating != undefined) {
-            await creating;
-            return;
+            return await creating;
         }
-        const created: Promise<void> = this.createFolderAtOnce(segments);
+        const created: Promise<string[]> = this.createFolderAtOnce(segments);
         this.foldersBeingCreated.set(key, created);
         try {
-            await created;
+            return await created;
         }
         finally {
             this.foldersBeingCreated.delete(key);
@@ -765,37 +773,44 @@ export class WebDavClient {
     /**
      * Creates a folder, and the folders above it that do not exist, for the one call that does.
      * @param segments - The segments of the path of the folder.
+     * @returns The paths of the folders created, from the top down.
      * @throws {WebDavConflictError} When a file is where the folder, or a folder above it, would be.
      */
-    private async createFolderAtOnce(segments: string[]): Promise<void> {
-        const missingParent: HttpClientError | undefined = await this.resolveFolderCreation(segments);
-        if (missingParent == undefined) {
-            return;
+    private async createFolderAtOnce(segments: string[]): Promise<string[]> {
+        const path: string = segments.join('/');
+        const first: FolderCreation = await this.resolveFolderCreation(segments);
+        if (first === 'created') {
+            return [path];
+        }
+        if (first === 'existed') {
+            return [];
         }
         // the folder of the connection is not created: a url that leads nowhere is a mistake to report
         if (segments.length === 1) {
-            throw new WebDavConflictError(segments.join('/'), missingParent);
+            throw new WebDavConflictError(path, first);
         }
         // from the deepest folder up rather than from the top down, so that a folder whose parent exists, the usual
         // case, costs one request
-        await this.createFolderAt(segments.slice(0, -1));
-        const stillMissing: HttpClientError | undefined = await this.resolveFolderCreation(segments);
-        if (stillMissing != undefined) {
-            throw new WebDavConflictError(segments.join('/'), stillMissing);
+        const above: string[] = await this.createFolderAt(segments.slice(0, -1));
+        const second: FolderCreation = await this.resolveFolderCreation(segments);
+        if (second instanceof HttpClientError) {
+            throw new WebDavConflictError(path, second);
         }
+        return second === 'created' ? [...above, path] : above;
     }
 
     /**
      * Sends the MKCOL of one folder.
      * @param segments - The segments of the path of the folder.
-     * @returns The refusal of the server for a folder above that does not exist, or undefined once the folder exists.
+     * @returns Whether the folder was created or existed, or the refusal of the server for a folder above that does not
+     * exist.
      * @throws {WebDavConflictError} When a file is where the folder would be.
      */
-    private async resolveFolderCreation(segments: string[]): Promise<HttpClientError | undefined> {
+    private async resolveFolderCreation(segments: string[]): Promise<FolderCreation> {
         const path: string = segments.join('/');
         try {
             await this.sendFolderCreation(segments);
-            return undefined;
+            return 'created';
         }
         catch (error) {
             if (!(error instanceof HttpClientError)) {
@@ -813,7 +828,7 @@ export class WebDavClient {
             // 403, and a path leading into a file with a status of its own. So the refusal is judged by what is there
             const found: WebDavEntry | undefined = await this.findEntryAfterRefusal(path, error);
             if (found?.kind === 'folder') {
-                return undefined;
+                return 'existed';
             }
             if (found?.kind === 'file' || status === HttpStatus.METHOD_NOT_ALLOWED) {
                 throw new WebDavConflictError(path, error);

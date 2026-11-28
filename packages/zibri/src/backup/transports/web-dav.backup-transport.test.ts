@@ -296,3 +296,50 @@ describe('WebDavBackupTransport, at a garbage collection', () => {
         expect(server.findFolderPaths(`${repository}/chunks`)).toContain(`${repository}/chunks/f1`);
     }, 30000);
 });
+
+describe('WebDavBackupTransport, putting keys into folders', () => {
+    /**
+     * The methods of the requests a put sends.
+     * @param session - The session.
+     * @param key - The key.
+     * @returns The methods, in the order the server received them.
+     */
+    async function resolvePutMethods(session: BackupTransportSessionInterface, key: string): Promise<string[]> {
+        const start: number = server.requests.length;
+        await session.put(key, Readable.from([Buffer.from(key)]));
+        return server.requests.slice(start).map(request => request.method);
+    }
+
+    function createTransport(folder: string): WebDavBackupTransport {
+        return new WebDavBackupTransport('folders-web-dav-backup-transport', { connection: resolveConnection(server), folder, network: undefined });
+    }
+
+    it('creates the folder of a key below a folder it created before the put, and once', async () => {
+        const transport: WebDavBackupTransport = createTransport(`folders-${UUIDUtilities.generate()}`);
+        const [first, second, beside] = await withSession(transport, async session => [
+            await resolvePutMethods(session, 'names/0000/first'),
+            await resolvePutMethods(session, 'names/0001/first'),
+            await resolvePutMethods(session, 'names/0001/second')
+        ]);
+
+        // the folder of the transport, names and 0000 did not exist: the put is refused for them, and they are created
+        // from the deepest up, a MKCOL refused for each of the two below a missing one
+        expect(first).toEqual(['PUT', 'MKCOL', 'MKCOL', 'MKCOL', 'MKCOL', 'MKCOL', 'PUT', 'MOVE']);
+        expect(second).toEqual(['MKCOL', 'PUT', 'MOVE']);
+        expect(beside).toEqual(['PUT', 'MOVE']);
+    });
+
+    it('puts first into a folder it did not create, and creates the folder only once the put was refused for it', async () => {
+        const folder: string = `folders-${UUIDUtilities.generate()}`;
+        await withSession(createTransport(folder), async session => await session.put('names/0000/first', Readable.from([Buffer.from('0')])));
+
+        const [existing, missing] = await withSession(createTransport(folder), async session => [
+            await resolvePutMethods(session, 'names/0000/second'),
+            await resolvePutMethods(session, 'names/0001/first')
+        ]);
+
+        expect(existing).toEqual(['PUT', 'MOVE']);
+        expect(missing).toEqual(['PUT', 'MKCOL', 'PUT', 'MOVE']);
+        expect(server.files.has(`files/${USER}/${folder}/names/0001/first`)).toBe(true);
+    });
+});

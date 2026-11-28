@@ -150,7 +150,7 @@ A further property is read as its text, and is `undefined` where the server does
 `findEntries` fails with a `WebDavNotFoundError` for a folder that does not exist, and with an `InternalError` for a path that is a file. A listing is one answer, without pages, of at most 32 MB, some ten thousand entries.
 
 ## Creating folders
-`createFolder` creates a folder, with the folders above it that do not exist. A folder that exists is left as it is, one another call creates at the same time included, and a file where the folder would be fails with a `WebDavConflictError`. A folder whose parent exists takes one request, and each folder above that is missing two more. Calls of one client creating the same folder at once share those requests. A folder the server answers as locked is tried again, see [handling a refused request](#handling-a-refused-request).
+`createFolder` creates a folder, with the folders above it that do not exist, and returns the paths of the folders it created, from the top down. A folder that exists is left as it is, one another call creates at the same time included, and a file where the folder would be fails with a `WebDavConflictError`. A folder whose parent exists takes one request, and each folder above that is missing two more. Calls of one client creating the same folder at once share those requests. A folder the server answers as locked is tried again, see [handling a refused request](#handling-a-refused-request).
 
 A put into a folder that does not exist fails with a `WebDavConflictError`. A file that usually goes into a folder that exists can be put first, and the folders created only for that error.
 

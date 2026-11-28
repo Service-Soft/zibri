@@ -27,6 +27,14 @@ const PUTS_AT_ONCE: number = 8;
 const CASE_TIMEOUT_IN_MS: number = 120_000;
 
 /**
+ * How long the case may take that puts a key into each of more folders than a page names.
+ */
+// a WebDAV store creates each folder with a request of its own: 1100 new folders take an MKCOL, a put and a move each,
+// 3300 requests at PUTS_AT_ONCE. A Nextcloud in a container took longer than CASE_TIMEOUT_IN_MS for the 4400 they
+// were while the put was sent before the MKCOL
+const NEW_FOLDERS_CASE_TIMEOUT_IN_MS: number = 240_000;
+
+/**
  * Some random data, in the chunks a staged file is read in.
  * @param size - How many bytes.
  * @returns The chunks.
@@ -188,7 +196,7 @@ export function describeBackupTransport(name: string, resolveTransport: () => Ba
             expect(below.pages).toBeGreaterThan(1);
             expect(top.names).toContain(folder);
             expect(top.names.filter(n => n.includes('/'))).toEqual([]);
-        }, CASE_TIMEOUT_IN_MS);
+        }, NEW_FOLDERS_CASE_TIMEOUT_IN_MS);
 
         it('deletes keys, a key that holds nothing among them, and lists them no more', async () => {
             const folder: string = resolveFolder();

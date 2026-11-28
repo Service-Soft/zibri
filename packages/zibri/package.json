@@ -90,7 +90,7 @@
         "test:ci": "npm run test:coverage && npm run test:cluster",
         "test:heavy": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --testPathPatterns=\"(multithreading\\.service\\.performance\\.test\\.ts|pay-pal\\.payment-provider\\.test\\.ts|base-keycloak\\.authenticator\\.test\\.ts|\\.heavy\\.test\\.ts)\"",
         "test:normal": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --testPathPatterns=\"^(?!.*(multithreading\\.service\\.performance\\.test\\.ts|pay-pal\\.payment-provider\\.test\\.ts|base-keycloak\\.authenticator\\.test\\.ts|\\.container\\.test\\.ts|\\.heavy\\.test\\.ts|\\.cluster\\.test\\.ts|\\.nextcloud\\.test\\.ts|\\.benchmark\\.test\\.ts)).*\"",
-        "test:container": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --maxWorkers=75% --testPathPatterns=\"\\.container\\.test\\.ts$\"",
+        "test:container": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --maxWorkers=50% --testPathPatterns=\"\\.container\\.test\\.ts$\"",
         "test:cluster": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --testPathPatterns=\"\\.cluster\\.test\\.ts$\"",
         "test:nextcloud": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --testPathPatterns=\"\\.nextcloud\\.test\\.ts$\"",
         "test:benchmark": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --testPathPatterns=\"\\.benchmark\\.test\\.ts$\"",
