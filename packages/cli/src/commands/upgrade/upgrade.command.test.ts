@@ -6,6 +6,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { version } from '../../../package.json';
+import { GENERATED_PROJECT_TEST_TIMEOUT_IN_MS } from '../../__testing__/constants';
 import { emptyWorkDirectory } from '../../__testing__/empty-work-directory.function';
 import { EVERY_FEATURE } from '../../__testing__/generated-file-paths';
 import { mockExitGracefully, ProcessExitError } from '../../__testing__/mock-exit-gracefully.function';
@@ -46,6 +47,9 @@ const PROVIDER_READS_BY_NAME: [string, string][] = [
 
 let workDir: Path;
 let appDir: Path;
+// every test and the hook before it generates a project and runs git on it
+jest.setTimeout(GENERATED_PROJECT_TEST_TIMEOUT_IN_MS);
+
 let execSpy: jest.SpiedFunction<typeof CPUtilities.exec>;
 let resultSpy: jest.SpiedFunction<typeof CPUtilities.resolveResult>;
 
@@ -304,7 +308,7 @@ describe('UpgradeCommand', () => {
 
         expect(await read('src/application-options.base.ts')).toBe(changed);
         expect(npxRuns()).toEqual([]);
-    }, 10_000);
+    });
 
     it('writes the new version beside a changed file when the release that generated it cannot be run', async () => {
         const current: string = await read('Dockerfile');
@@ -389,7 +393,7 @@ describe('UpgradeCommand', () => {
         expect(manifest.version).toBe(version);
         expect(manifest.files['Dockerfile']).toBe(GitUtilities.resolveBlobHash(Buffer.from(current)));
         expect(git('status', '--porcelain')).toBe('');
-    }, 10_000);
+    });
 
     it('installs the framework at its own version, and what the generator now installs that the project lacks', async () => {
         const packageJson: { name: string, dependencies: Record<string, string>, devDependencies: Record<string, string> } = {

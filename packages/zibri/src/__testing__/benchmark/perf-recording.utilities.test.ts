@@ -1,5 +1,5 @@
-import { ChildProcess, execFileSync, fork, ForkOptions } from 'node:child_process';
-import { closeSync, constants, existsSync, openSync, readFileSync } from 'node:fs';
+import { ChildProcess, execFileSync, fork, ForkOptions, spawn } from 'node:child_process';
+import { closeSync, constants, existsSync, openSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
@@ -50,36 +50,82 @@ const PART_OF_THE_TEST_IN_MS: number = 20_000;
 const REPORT_LINES_NAMED: number = 30;
 
 /**
- * Reports a recording by the process each sample is of, failing with how long it ran and the last of what perf said
- * while it ran: on CI it took more than 20 seconds once, where it takes a third of a second elsewhere.
+ * Reads a file of a process under /proc.
+ * @param pid - The process.
+ * @param name - The file.
+ * @returns What it holds, or why it could not be read.
+ */
+function readProcFile(pid: number, name: string): string {
+    try {
+        return readFileSync(`/proc/${pid}/${name}`, 'utf8').trim();
+    }
+    catch (error) {
+        return `unreadable: ${String(error)}`;
+    }
+}
+
+/**
+ * Describes what a running process is doing: where in the kernel it waits, how much it ran, the files it has open, and
+ * the processes it started, which perf starts for what it does not do itself.
+ * @param pid - The process.
+ * @returns The description, one fact per line.
+ */
+function describeProcess(pid: number): string {
+    const stat: string = readProcFile(pid, 'stat');
+    // after the name, which is in parentheses and may hold spaces: the state, then the ticks spent in user and in
+    // kernel mode as the 12th and 13th of the fields after it
+    const fields: string[] = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+    let files: string;
+    try {
+        files = readdirSync(`/proc/${pid}/fd`).map(fd => readlinkSync(`/proc/${pid}/fd/${fd}`))
+            .join('\n  ');
+    }
+    catch (error) {
+        files = `unreadable: ${String(error)}`;
+    }
+    const children: string[] = readProcFile(pid, `task/${pid}/children`).split(' ')
+        .filter(child => /^\d+$/.test(child));
+    return [
+        // eslint-disable-next-line cspell/spellchecker
+        `state ${fields[0]}, waiting in ${readProcFile(pid, 'wchan') || 'nothing'}, ${fields[11]} ticks in user and ${fields[12]} in kernel mode`,
+        `open:\n  ${files}`,
+        // eslint-disable-next-line cspell/spellchecker
+        `started: ${children.map(child => readProcFile(Number(child), 'cmdline').replaceAll('\0', ' ')).join('; ') || 'nothing'}`
+    ].join('\n');
+}
+
+/**
+ * Reports a recording by the process each sample is of, failing with how long it ran, the last of what perf said while
+ * it ran, and what it was doing when it ran out of time: on CI it took more than 20 seconds, where it takes a third of a
+ * second elsewhere.
  * @param file - The recording.
  * @returns The report.
  */
-function resolveReport(file: string): string {
+async function resolveReport(file: string): Promise<string> {
     const startedAt: number = performance.now();
-    try {
-        return execFileSync('perf', ['report', '-v', '-i', file, '--stdio', '--sort', 'comm'], {
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'pipe'],
-            timeout: PART_OF_THE_TEST_IN_MS,
-            // eslint-disable-next-line cspell/spellchecker
-            // without debuginfod: a perf built with it downloads the debug info of every binary a sample is in, which
-            // a report by process name needs none of
-            // eslint-disable-next-line cspell/spellchecker
-            env: { ...process.env, DEBUGINFOD_URLS: '' }
-        });
+    const perf: ChildProcess = spawn('perf', ['report', '-v', '-i', file, '--stdio', '--sort', 'comm'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let report: string = '';
+    let said: string = '';
+    perf.stdout?.setEncoding('utf8').on('data', (chunk: string) => report += chunk);
+    perf.stderr?.setEncoding('utf8').on('data', (chunk: string) => said += chunk);
+    let doing: string | undefined;
+    const timer: NodeJS.Timeout = setTimeout(() => {
+        doing = perf.pid == undefined ? 'not started' : describeProcess(perf.pid);
+        perf.kill('SIGKILL');
+    }, PART_OF_THE_TEST_IN_MS);
+    const code: number | null = await new Promise(resolve => perf.once('close', resolve));
+    clearTimeout(timer);
+    if (code === 0) {
+        return report;
     }
-    catch (error) {
-        const said: unknown = typeof error === 'object' && error != undefined && 'stderr' in error ? error.stderr : undefined;
-        // eslint-disable-next-line typescript/no-base-to-string
-        const lines: string[] = String(said ?? '').trim()
-            .split('\n')
-            .slice(-REPORT_LINES_NAMED);
-        throw new Error(
-            `perf report failed after ${Math.round(performance.now() - startedAt)} ms: ${String(error)}\nThe last it said:\n${lines.join('\n')}`,
-            { cause: error }
-        );
-    }
+    const lines: string[] = said.trim().split('\n')
+        .slice(-REPORT_LINES_NAMED);
+    throw new Error([
+        // eslint-disable-next-line sonar/no-nested-template-literals
+        `perf report ${doing == undefined ? `ended with ${code}` : 'did not finish'} after ${Math.round(performance.now() - startedAt)} ms.`,
+        `The last it said:\n${lines.join('\n')}`,
+        ...doing == undefined ? [] : [`What it was doing:\n${doing}`]
+    ].join('\n'));
 }
 
 /**
@@ -170,7 +216,7 @@ describe('PerfRecordingUtilities', () => {
         expect(message).toEqual({ returned: 42 });
         expect(code).toBe(0);
         expect(existsSync(control.file)).toBe(true);
-        expect(resolveReport(control.file)).toMatch(/\d+\.\d+%/);
+        expect(await resolveReport(control.file)).toMatch(/\d+\.\d+%/);
         // the names of the functions V8 compiled and its log, beside the recording rather than where the process ran
         const beside: string[] = await readdir(folder);
         expect(beside.some(name => /^perf-\d+\.map$/.test(name))).toBe(true);

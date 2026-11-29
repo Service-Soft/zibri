@@ -13,6 +13,12 @@ const TS_NODE_INSTALL: string = 'npm i ts-node typescript';
 let registered: boolean = false;
 
 /**
+ * Where ts-node keeps what it registered in a thread, however it was registered: `-r ts-node/register` of the
+ * process, a hook of a test harness, or this function.
+ */
+const TS_NODE_REGISTER_INSTANCE: symbol = Symbol.for('ts-node.register.instance');
+
+/**
  * Hooks a TypeScript compiler into `require`, so a `.ts` file can be loaded without being built.
  *
  * Lazily, and never on its own account. A production image runs compiled JavaScript, and a
@@ -27,7 +33,9 @@ let registered: boolean = false;
  * @throws If `ts-node` is not installed.
  */
 export function registerTsNode(reason: string): void {
-    if (registered) {
+    // a second registration on top of one already there compiles every file again, after the first one did, with
+    // options of its own
+    if (registered || TS_NODE_REGISTER_INSTANCE in process) {
         return;
     }
     let tsNode: typeof import('ts-node');
