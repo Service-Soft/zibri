@@ -256,6 +256,9 @@ export class FileService implements FileServiceInterface, OnAppInit {
         // wired by hand rather than with pipeline, whose promise nobody would wait for: a failing store fails the
         // stream that was handed out, and a reader stopping early stops the store
         data.once('error', error => checked.destroy(error));
+        // a small file is refused before whoever it is handed to reads it, a download only once the response is
+        // sent: the failure is kept on the stream, where pipeline and every other reader still find it
+        checked.on('error', () => {});
         checked.once('close', () => {
             if (!data.readableEnded) {
                 data.destroy();

@@ -459,6 +459,27 @@ describe('comparing the benchmarks in groups, each on a runner of its own', () =
         });
     });
 
+    it('runs the rounds of everything of a group once more when an operation came out worse', () => {
+        const narrowing: BenchmarkGroups = {
+            ...groups,
+            postgres: { suites: ['src/postgres.benchmark.test.ts'], rounds: 2, narrowed: { rounds: 2, env: { SIZES_MB: '10' } } }
+        };
+
+        expect(callScript('resolveRemeasureEnvironments', [narrowing, 'postgres'])).toStrictEqual([{}, {}]);
+        expect(callScript('resolveRemeasureEnvironments', [narrowing, 'rest'])).toStrictEqual([{}, {}, {}, {}]);
+    });
+
+    // the backup of 100 MB through postgres, incremental, as the release and the checkout measured it, of the same
+    // code: the store of the checkout's second round took 707 ms, where every other run took at most 51 ms
+    it('passes an operation one stalled round made worse once remeasured, and fails one that is slower in every round', () => {
+        const name: string = 'backup of 100 MB of postgres, incremental';
+        const of: (ms: number[]) => BenchmarkRound[] = ms => ms.map(value => ({ [name]: value }));
+
+        expect(compare(of([397, 445]), of([368, 894]), [], '3.2.1').failed).toBe(true);
+        expect(compare(of([397, 445, 401, 420]), of([368, 894, 372, 410]), [], '3.2.1').failed).toBe(false);
+        expect(compare(of([397, 445, 401, 420]), of([596, 668, 602, 630]), [], '3.2.1').failed).toBe(true);
+    });
+
     // the restore CPU of 10 MB through s3 as the release and the checkout measured it, of the same code: the first
     // two rounds are what failed, the further ones what a narrowed round adds
     it('compares an operation by the rounds that measured it, however many measured another', () => {
