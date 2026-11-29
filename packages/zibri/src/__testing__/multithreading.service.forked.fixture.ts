@@ -8,7 +8,6 @@ import { BaseThreadJobWorkerData } from '../multithreading/models/base-thread-jo
 import { ThreadJobEntity } from '../multithreading/models/thread-job-entity.model';
 import { FsUtilities } from '../utilities/fs.utilities';
 
-// eslint-disable-next-line jsdoc/require-jsdoc
 async function runOneThreadJob(): Promise<void> {
     const server: StartedTestServer = await startTestServer({
         providers: defaultClusterProviders,
