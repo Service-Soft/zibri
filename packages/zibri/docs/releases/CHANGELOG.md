@@ -254,6 +254,7 @@ What changed in each release of `zibri`, `zibri-contract`, `zibri-tsx`, `zibri-t
 - A transaction of the in-memory data source started with `REPEATABLE READ` reads the rows as of its first statement, and its commit fails with a `TransactionSerializationError` when another transaction changed a row it wrote since. One started with `SERIALIZABLE` runs as `REPEATABLE READ`, and a warning says so. Both levels were ignored. See [testing](https://service-soft.github.io/zibri/testing/).
 - `runCommand` of a test server initializes the application when the arguments name no command, as an entry point does, and its `TestCommandRun` holds what was logged at warn as `warnings`.
 - **`startPageBrowser`** of `zibri-testing` opens the pages of a test server in a real Chromium. See [testing a page in a browser](https://service-soft.github.io/zibri/testing/#testing-a-page-in-a-browser).
+- The instances of a test cluster write their V8 coverage into the directory `ZIBRI_CLUSTER_INSTANCE_COVERAGE` names as they exit, which jest's coverage leaves out. See [testing across several instances](https://service-soft.github.io/zibri/testing/#testing-across-several-instances).
 
 ### Documentation
 - **A new documentation site**, built with Zibri from the pages in markdown. The pages sit in folders by topic, such as `auth/` for logging in and `data/` for storing data, and the address of a page names its folder, such as `https://service-soft.github.io/zibri/auth/passkeys/`. Code is colored as VS Code colors it.

@@ -61,7 +61,12 @@ function resolveReport(file: string): string {
         return execFileSync('perf', ['report', '-v', '-i', file, '--stdio', '--sort', 'comm'], {
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'pipe'],
-            timeout: PART_OF_THE_TEST_IN_MS
+            timeout: PART_OF_THE_TEST_IN_MS,
+            // eslint-disable-next-line cspell/spellchecker
+            // without debuginfod: a perf built with it downloads the debug info of every binary a sample is in, which
+            // a report by process name needs none of
+            // eslint-disable-next-line cspell/spellchecker
+            env: { ...process.env, DEBUGINFOD_URLS: '' }
         });
     }
     catch (error) {

@@ -206,7 +206,16 @@ jobs:
             - run: npm run build -w zibri-mdx
             - run: npm run build:prod -w zibri
             - run: npm run build -w zibri-testing
-            - run: npm run test:cluster -w zibri
+            # the instances are processes of their own, which jest's coverage never sees: they write V8's coverage as
+            # they exit, which c8 reads back to the TypeScript through the source maps ts-node gave it, leaving out
+            # what jest.config.mjs leaves out of its own
+            - run: npm run test:coverage:cluster -w zibri
+            - uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
+              with:
+                token: ${{ secrets.CODECOV_TOKEN }}
+                files: packages/zibri/src/__testing__/coverage/raw/cluster/lcov.info,packages/zibri/src/__testing__/coverage/raw/cluster-instances/lcov.info
+                flags: zibri
+                fail_ci_if_error: true
     # what Nextcloud does that the WebDAV client depends on, against Nextcloud in a container. One job on one node
     # line: the server is what this tests, and its image is half a gigabyte that installs itself on every start
     test-zibri-nextcloud:

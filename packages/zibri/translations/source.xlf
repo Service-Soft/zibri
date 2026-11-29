@@ -88,7 +88,7 @@
       </trans-unit>
       <trans-unit id="A file store needs to be one of {$1}." xml:space="preserve">
         <source>A file store needs to be one of <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/file/file.service.ts:596</note>
+        <note>src/file/file.service.ts:599</note>
       </trans-unit>
       <trans-unit id="A group needs a displayName." xml:space="preserve">
         <source>A group needs a displayName.</source>
@@ -624,7 +624,7 @@
       </trans-unit>
       <trans-unit id="Files are kept in the file store. Delete those first." xml:space="preserve">
         <source>Files are kept in the file store. Delete those first.</source>
-        <note>src/file/file.service.ts:364</note>
+        <note>src/file/file.service.ts:367</note>
       </trans-unit>
       <trans-unit id="Financial assets" xml:space="preserve">
         <source>Financial assets</source>
@@ -1696,7 +1696,7 @@
       </trans-unit>
       <trans-unit id="The cron job &#x22;{$1}&#x22; is declared in code, so only enable, disable and changeCron change it at runtime." xml:space="preserve">
         <source>The cron job "<x id="$1" equiv-text="{$1}"/>" is declared in code, so only enable, disable and changeCron change it at runtime.</source>
-        <note>src/cron/cron-job.model.ts:950</note>
+        <note>src/cron/cron-job.model.ts:953</note>
       </trans-unit>
       <trans-unit id="The currency of the amounts, such as EUR." xml:space="preserve">
         <source>The currency of the amounts, such as EUR.</source>
@@ -1944,7 +1944,7 @@
       </trans-unit>
       <trans-unit id="The file store {$1} could not be written to: {$2}" xml:space="preserve">
         <source>The file store <x id="$1" equiv-text="{$1}"/> could not be written to: <x id="$2" equiv-text="{$2}"/></source>
-        <note>src/file/file.service.ts:344</note>
+        <note>src/file/file.service.ts:347</note>
       </trans-unit>
       <trans-unit id="the file type needs to be {$1}" xml:space="preserve">
         <source>the file type needs to be <x id="$1" equiv-text="{$1}"/></source>

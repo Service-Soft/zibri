@@ -53,6 +53,12 @@ export const CLUSTER_MODULE_PATHS_ENV: string = 'ZIBRI_CLUSTER_MODULE_PATHS';
 export const CLUSTER_SCRATCH_PATH_ENV: string = 'ZIBRI_CLUSTER_SCRATCH_PATH';
 
 /**
+ * The environment variable naming the directory the instances write their V8 coverage into as they exit, set for the
+ * parent by whoever runs the tests. Unset, the instances record no coverage.
+ */
+export const CLUSTER_INSTANCE_COVERAGE_ENV: string = 'ZIBRI_CLUSTER_INSTANCE_COVERAGE';
+
+/**
  * Sent once the instance has booted and is listening.
  */
 export type ClusterReadyMessage = {

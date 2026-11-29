@@ -521,3 +521,4 @@ eqLiab
 TEHGFreeOfCharge
 bilanz
 reshares
+lcovonly
