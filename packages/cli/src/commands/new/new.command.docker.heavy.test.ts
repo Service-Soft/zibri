@@ -339,7 +339,9 @@ async function request(route: string, port: number = hostPort): Promise<Response
  */
 function getHostPort(container: string): number {
     // "127.0.0.1:32768"
-    return Number(run(`docker port ${container} 3000/tcp`).trim().split(':').at(-1));
+    return Number(run(`docker port ${container} 3000/tcp`).trim()
+        .split(':')
+        .at(-1));
 }
 
 /**
