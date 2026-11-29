@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from '@jest/globals';
 import ts from 'typescript';
+import ts5 from 'typescript-5';
 
 import packageJson from '../package.json';
 
@@ -211,11 +212,12 @@ describe('the runtime entry point', () => {
         subpath => {
             // a file of a project beside this package, which reaches it through node_modules like any other
             const consumer: string = join(__dirname, '..', '..', '..', 'consumer.ts');
-            const resolved: ts.ResolvedModuleFull | undefined = ts.resolveModuleName(
+            // resolved by TypeScript 5, where a consumer still resolves this way without being told it is deprecated
+            const resolved: ts5.ResolvedModuleFull | undefined = ts5.resolveModuleName(
                 `zibri-tsx/${subpath.slice(2)}`,
                 consumer,
-                { moduleResolution: ts.ModuleResolutionKind.Node10 },
-                ts.sys
+                { moduleResolution: ts5.ModuleResolutionKind.Node10 },
+                ts5.sys
             ).resolvedModule;
 
             // what `"module": "commonjs"` resolves by, zibri's own build among them: it reads `types`

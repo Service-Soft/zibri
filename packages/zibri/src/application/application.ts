@@ -4,6 +4,7 @@ import { Duplex } from 'node:stream';
 
 import express, { ErrorRequestHandler, RequestHandler } from 'express';
 
+import { ArchiveWriteObserver } from '../archive/archive.write-observer';
 import { OtpTwoFactorMethod } from '../auth/2fa/methods/otp/otp.two-factor-method';
 import { isTwoFactorMethod } from '../auth/2fa/methods/two-factor-method.interface';
 import { PasswordAuthenticator } from '../auth/authenticators/password/password.authenticator';
@@ -27,6 +28,8 @@ import { errorHandler } from '../error-handling/error-handler';
 import { GlobalErrorHandler } from '../error-handling/error-handler.model';
 import { UnmatchedRouteError } from '../error-handling/errors/unmatched-route.error';
 import { InternalError } from '../error-handling/internal-error.model';
+import { StoredFileWriteObserver } from '../file/stored-file.write-observer';
+import { validateStoredFileProperties } from '../file/validate-stored-file-properties.function';
 import { implementsAfterAppInit } from '../global/after-app-init.interface';
 import { AfterAppShutdownError, implementsAfterAppShutdown } from '../global/after-app-shutdown.interface';
 import { implementsAfterAppStart } from '../global/after-app-start.interface';
@@ -36,6 +39,7 @@ import { BeforeAppShutdownError, implementsBeforeAppShutdown } from '../global/b
 import { declaresLifecycleHook } from '../global/declares-lifecycle-hook.function';
 import { GlobalRegistry } from '../global/global-registry';
 import { LifecyclePhase } from '../global/lifecycle-phase.enum';
+import { ModelRegistry } from '../global/model-registry/model.registry';
 import { implementsOnAppInit } from '../global/on-app-init.interface';
 import { implementsOnAppShutdown, OnAppShutdownError } from '../global/on-app-shutdown.interface';
 import { implementsOnAppStart } from '../global/on-app-start.interface';
@@ -65,6 +69,7 @@ import { Ms } from '../utilities/ms';
 import { NumberUtilities } from '../utilities/number.utilities';
 import { PromiseUtilities } from '../utilities/promise.utilities';
 import { RequiredEntities } from '../utilities/required-entities.model';
+import { UrlUtilities } from '../utilities/url.utilities';
 import { AppCommand } from './app-command.model';
 import { HstsOptions, ZibriApplicationOptions, ZibriApplicationSecurityOptions } from './application-options.model';
 import { ZIBRI_ENVIRONMENTS } from './zibri-environment.type';
@@ -91,6 +96,11 @@ const DEFAULT_SHUTDOWN_TIMEOUT_IN_MS: number = Ms.SECOND * 30;
  * How long the log is given to write what it holds before the process ends.
  */
 const LOG_FLUSH_TIMEOUT_IN_MS: number = Ms.SECOND * 5;
+
+/**
+ * How many of the requests still running a drain that timed out names, so that a busy server does not write them all.
+ */
+const MAX_NAMED_RUNNING_REQUESTS: number = 10;
 
 const defaultHstsOptions: HstsOptions = {
     maxAgeInSeconds: NumberUtilities.multiply(Ms.YEAR, 2).dividedBy(1000)
@@ -176,6 +186,11 @@ export class ZibriApplication {
      * The connections the http server handed over to another protocol, which it no longer ends.
      */
     private readonly upgradedSockets: Set<Duplex> = new Set();
+
+    /**
+     * The requests the http server is answering, which a drain that timed out names.
+     */
+    private readonly runningRequests: Set<IncomingMessage> = new Set();
 
     // eslint-disable-next-line jsdoc/require-returns
     /**
@@ -405,6 +420,12 @@ export class ZibriApplication {
 
         const injectables: unknown[] = tokens.map(t => inject(t));
         this.validateInjectables(injectables);
+        // here rather than in the file service, which an application may replace. Registered before onAppInit, which
+        // may write rows already
+        validateStoredFileProperties(this);
+        StoredFileWriteObserver.registerFor(this);
+        // here rather than in the archive service for the same reason: the retention holds whatever service counts it
+        ArchiveWriteObserver.registerFor(this);
 
         await this.onAppInit(injectables);
 
@@ -639,6 +660,8 @@ export class ZibriApplication {
                 res.end();
                 return;
             }
+            this.runningRequests.add(req);
+            res.once('close', () => this.runningRequests.delete(req));
             this.express(req, res);
         });
         server.maxHeadersCount = limits.maxHeaderCount + 1;
@@ -755,6 +778,8 @@ export class ZibriApplication {
         GlobalRegistry.markAppAsOffline();
         await this.flushLogs();
         DiContainer.reset();
+        // built from the providers of this application as well, such as the class of a property naming its class by one
+        ModelRegistry.reset();
     }
 
     /**
@@ -1120,7 +1145,14 @@ export class ZibriApplication {
             await PromiseUtilities.withTimeout(() => closed, drainTimeoutInMs);
         }
         catch {
-            this.logger.warn('requests were still running when the drain timed out, ending them');
+            // named, so that what holds up a shutdown is the route to look at rather than a guess. Without
+            // the query, which can carry what the log is not the place for
+            const running: string[] = [...this.runningRequests]
+                .map(req => `${req.method ?? ''} ${UrlUtilities.withoutQuery(req.url ?? '')}`);
+            const named: string = running.slice(0, MAX_NAMED_RUNNING_REQUESTS).join(', ');
+            const unnamed: number = running.length - MAX_NAMED_RUNNING_REQUESTS;
+            const more: string = unnamed > 0 ? ` and ${unnamed} more` : '';
+            this.logger.warn(`requests were still running when the drain timed out, ending them: ${named}${more}`);
             // stops the wait above from being unbounded rather than merely long: close on its own
             // never gives up on an open connection. The upgraded ones are not in the list it walks
             server.closeAllConnections();
@@ -1238,6 +1270,7 @@ export class ZibriApplication {
             providers: [...this.providedOptions.providers ?? []],
             cronJobs: [...this.providedOptions.cronJobs ?? []],
             backupTransports: [...this.providedOptions.backupTransports ?? []],
+            fileStores: [...this.providedOptions.fileStores ?? []],
             commands: [...this.providedOptions.commands ?? []],
             controllers: [...this.providedOptions.controllers],
             websocketControllers: [...this.providedOptions.websocketControllers],
@@ -1274,6 +1307,7 @@ export class ZibriApplication {
             res.dataSources = [...plugin.dataSources, ...res.dataSources];
             res.twoFactorMethods = [...plugin.twoFactorMethods, ...res.twoFactorMethods];
             res.backupTransports = [...plugin.backupTransports, ...res.backupTransports];
+            res.fileStores = [...plugin.fileStores, ...res.fileStores];
             res.additionalLifecycleServices = [...plugin.additionalLifecycleServices, ...res.additionalLifecycleServices];
         }
 

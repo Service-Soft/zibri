@@ -35,4 +35,31 @@ export abstract class UrlUtilities {
         const queryStart: number = url.indexOf('?');
         return queryStart === -1 ? url : url.slice(0, queryStart);
     }
+
+    /**
+     * The url without the slashes it ends in.
+     * @param url - The url, absolute or a path.
+     * @returns The url up to its last character that is no `/`.
+     */
+    static withoutTrailingSlashes(url: string): string {
+        // a loop rather than /\/+$/, which a backtracking engine tries from every slash of a long run of them
+        let end: number = url.length;
+        while (end > 0 && url[end - 1] === '/') {
+            end--;
+        }
+        return url.slice(0, end);
+    }
+
+    /**
+     * The path without the slashes it starts and ends in.
+     * @param path - The path.
+     * @returns The path from its first to its last character that is no `/`.
+     */
+    static withoutSurroundingSlashes(path: string): string {
+        let start: number = 0;
+        while (start < path.length && path[start] === '/') {
+            start++;
+        }
+        return UrlUtilities.withoutTrailingSlashes(path.slice(start));
+    }
 }

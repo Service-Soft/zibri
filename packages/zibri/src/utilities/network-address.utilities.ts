@@ -133,8 +133,11 @@ export abstract class NetworkAddressUtilities {
      */
     private static resolveIpv6Groups(address: string): number[] {
         // a zone names the interface, which says nothing about where the address leads
-        let text: string = address.replace(/%.*$/, '');
-        const tail: string | undefined = /\d+\.\d+\.\d+\.\d+$/.exec(text)?.[0];
+        const zoneStart: number = address.indexOf('%');
+        let text: string = zoneStart === -1 ? address : address.slice(0, zoneStart);
+        // isIP took the address, so whatever follows its last colon is a group or a dotted ipv4 tail
+        const lastGroup: string = text.slice(text.lastIndexOf(':') + 1);
+        const tail: string | undefined = lastGroup.includes('.') ? lastGroup : undefined;
         const tailGroups: number[] = [];
         if (tail != undefined) {
             const [a = 0, b = 0, c = 0, d = 0] = tail.split('.').map(Number);

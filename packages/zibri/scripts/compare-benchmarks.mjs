@@ -188,6 +188,15 @@ export function resolveRoundEnvironments(groups, group) {
     ];
 }
 
+// the rounds a group runs once more when an operation came out worse, after all of its others: its rounds of
+// everything again, none of them narrowed. Measured twice a side, an operation is compared by the mean of two
+// runs, which one stall of the disk decided: a backup of 100 MB through postgres came out at 368 and 894 ms
+// on the checkout, its store taking 707 ms once and 3 to 51 ms in every other run of either side. Once, and
+// compared by every round then: a slowdown is slower in most of them, and is still worse
+export function resolveRemeasureEnvironments(groups, group) {
+    return Array.from({ length: resolveGroupRounds(groups, group) }, () => ({}));
+}
+
 // whether the narrowed rounds of a group say how many they are and what narrows them: an environment that
 // sets nothing would run everything again under another name
 function isNarrowing(narrowed) {
@@ -462,9 +471,7 @@ function compareWithRelease(script, group) {
         writeComparison(group, { releaseVersion: manifest?.version, rows: [], failed: false }, {});
         return;
     }
-    // what is compared, written, and what fails the job. The allowances that no longer apply only once
-    // every suite was compared, which the summary of the groups does
-    const conclude = (releaseRounds, currentRounds) => {
+    const compareRounds = (releaseRounds, currentRounds) => {
         const units = Object.assign({}, ...currentRounds.map(round => round.units));
         // of the checkout, as the units are: what a figure is held to is said by the code that is judged
         const slacks = Object.assign({}, ...currentRounds.map(round => round.slacks));
@@ -476,6 +483,12 @@ function compareWithRelease(script, group) {
             units,
             slacks
         );
+        return { comparison, units };
+    };
+    // what is compared, written, and what fails the job. The allowances that no longer apply only once
+    // every suite was compared, which the summary of the groups does
+    const conclude = (releaseRounds, currentRounds) => {
+        const { comparison, units } = compareRounds(releaseRounds, currentRounds);
         writeComparison(group, comparison, units);
         const staleAllowances = group == undefined ? resolveStaleAllowances(readAllowances(), comparison.rows, manifest.version) : [];
         write(resolveTable(comparison, units, staleAllowances));
@@ -506,17 +519,25 @@ function compareWithRelease(script, group) {
         const releaseSuites = ofGroup(listSuites(worktree, script));
         const releaseRounds = [];
         const currentRounds = [];
-        for (const [round, narrowedWith] of resolveRoundEnvironments(groups, group).entries()) {
+        const runRound = (round, narrowedWith, how) => {
             const suites = resolveRoundSuites(currentSuites, releaseSuites, round);
-            const narrowed = Object.keys(narrowedWith).length > 0 ? ', narrowed' : '';
             // the release first every other round, so that a machine slowing down or speeding up over
             // the run weighs on both sides alike
             const sides = [
-                [worktree, suites.release, releaseRounds, false, `round ${round + 1}, release${narrowed}`],
-                [repoRoot, suites.current, currentRounds, round === 0, `round ${round + 1}, this checkout${narrowed}`]
+                [worktree, suites.release, releaseRounds, false, `round ${round + 1}, release${how}`],
+                [repoRoot, suites.current, currentRounds, round === 0, `round ${round + 1}, this checkout${how}`]
             ];
             for (const [root, ofSide, rounds, measureHeld, label] of round % 2 === 0 ? sides : sides.reverse()) {
                 rounds.push(runSuites(root, script, ofSide, measureHeld, label, narrowedWith));
+            }
+        };
+        const planned = resolveRoundEnvironments(groups, group);
+        for (const [round, narrowedWith] of planned.entries()) {
+            runRound(round, narrowedWith, Object.keys(narrowedWith).length > 0 ? ', narrowed' : '');
+        }
+        if (compareRounds(releaseRounds, currentRounds).comparison.failed) {
+            for (const [index, narrowedWith] of resolveRemeasureEnvironments(groups, group).entries()) {
+                runRound(planned.length + index, narrowedWith, ', remeasured');
             }
         }
         conclude(releaseRounds, currentRounds);
