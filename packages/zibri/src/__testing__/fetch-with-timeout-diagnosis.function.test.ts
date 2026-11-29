@@ -65,6 +65,16 @@ class DiagnosedController {
     }
 }
 
+/**
+ * Keeps the main thread busy in the test itself, ahead of a request.
+ */
+function spinBeforeTheRequest(): void {
+    const until: number = performance.now() + (TIMEOUT_IN_MS * 2);
+    while (performance.now() < until) {
+        // what the profile of a request that starts afterwards leaves out
+    }
+}
+
 const roundTrips: RoundTripCounter = new RoundTripCounter();
 let server: StartedTestServer | undefined;
 let baseUrl: string;
@@ -115,7 +125,8 @@ describe('fetching with a diagnosis of a request that is not answered in time', 
 
         await expect(fetched).rejects.toThrow(`GET /diagnosed/held was not answered within ${TIMEOUT_IN_MS} ms.`);
         await expect(fetched).rejects.toThrow('The server received it, and has not begun its response.');
-        await expect(fetched).rejects.toThrow(/What the server asked its data source meanwhile:\n.*DiagnosedNote\./);
+        // among what else the server asked meanwhile, like the logs it writes to its data source
+        await expect(fetched).rejects.toThrow(/What the server asked its data source meanwhile:\n(?:.*\n)*?\d+\. DiagnosedNote\.find\n/);
     });
 
     it('names how long the event loop was blocked, which a stalled machine shows as', async () => {
@@ -126,6 +137,16 @@ describe('fetching with a diagnosis of a request that is not answered in time', 
         expect(Number(blocked)).toBeGreaterThanOrEqual(TIMEOUT_IN_MS);
         // and what blocked it, by the time spent in it
         expect(error instanceof Error ? error.message : '').toMatch(/What the main thread spent its time on meanwhile:\n\d+ ms block .*fetch-with-timeout-diagnosis\.function\.test\.ts:\d+/);
+    });
+
+    it('names only what the main thread spent its time on during the request, not before it', async () => {
+        spinBeforeTheRequest();
+        const error: unknown = await fetchWithTimeoutDiagnosis(`${baseUrl}/diagnosed/held`, {}, { timeoutInMs: TIMEOUT_IN_MS })
+            .catch((error_: unknown) => error_);
+
+        const message: string = error instanceof Error ? error.message : '';
+        expect(message).toContain('What the main thread spent its time on meanwhile:');
+        expect(message).not.toContain('spinBeforeTheRequest');
     });
 
     it('names a request the server never received', async () => {

@@ -3,6 +3,7 @@ import { IncomingMessage, ServerResponse } from 'node:http';
 import type { Profiler } from 'node:inspector';
 import { Session } from 'node:inspector/promises';
 
+import { afterAll } from '@jest/globals';
 import { RoundTripCounter } from 'zibri-testing';
 
 /**
@@ -92,11 +93,8 @@ export async function fetchWithTimeoutDiagnosis(
     subscribe(REQUEST_START_CHANNEL, onRequestStart);
     subscribe(RESPONSE_FINISH_CHANNEL, onResponseFinish);
     options.roundTrips?.reset();
-    // samples what the main thread runs from a thread of V8's own, which sees a stall from inside: the code that blocked
-    // it, or the collector
-    const profiler: Session = new Session();
-    profiler.connect();
-    await startProfiler(profiler);
+    const session: Session = await resolveProfiler();
+    const startedAt: number = performance.now();
     try {
         // the signal also ends reading the body, which is where a response that never finishes waits
         return await fetch(url, { ...init, signal: AbortSignal.timeout(options.timeoutInMs) });
@@ -106,8 +104,12 @@ export async function fetchWithTimeoutDiagnosis(
         if (typeof error !== 'object' || error == undefined || !('name' in error) || error.name !== 'TimeoutError') {
             throw error;
         }
-        const profile: Profiler.Profile = await stopProfiler(profiler);
-        throw new Error([
+        // taken before the profile ends, so that what it lists never reaches back before the request
+        const stoppedAt: number = performance.now();
+        const profile: Profiler.Profile = await stopProfiler(session);
+        // by how long ago the request started, which needs nothing of the clock the profile is timed by
+        const since: number = profile.endTime - ((stoppedAt - startedAt) * 1000);
+        const diagnosis: string = [
             `${method} ${pathname} was not answered within ${options.timeoutInMs} ms.`,
             resolveServerState(received, finished),
             // with the gap since the last beat, which is the stall still going on as the timeout fired
@@ -115,12 +117,14 @@ export async function fetchWithTimeoutDiagnosis(
             ...options.roundTrips == undefined
                 ? []
                 : [`What the server asked its data source meanwhile:\n${options.roundTrips.describe() || 'nothing'}`],
-            `What the main thread spent its time on meanwhile:\n${describeHotFrames(profile)}`
-        ].join('\n'), { cause: error });
+            `What the main thread spent its time on meanwhile:\n${describeHotFrames(profile, since)}`
+        ].join('\n');
+        // only once all of it is measured, since starting a profile blocks the main thread itself
+        // eslint-disable-next-line angular/no-experimental
+        await session.post('Profiler.start');
+        throw new Error(diagnosis, { cause: error });
     }
     finally {
-        // ends the profile with the session
-        profiler.disconnect();
         clearInterval(heartbeat);
         unsubscribe(REQUEST_START_CHANNEL, onRequestStart);
         unsubscribe(RESPONSE_FINISH_CHANNEL, onResponseFinish);
@@ -130,22 +134,47 @@ export async function fetchWithTimeoutDiagnosis(
 // the inspector has answered `post` since node 8, which @types/node still marks experimental, in either of its forms
 
 /**
- * Starts sampling the main thread.
- * @param session - The session of the inspector, connected.
+ * The session the main thread is sampled in, from a thread of V8's own, which sees a stall from inside: the code that
+ * blocked it, or the collector. Started by the first request of a test file and kept running until the file ends,
+ * because starting a profile logs every function compiled so far, which takes longer than most requests.
  */
-async function startProfiler(session: Session): Promise<void> {
+let profiler: Promise<Session> | undefined;
+
+afterAll(async () => {
+    // ends the profile with the session
+    (await profiler)?.disconnect();
+    profiler = undefined;
+});
+
+/**
+ * Resolves the session the main thread is sampled in, starting it for the first request of a test file.
+ * @returns The session, sampling.
+ */
+async function resolveProfiler(): Promise<Session> {
+    profiler ??= startProfiler();
+    return await profiler;
+}
+
+/**
+ * Starts sampling the main thread.
+ * @returns The session of the inspector it samples in.
+ */
+async function startProfiler(): Promise<Session> {
+    const session: Session = new Session();
+    session.connect();
     // eslint-disable-next-line angular/no-experimental
     await session.post('Profiler.enable');
     // eslint-disable-next-line angular/no-experimental
     await session.post('Profiler.setSamplingInterval', { interval: PROFILE_SAMPLING_IN_US });
     // eslint-disable-next-line angular/no-experimental
     await session.post('Profiler.start');
+    return session;
 }
 
 /**
  * Stops sampling the main thread.
- * @param session - The session of the inspector it was started in.
- * @returns The profile.
+ * @param session - The session of the inspector it samples in.
+ * @returns The profile so far.
  */
 async function stopProfiler(session: Session): Promise<Profiler.Profile> {
     // eslint-disable-next-line angular/no-experimental
@@ -168,14 +197,24 @@ type CountedFrame = {
  * Lists the frames the main thread spent the most time in, by the time spent in each itself: the collector among them
  * as `(garbage collector)`, and with the callers of the one it spent the most in.
  * @param profile - The profile of the main thread.
+ * @param since - When to list them from, in the microseconds the profile is timed in.
  * @returns The list, one frame per line.
  */
-function describeHotFrames(profile: Profiler.Profile): string {
-    const samples: number = profile.samples?.length ?? 0;
+function describeHotFrames(profile: Profiler.Profile, since: number): string {
+    const hitsByNode: Map<number, number> = new Map();
+    let sampledAt: number = profile.startTime;
+    let samples: number = 0;
+    for (const [index, node] of (profile.samples ?? []).entries()) {
+        sampledAt += profile.timeDeltas?.[index] ?? 0;
+        if (sampledAt >= since) {
+            hitsByNode.set(node, (hitsByNode.get(node) ?? 0) + 1);
+            samples++;
+        }
+    }
     if (!samples) {
         return 'nothing sampled';
     }
-    const msPerSample: number = (profile.endTime - profile.startTime) / samples / 1000;
+    const msPerSample: number = (profile.endTime - Math.max(since, profile.startTime)) / samples / 1000;
     const parents: Map<number, Profiler.ProfileNode> = new Map(
         profile.nodes.flatMap(node => (node.children ?? []).map((child): [number, Profiler.ProfileNode] => [child, node]))
     );
@@ -183,7 +222,7 @@ function describeHotFrames(profile: Profiler.Profile): string {
     for (const node of profile.nodes) {
         const frame: string = describeFrame(node);
         const counted: CountedFrame = byFrame.get(frame) ?? { hits: 0, node };
-        counted.hits += node.hitCount ?? 0;
+        counted.hits += hitsByNode.get(node.id) ?? 0;
         byFrame.set(frame, counted);
     }
     const hottest: [string, CountedFrame][] = [...byFrame.entries()]

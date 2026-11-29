@@ -77,17 +77,10 @@ const REGISTRY_FROM_NETWORK: string = `http://${REGISTRY_CONTAINER}:${REGISTRY_P
 const WORKSPACE_VERSION: string = version;
 
 /**
- * Where the container is published on the host.
- *
- * Fixed rather than picked by the operating system, because the port a container publishes has to be
- * named before it is started and nothing here can ask docker for a free one first.
+ * How a container publishes the port the application listens on: on a host port docker picks, which no other process
+ * on the machine can hold already. A fixed one can, when the system handed it out to a connection of its own.
  */
-const HOST_PORT: number = 38_080;
-
-/**
- * Where the container started on a read-only filesystem is published, beside the first one.
- */
-const READ_ONLY_HOST_PORT: number = 38_081;
+const PUBLISH_APPLICATION: string = '-p 127.0.0.1::3000';
 
 /**
  * How long the image is given to build.
@@ -131,6 +124,11 @@ const REPORT_PATH: Path = getPath(testFileFolder, 'deployment-report.json');
 let workDir: Path;
 let appDir: Path;
 let containerEnvPath: Path;
+
+/**
+ * The host port the application container is published on.
+ */
+let hostPort: number;
 
 /**
  * When the application container was started, which the time to ready is counted from.
@@ -330,8 +328,18 @@ async function waitForReady(port: number): Promise<void> {
  * @param port - The host port the container is published on.
  * @returns The response.
  */
-async function request(route: string, port: number = HOST_PORT): Promise<Response> {
+async function request(route: string, port: number = hostPort): Promise<Response> {
     return await fetch(`http://127.0.0.1:${port}${route}`);
+}
+
+/**
+ * Gets the host port docker published the application of a container on.
+ * @param container - The container, started with {@link PUBLISH_APPLICATION}.
+ * @returns The port.
+ */
+function getHostPort(container: string): number {
+    // "127.0.0.1:32768"
+    return Number(run(`docker port ${container} 3000/tcp`).trim().split(':').at(-1));
 }
 
 /**
@@ -507,9 +515,7 @@ describe('NewCommand (the generated Dockerfile, built and run)', () => {
         // the environment the generator wrote for this project, with what is about where it runs
         // pointed at the container network instead of at localhost
         const generatedEnv: string = await FsUtilities.readFile(path.join(appDir, '.env') as Path);
-        const networkEnv: string = generatedEnv
-            .replace(/^DB_HOST=.*$/m, `DB_HOST=${DATABASE_CONTAINER}`)
-            .replace(/^BASE_URL=.*$/m, `BASE_URL=http://127.0.0.1:${HOST_PORT}`);
+        const networkEnv: string = generatedEnv.replace(/^DB_HOST=.*$/m, `DB_HOST=${DATABASE_CONTAINER}`);
 
         // what a developer does before the first release: start the application once in development,
         // which records the version in "versions", and build again from that folder. A production
@@ -522,9 +528,9 @@ describe('NewCommand (the generated Dockerfile, built and run)', () => {
             `docker run -d --name ${APPLICATION_CONTAINER} --network ${NETWORK_NAME}`
             + ` --user ${process.getuid?.() ?? 0}:${process.getgid?.() ?? 0} --tmpfs /app/.zibri`
             + ` -v "${path.join(appDir, 'versions')}":/app/versions`
-            + ` --env-file "${developmentEnvPath}" -p ${HOST_PORT}:3000 ${IMAGE_TAG}`
+            + ` --env-file "${developmentEnvPath}" ${PUBLISH_APPLICATION} ${IMAGE_TAG}`
         );
-        await waitForApplication(APPLICATION_CONTAINER, HOST_PORT);
+        await waitForApplication(APPLICATION_CONTAINER, getHostPort(APPLICATION_CONTAINER));
         run(`docker rm -f ${APPLICATION_CONTAINER}`);
         // a fresh database again, so the production start below is a first boot, as the measurement
         // at the end reports it
@@ -549,11 +555,12 @@ describe('NewCommand (the generated Dockerfile, built and run)', () => {
         applicationStartedAtMs = Date.now();
         run(
             `docker run -d --name ${APPLICATION_CONTAINER} --network ${NETWORK_NAME}`
-            + ` --env-file "${containerEnvPath}" -p ${HOST_PORT}:3000 ${IMAGE_TAG}`
+            + ` --env-file "${containerEnvPath}" ${PUBLISH_APPLICATION} ${IMAGE_TAG}`
         );
+        hostPort = getHostPort(APPLICATION_CONTAINER);
 
-        await waitForApplication(APPLICATION_CONTAINER, HOST_PORT);
-        await waitForReady(HOST_PORT);
+        await waitForApplication(APPLICATION_CONTAINER, hostPort);
+        await waitForReady(hostPort);
         timeToReadyMs = Date.now() - applicationStartedAtMs;
     }, BUILD_TIMEOUT_MS);
 
@@ -627,11 +634,12 @@ describe('NewCommand (the generated Dockerfile, built and run)', () => {
             run(
                 `docker run -d --name ${READ_ONLY_CONTAINER} --network ${NETWORK_NAME}`
                 + ' --read-only --tmpfs /app/.zibri'
-                + ` --env-file "${containerEnvPath}" -p ${READ_ONLY_HOST_PORT}:3000 ${IMAGE_TAG}`
+                + ` --env-file "${containerEnvPath}" ${PUBLISH_APPLICATION} ${IMAGE_TAG}`
             );
-            await waitForApplication(READ_ONLY_CONTAINER, READ_ONLY_HOST_PORT);
+            const readOnlyHostPort: number = getHostPort(READ_ONLY_CONTAINER);
+            await waitForApplication(READ_ONLY_CONTAINER, readOnlyHostPort);
 
-            expect((await request('/', READ_ONLY_HOST_PORT)).status).toBe(200);
+            expect((await request('/', readOnlyHostPort)).status).toBe(200);
         }, APPLICATION_TIMEOUT_MS);
 
         it('stops at startup when its versions record lacks the version it runs', async () => {
@@ -643,7 +651,7 @@ describe('NewCommand (the generated Dockerfile, built and run)', () => {
             run(
                 `docker run -d --name ${READ_ONLY_CONTAINER} --network ${NETWORK_NAME}`
                 + ` --read-only --tmpfs /app/.zibri -v "${unrecordedVersions}":/app/versions:ro`
-                + ` --env-file "${containerEnvPath}" -p ${READ_ONLY_HOST_PORT}:3000 ${IMAGE_TAG}`
+                + ` --env-file "${containerEnvPath}" ${PUBLISH_APPLICATION} ${IMAGE_TAG}`
             );
             await waitFor(
                 // eslint-disable-next-line typescript/require-await
