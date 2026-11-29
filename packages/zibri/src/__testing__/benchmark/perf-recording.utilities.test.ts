@@ -103,7 +103,14 @@ function describeProcess(pid: number): string {
  */
 async function resolveReport(file: string): Promise<string> {
     const startedAt: number = performance.now();
-    const perf: ChildProcess = spawn('perf', ['report', '-v', '-i', file, '--stdio', '--sort', 'comm'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    // without the functions inlined into each caller, which perf looks up by default and nothing here reads: a perf
+    // built without a library to read them with, as Ubuntu's is, starts `addr2line` on the node binary for them, which
+    // had not answered after 20 seconds on CI
+    const perf: ChildProcess = spawn(
+        'perf',
+        ['report', '-v', '-i', file, '--stdio', '--no-inline', '--sort', 'comm'],
+        { stdio: ['ignore', 'pipe', 'pipe'] }
+    );
     let report: string = '';
     let said: string = '';
     perf.stdout?.setEncoding('utf8').on('data', (chunk: string) => report += chunk);

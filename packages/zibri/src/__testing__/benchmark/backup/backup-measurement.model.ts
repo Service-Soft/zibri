@@ -438,6 +438,11 @@ export type HarnessMeasurement = {
      */
     changesMs: number,
     /**
+     * Having the system write what it still holds to its disks before each backup, so that a backup waits for no
+     * writes but its own.
+     */
+    flushMs: number,
+    /**
      * Reading what the data sources hold, to compare the restore with the backup.
      */
     fingerprintMs: number,

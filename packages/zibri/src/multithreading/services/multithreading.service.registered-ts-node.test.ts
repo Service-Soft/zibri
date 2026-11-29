@@ -10,7 +10,9 @@ import { FsUtilities } from '../../utilities/fs.utilities';
 // loaded twice, the second time without the cache of the first, which took seconds for the first job of each thread
 it('runs a TypeScript worker file through the ts-node the process registered, rather than one of its own on top', async () => {
     const { execArgv, env }: Required<Pick<ForkOptions, 'execArgv' | 'env'>> = resolveTypeScriptForkOptions('A test of thread jobs');
-    const child: ChildProcess = fork(FsUtilities.getPath(__dirname, 'multithreading.service.forked.fixture.ts'), [], {
+    // in __testing__ as every fixture is, which the published package leaves out: beside this test it shipped as a
+    // source the build compiles nothing of
+    const child: ChildProcess = fork(FsUtilities.getPath(__dirname, '..', '..', '__testing__', 'multithreading.service.forked.fixture.ts'), [], {
         execArgv,
         env,
         stdio: ['ignore', 'ignore', 'inherit', 'ipc']
