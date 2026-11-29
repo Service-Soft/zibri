@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jes
 import { createInMemoryDataSource } from 'zibri-testing';
 
 import { TestTimeouts } from '../__testing__/constants';
+import { resolveLongestBlockInMs } from '../__testing__/resolve-longest-block.function';
 import { runApplicationClockAhead } from '../__testing__/run-application-clock-ahead.function';
 import { defaultTestServerEntities, defaultTestServerRepositories } from '../__testing__/test-server/create-test-data-source.function';
 import { defaultTestServerProviders } from '../__testing__/test-server/providers';
@@ -81,29 +82,6 @@ const dataSourceClass: ReturnType<typeof createInMemoryDataSource> = createInMem
     entities: [...defaultTestServerEntities, CronJobEntity],
     repositories: defaultTestServerRepositories
 });
-
-/**
- * The longest the event loop stood still while some work ran, measured by a timer that should fire every few
- * milliseconds.
- * @param work - The work.
- * @returns How long, at most, the timer fired late.
- */
-async function resolveLongestBlockInMs(work: () => Promise<void>): Promise<number> {
-    let longest: number = 0;
-    let last: number = performance.now();
-    const interval: NodeJS.Timeout = setInterval(() => {
-        const now: number = performance.now();
-        longest = Math.max(longest, now - last);
-        last = now;
-    }, 10);
-    try {
-        await work();
-    }
-    finally {
-        clearInterval(interval);
-    }
-    return longest;
-}
 
 describe('A cron job whose clock steps while the process runs', () => {
     let server: StartedTestServer;

@@ -2,6 +2,8 @@ import { constants, EventLoopUtilization, monitorEventLoopDelay, performance, Pe
 
 import type { Gauge, Histogram, Registry, Summary } from '@prometheus-io/client';
 
+import { Ms } from '../utilities/ms';
+
 /**
  * The exports of `@prometheus-io/client`.
  */
@@ -16,6 +18,11 @@ type EventLoopDelayMonitor = ReturnType<typeof monitorEventLoopDelay>;
  * How often the utilization of the event loop is measured.
  */
 const UTILIZATION_INTERVAL_IN_MS: number = 100;
+
+/**
+ * How long the summary of the utilization keeps what it observed.
+ */
+const UTILIZATION_MAX_AGE_IN_MS: number = 60 * Ms.SECOND;
 
 /**
  * What each kind of garbage collection is called in the `kind` label.
@@ -48,6 +55,11 @@ export class RuntimeMetrics {
     private gcObserver: PerformanceObserver | undefined;
     private loopDelay: EventLoopDelayMonitor | undefined;
     private utilizationTimer: NodeJS.Timeout | undefined;
+
+    /**
+     * How far the wall clock is ahead of the clock of the process, which moves when the wall clock steps.
+     */
+    private wallClockOffsetInMs: number = Date.now() - performance.now();
 
     constructor(
         promClient: PromClient,
@@ -91,10 +103,12 @@ export class RuntimeMetrics {
         this.utilizationSummary = new promClient.Summary({
             name: 'nodejs_eventloop_utilization_summary',
             help: utilizationHelp,
-            maxAgeSeconds: 60,
+            maxAgeSeconds: UTILIZATION_MAX_AGE_IN_MS / Ms.SECOND,
             ageBuckets: 5,
             percentiles: [0.01, 0.05, 0.5, 0.9, 0.95, 0.99, 0.999],
-            registers
+            registers,
+            // before a scrape reads the window as well, which moves it along the same way
+            collect: () => this.restartUtilizationWindowOnClockStep()
         });
         this.utilizationHistogram = new promClient.Histogram({
             name: 'nodejs_eventloop_utilization_histogram',
@@ -120,7 +134,9 @@ export class RuntimeMetrics {
 
         let previous: EventLoopUtilization = performance.eventLoopUtilization();
         let previousAt: number = performance.now();
+        this.wallClockOffsetInMs = Date.now() - performance.now();
         this.utilizationTimer = setInterval(() => {
+            this.restartUtilizationWindowOnClockStep();
             const current: EventLoopUtilization = performance.eventLoopUtilization();
             const now: number = performance.now();
             const utilization: number = performance.eventLoopUtilization(current, previous).utilization;
@@ -136,6 +152,22 @@ export class RuntimeMetrics {
         }, UTILIZATION_INTERVAL_IN_MS);
         // a measurement is never a reason to keep the process alive
         this.utilizationTimer.unref();
+    }
+
+    /**
+     * Starts the window of the summary of the utilization over once the wall clock stepped by more than the window
+     * holds, whose values are out of date then anyway. The client moves the window along by the wall clock, a part of
+     * it at a time for every part since it last did: a clock stepped years ahead blocked the process for seconds, and
+     * one stepped back left the window where it was until the clock came back. Its count and sum start over with it,
+     * which a scrape reads as the reset of a counter.
+     */
+    private restartUtilizationWindowOnClockStep(): void {
+        const offsetInMs: number = Date.now() - performance.now();
+        if (Math.abs(offsetInMs - this.wallClockOffsetInMs) > UTILIZATION_MAX_AGE_IN_MS) {
+            // the series of no labels, which the next observation creates again with a window starting now
+            this.utilizationSummary.remove();
+        }
+        this.wallClockOffsetInMs = offsetInMs;
     }
 
     /**

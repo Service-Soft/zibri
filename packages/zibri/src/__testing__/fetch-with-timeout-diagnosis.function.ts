@@ -1,5 +1,7 @@
 import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { IncomingMessage, ServerResponse } from 'node:http';
+import type { Profiler } from 'node:inspector';
+import { Session } from 'node:inspector/promises';
 
 import { RoundTripCounter } from 'zibri-testing';
 
@@ -7,6 +9,16 @@ import { RoundTripCounter } from 'zibri-testing';
  * How often the event loop is looked at while a request runs, which is how finely a stall is measured.
  */
 const HEARTBEAT_IN_MS: number = 10;
+
+/**
+ * How often the main thread is sampled while a request runs, in microseconds.
+ */
+const PROFILE_SAMPLING_IN_US: number = 1000;
+
+/**
+ * How many frames the time of the main thread is listed by.
+ */
+const HOT_FRAMES: number = 8;
 
 /**
  * How a request is sent, and what is told about it when it is not answered in time.
@@ -80,6 +92,11 @@ export async function fetchWithTimeoutDiagnosis(
     subscribe(REQUEST_START_CHANNEL, onRequestStart);
     subscribe(RESPONSE_FINISH_CHANNEL, onResponseFinish);
     options.roundTrips?.reset();
+    // samples what the main thread runs from a thread of V8's own, which sees a stall from inside: the code that blocked
+    // it, or the collector
+    const profiler: Session = new Session();
+    profiler.connect();
+    await startProfiler(profiler);
     try {
         // the signal also ends reading the body, which is where a response that never finishes waits
         return await fetch(url, { ...init, signal: AbortSignal.timeout(options.timeoutInMs) });
@@ -89,6 +106,7 @@ export async function fetchWithTimeoutDiagnosis(
         if (typeof error !== 'object' || error == undefined || !('name' in error) || error.name !== 'TimeoutError') {
             throw error;
         }
+        const profile: Profiler.Profile = await stopProfiler(profiler);
         throw new Error([
             `${method} ${pathname} was not answered within ${options.timeoutInMs} ms.`,
             resolveServerState(received, finished),
@@ -96,14 +114,113 @@ export async function fetchWithTimeoutDiagnosis(
             `The event loop was blocked for at most ${Math.round(Math.max(longestGapInMs, performance.now() - lastBeatAt))} ms meanwhile.`,
             ...options.roundTrips == undefined
                 ? []
-                : [`What the server asked its data source meanwhile:\n${options.roundTrips.describe() || 'nothing'}`]
+                : [`What the server asked its data source meanwhile:\n${options.roundTrips.describe() || 'nothing'}`],
+            `What the main thread spent its time on meanwhile:\n${describeHotFrames(profile)}`
         ].join('\n'), { cause: error });
     }
     finally {
+        // ends the profile with the session
+        profiler.disconnect();
         clearInterval(heartbeat);
         unsubscribe(REQUEST_START_CHANNEL, onRequestStart);
         unsubscribe(RESPONSE_FINISH_CHANNEL, onResponseFinish);
     }
+}
+
+// the inspector has answered `post` since node 8, which @types/node still marks experimental, in either of its forms
+
+/**
+ * Starts sampling the main thread.
+ * @param session - The session of the inspector, connected.
+ */
+async function startProfiler(session: Session): Promise<void> {
+    // eslint-disable-next-line angular/no-experimental
+    await session.post('Profiler.enable');
+    // eslint-disable-next-line angular/no-experimental
+    await session.post('Profiler.setSamplingInterval', { interval: PROFILE_SAMPLING_IN_US });
+    // eslint-disable-next-line angular/no-experimental
+    await session.post('Profiler.start');
+}
+
+/**
+ * Stops sampling the main thread.
+ * @param session - The session of the inspector it was started in.
+ * @returns The profile.
+ */
+async function stopProfiler(session: Session): Promise<Profiler.Profile> {
+    // eslint-disable-next-line angular/no-experimental
+    const { profile } = await session.post('Profiler.stop');
+    return profile;
+}
+
+/**
+ * A frame of a profile, and how many samples found the main thread in it.
+ */
+type CountedFrame = {
+    hits: number,
+    /**
+     * The first node of the frame, whose callers are listed for the frame.
+     */
+    node: Profiler.ProfileNode
+};
+
+/**
+ * Lists the frames the main thread spent the most time in, by the time spent in each itself: the collector among them
+ * as `(garbage collector)`, and with the callers of the one it spent the most in.
+ * @param profile - The profile of the main thread.
+ * @returns The list, one frame per line.
+ */
+function describeHotFrames(profile: Profiler.Profile): string {
+    const samples: number = profile.samples?.length ?? 0;
+    if (!samples) {
+        return 'nothing sampled';
+    }
+    const msPerSample: number = (profile.endTime - profile.startTime) / samples / 1000;
+    const parents: Map<number, Profiler.ProfileNode> = new Map(
+        profile.nodes.flatMap(node => (node.children ?? []).map((child): [number, Profiler.ProfileNode] => [child, node]))
+    );
+    const byFrame: Map<string, CountedFrame> = new Map();
+    for (const node of profile.nodes) {
+        const frame: string = describeFrame(node);
+        const counted: CountedFrame = byFrame.get(frame) ?? { hits: 0, node };
+        counted.hits += node.hitCount ?? 0;
+        byFrame.set(frame, counted);
+    }
+    const hottest: [string, CountedFrame][] = [...byFrame.entries()]
+        .filter(([, counted]) => counted.hits > 0)
+        .sort(([, a], [, b]) => b.hits - a.hits)
+        .slice(0, HOT_FRAMES);
+    const lines: string[] = hottest.map(([frame, counted]) => `${Math.round(counted.hits * msPerSample)} ms ${frame}`);
+    const [first] = hottest;
+    const callers: string[] = first == undefined
+        ? []
+        : findCallers(first[1].node, parents)
+            .slice(0, HOT_FRAMES)
+            .map(describeFrame);
+    return [...lines, `the first called from: ${callers.join(' < ') || 'nothing'}`].join('\n');
+}
+
+/**
+ * Finds the frames a frame of a profile was called from.
+ * @param node - The frame.
+ * @param parents - The frame each frame was called from, by the id of the frame.
+ * @returns The callers, the nearest first.
+ */
+function findCallers(node: Profiler.ProfileNode, parents: Map<number, Profiler.ProfileNode>): Profiler.ProfileNode[] {
+    const callers: Profiler.ProfileNode[] = [];
+    let caller: Profiler.ProfileNode | undefined = parents.get(node.id);
+    while (caller != undefined) {
+        callers.push(caller);
+        caller = parents.get(caller.id);
+    }
+    return callers;
+}
+
+function describeFrame(node: Profiler.ProfileNode): string {
+    // eslint-disable-next-line unicorn/prefer-default-parameters
+    const { functionName, url, lineNumber } = node.callFrame;
+    const file: string = url.includes('/src/') ? url.slice(url.lastIndexOf('/src/') + 1) : url.slice(url.lastIndexOf('/') + 1);
+    return file ? `${functionName || '(anonymous)'} ${file}:${lineNumber + 1}` : functionName || '(anonymous)';
 }
 
 function isHttpServerMessage(message: unknown): message is HttpServerMessage {

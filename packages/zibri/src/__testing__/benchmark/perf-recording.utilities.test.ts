@@ -45,6 +45,39 @@ const perfRecords: boolean = process.platform === 'linux' && isPerfInstalled() &
 const PART_OF_THE_TEST_IN_MS: number = 20_000;
 
 /**
+ * How many lines of what `perf report` printed a failed report names.
+ */
+const REPORT_LINES_NAMED: number = 30;
+
+/**
+ * Reports a recording by the process each sample is of, failing with how long it ran and the last of what perf said
+ * while it ran: on CI it took more than 20 seconds once, where it takes a third of a second elsewhere.
+ * @param file - The recording.
+ * @returns The report.
+ */
+function resolveReport(file: string): string {
+    const startedAt: number = performance.now();
+    try {
+        return execFileSync('perf', ['report', '-v', '-i', file, '--stdio', '--sort', 'comm'], {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+            timeout: PART_OF_THE_TEST_IN_MS
+        });
+    }
+    catch (error) {
+        const said: unknown = typeof error === 'object' && error != undefined && 'stderr' in error ? error.stderr : undefined;
+        // eslint-disable-next-line typescript/no-base-to-string
+        const lines: string[] = String(said ?? '').trim()
+            .split('\n')
+            .slice(-REPORT_LINES_NAMED);
+        throw new Error(
+            `perf report failed after ${Math.round(performance.now() - startedAt)} ms: ${String(error)}\nThe last it said:\n${lines.join('\n')}`,
+            { cause: error }
+        );
+    }
+}
+
+/**
  * Waits for a process started under perf, failing with what it waited for once that took too long, and with how it
  * ended when it ended before.
  * @param child - The process.
@@ -132,8 +165,7 @@ describe('PerfRecordingUtilities', () => {
         expect(message).toEqual({ returned: 42 });
         expect(code).toBe(0);
         expect(existsSync(control.file)).toBe(true);
-        const report: string = execFileSync('perf', ['report', '-i', control.file, '--stdio', '--sort', 'comm'], { encoding: 'utf8', timeout: PART_OF_THE_TEST_IN_MS });
-        expect(report).toMatch(/\d+\.\d+%/);
+        expect(resolveReport(control.file)).toMatch(/\d+\.\d+%/);
         // the names of the functions V8 compiled and its log, beside the recording rather than where the process ran
         const beside: string[] = await readdir(folder);
         expect(beside.some(name => /^perf-\d+\.map$/.test(name))).toBe(true);

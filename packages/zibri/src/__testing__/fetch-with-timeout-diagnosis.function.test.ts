@@ -124,6 +124,8 @@ describe('fetching with a diagnosis of a request that is not answered in time', 
 
         const blocked: string | undefined = /blocked for at most (\d+) ms/.exec(error instanceof Error ? error.message : '')?.[1];
         expect(Number(blocked)).toBeGreaterThanOrEqual(TIMEOUT_IN_MS);
+        // and what blocked it, by the time spent in it
+        expect(error instanceof Error ? error.message : '').toMatch(/What the main thread spent its time on meanwhile:\n\d+ ms block .*fetch-with-timeout-diagnosis\.function\.test\.ts:\d+/);
     });
 
     it('names a request the server never received', async () => {
