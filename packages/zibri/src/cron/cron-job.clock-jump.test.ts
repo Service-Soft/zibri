@@ -60,6 +60,23 @@ class EveryTwoSecondsCronJob extends CronJob {
     }
 }
 
+/**
+ * A job once a day that makes up for a week of missed runs, as the recurring tasks of the projects plugin do.
+ */
+class DailyCatchingUpCronJob extends CronJob {
+    readonly initialConfig: InitialCronConfig = {
+        name: 'daily-catching-up',
+        cron: CronExpression.fromString('0 30 0 * * *'),
+        timezone: 'UTC',
+        catchUpWithinInMs: Ms.WEEK,
+        syncToDataSource: false
+    };
+
+    override onTick(): void {
+        // never reached: the cases only ask for its slots
+    }
+}
+
 const dataSourceClass: ReturnType<typeof createInMemoryDataSource> = createInMemoryDataSource({
     entities: [...defaultTestServerEntities, CronJobEntity],
     repositories: defaultTestServerRepositories
@@ -95,7 +112,7 @@ describe('A cron job whose clock steps while the process runs', () => {
     beforeAll(async () => {
         server = await startTestServer({
             dataSources: [dataSourceClass],
-            cronJobs: [EveryTwoSecondsCronJob],
+            cronJobs: [EveryTwoSecondsCronJob, DailyCatchingUpCronJob],
             providers: [
                 ...defaultTestServerProviders.filter(p => p.token !== ZIBRI_DI_TOKENS.CRON_SERVICE),
                 defineProvider({ token: ZIBRI_DI_TOKENS.CRON_SERVICE, useClass: CronService })
@@ -131,6 +148,26 @@ describe('A cron job whose clock steps while the process runs', () => {
         expect(ranAfter.every(slot => new Date(slot).getTime() > Date.now() - Ms.MINUTE)).toBe(true);
         warn.mockRestore();
     }, 30 * Ms.SECOND);
+
+    // what a job reaching its slot after the clock stepped ahead, and a start after a run was missed, search back
+    // through: searched a second at a time, a week of them blocked an archive test for 5 seconds on CI
+    it('finds the latest slot of a job that catches up on a week without blocking the event loop', async () => {
+        const daily: DailyCatchingUpCronJob = inject(DailyCatchingUpCronJob);
+        const nextSlot: Date = new Date(Date.UTC(2036, 0, 2, 0, 30));
+        // a second before the slot of a day, so that the latest one is a whole day back
+        const from: Date = new Date(nextSlot.getTime() - Ms.SECOND);
+        let found: Date | undefined;
+
+        const longestBlockInMs: number = await resolveLongestBlockInMs(async () => {
+            // after a beat of the timer, so that the search is measured as the block it is
+            await new Promise(resolve => setTimeout(resolve, 20));
+            found = daily.findLatestSlot(from, from.getTime() - Ms.WEEK);
+            await new Promise(resolve => setTimeout(resolve, 20));
+        });
+
+        expect(found?.toISOString()).toBe(new Date(nextSlot.getTime() - Ms.DAY).toISOString());
+        expect(longestBlockInMs).toBeLessThan(MAX_BLOCKED_IN_MS);
+    });
 
     it('runs no slot twice when the clock steps back', async () => {
         await waitUntil(() => job.slots.length > 0);

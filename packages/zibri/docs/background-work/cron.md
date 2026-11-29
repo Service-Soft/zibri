@@ -167,7 +167,7 @@ export class NightlyInvoicesCronJob extends CronJob {
 `Timezone` is a union of the IANA zone names, so a typo is a compile error.
 
 > [!NOTE]
-> In a zone that changes its clocks, a schedule naming an hour follows the clock. On the day the clocks go forward, a time inside the skipped hour does not come, so a job at 02:30 in `Europe/Berlin` does not run that day. On the day they go back, it runs once. A schedule naming no hour, such as every ten seconds, runs through both days without a gap.
+> In a zone that changes its clocks, a schedule naming an hour follows the clock, and runs once on each day it names. On the day the clocks go forward, a time inside the skipped hour runs where it would have been, later by the hour the clocks skipped: a job at 02:30 in `Europe/Berlin` runs at 03:30 that day. On the day they go back, a time inside the hour the clocks go through twice runs the first time. A schedule naming no hour, such as every ten seconds, runs through both days without a gap.
 
 `CronExpression.every` counts within its unit's own range, the way cron does: `every(2, 'days')` runs on the 1st, 3rd, … of each month, so on the 31st and again on the 1st, and `every(5, 'hours')` runs at 0, 5, … 20 and again at 0.
 
