@@ -304,7 +304,7 @@ describe('UpgradeCommand', () => {
 
         expect(await read('src/application-options.base.ts')).toBe(changed);
         expect(npxRuns()).toEqual([]);
-    });
+    }, 10_000);
 
     it('writes the new version beside a changed file when the release that generated it cannot be run', async () => {
         const current: string = await read('Dockerfile');

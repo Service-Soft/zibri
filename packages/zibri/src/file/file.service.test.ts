@@ -144,6 +144,24 @@ describe('FileService, in a folder store', () => {
             .rejects.toBeInstanceOf(FileHashMismatchError);
     });
 
+    // a stream is handed through awaits before it is read, a download through the whole response: a small file
+    // is refused before anybody listens, which must not end the process
+    it('refuses bytes changed in the store to whoever reads the stream only after it was refused', async () => {
+        const tenant: string = UUIDUtilities.generate();
+        const stored: FileRecord = await asTenant(tenant, async () => await getFileService().store({
+            store: 'documents',
+            name: 'receipt.txt',
+            mimeType: 'text/plain',
+            data: Buffer.from('total: 12.00 EUR')
+        }));
+        await FsUtilities.upsertFile(FsUtilities.getPath(folder, ...stored.key.split('/')), 'total: 99.00 EUR');
+
+        const stream: Readable = await asTenant(tenant, async () => await getFileService().readStream(stored.id));
+        await new Promise(resolve => stream.once('close', resolve));
+
+        await expect(buffer(stream)).rejects.toBeInstanceOf(FileHashMismatchError);
+    });
+
     it('keeps the same content stored twice once, as two rows', async () => {
         const tenant: string = UUIDUtilities.generate();
         const data: Buffer = Buffer.from('the same bank statement');
