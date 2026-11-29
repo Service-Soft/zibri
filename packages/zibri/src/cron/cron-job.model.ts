@@ -21,8 +21,8 @@ import { CronFailurePolicy } from './cron-failure-policy.model';
 import { CronFailurePolicyUtilities } from './cron-failure-policy.utilities';
 import { CreateCronJobEntityData, CronJobEntity, CronJobState } from './cron-job-entity.model';
 import { CronJobEntityUtilities } from './cron-job-entity.utilities';
-import { CronUpdateData } from './cron.service';
 import { CronSchedule } from './cron-schedule.model';
+import { CronUpdateData } from './cron.service';
 import { RunExecution } from './run-execution.type';
 
 /**
