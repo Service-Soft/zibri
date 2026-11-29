@@ -881,6 +881,11 @@ Give the hook that starts a cluster the time its containers take to start and st
 started before it rejects. A hook that gives up sooner leaves the instances running, and jest waits for
 them.
 
+Jest's coverage records the jest process only. With `ZIBRI_CLUSTER_INSTANCE_COVERAGE` naming a
+directory, every instance writes its V8 coverage there as it exits, and a tool that reads V8 coverage,
+like `c8 report --temp-directory <directory>`, turns it into a report. An instance that is killed
+writes none.
+
 ### Writing the instance options module
 The instances boot with what a module exports, named by its path, since a class cannot cross a
 process boundary. The module default exports the same `StartTestServerOptions` a single process test

@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jes
 import { createInMemoryDataSource } from 'zibri-testing';
 
 import { TestTimeouts } from '../__testing__/constants';
+import { resolveLongestBlockInMs } from '../__testing__/resolve-longest-block.function';
 import { runApplicationClockAhead } from '../__testing__/run-application-clock-ahead.function';
 import { defaultTestServerEntities, defaultTestServerRepositories } from '../__testing__/test-server/create-test-data-source.function';
 import { defaultTestServerProviders } from '../__testing__/test-server/providers';
@@ -60,33 +61,27 @@ class EveryTwoSecondsCronJob extends CronJob {
     }
 }
 
+/**
+ * A job once a day that makes up for a week of missed runs, as the recurring tasks of the projects plugin do.
+ */
+class DailyCatchingUpCronJob extends CronJob {
+    readonly initialConfig: InitialCronConfig = {
+        name: 'daily-catching-up',
+        cron: CronExpression.fromString('0 30 0 * * *'),
+        timezone: 'UTC',
+        catchUpWithinInMs: Ms.WEEK,
+        syncToDataSource: false
+    };
+
+    override onTick(): void {
+        // never reached: the cases only ask for its slots
+    }
+}
+
 const dataSourceClass: ReturnType<typeof createInMemoryDataSource> = createInMemoryDataSource({
     entities: [...defaultTestServerEntities, CronJobEntity],
     repositories: defaultTestServerRepositories
 });
-
-/**
- * The longest the event loop stood still while some work ran, measured by a timer that should fire every few
- * milliseconds.
- * @param work - The work.
- * @returns How long, at most, the timer fired late.
- */
-async function resolveLongestBlockInMs(work: () => Promise<void>): Promise<number> {
-    let longest: number = 0;
-    let last: number = performance.now();
-    const interval: NodeJS.Timeout = setInterval(() => {
-        const now: number = performance.now();
-        longest = Math.max(longest, now - last);
-        last = now;
-    }, 10);
-    try {
-        await work();
-    }
-    finally {
-        clearInterval(interval);
-    }
-    return longest;
-}
 
 describe('A cron job whose clock steps while the process runs', () => {
     let server: StartedTestServer;
@@ -95,7 +90,7 @@ describe('A cron job whose clock steps while the process runs', () => {
     beforeAll(async () => {
         server = await startTestServer({
             dataSources: [dataSourceClass],
-            cronJobs: [EveryTwoSecondsCronJob],
+            cronJobs: [EveryTwoSecondsCronJob, DailyCatchingUpCronJob],
             providers: [
                 ...defaultTestServerProviders.filter(p => p.token !== ZIBRI_DI_TOKENS.CRON_SERVICE),
                 defineProvider({ token: ZIBRI_DI_TOKENS.CRON_SERVICE, useClass: CronService })
@@ -131,6 +126,26 @@ describe('A cron job whose clock steps while the process runs', () => {
         expect(ranAfter.every(slot => new Date(slot).getTime() > Date.now() - Ms.MINUTE)).toBe(true);
         warn.mockRestore();
     }, 30 * Ms.SECOND);
+
+    // what a job reaching its slot after the clock stepped ahead, and a start after a run was missed, search back
+    // through: searched a second at a time, a week of them blocked an archive test for 5 seconds on CI
+    it('finds the latest slot of a job that catches up on a week without blocking the event loop', async () => {
+        const daily: DailyCatchingUpCronJob = inject(DailyCatchingUpCronJob);
+        const nextSlot: Date = new Date(Date.UTC(2036, 0, 2, 0, 30));
+        // a second before the slot of a day, so that the latest one is a whole day back
+        const from: Date = new Date(nextSlot.getTime() - Ms.SECOND);
+        let found: Date | undefined;
+
+        const longestBlockInMs: number = await resolveLongestBlockInMs(async () => {
+            // after a beat of the timer, so that the search is measured as the block it is
+            await new Promise(resolve => setTimeout(resolve, 20));
+            found = daily.findLatestSlot(from, from.getTime() - Ms.WEEK);
+            await new Promise(resolve => setTimeout(resolve, 20));
+        });
+
+        expect(found?.toISOString()).toBe(new Date(nextSlot.getTime() - Ms.DAY).toISOString());
+        expect(longestBlockInMs).toBeLessThan(MAX_BLOCKED_IN_MS);
+    });
 
     it('runs no slot twice when the clock steps back', async () => {
         await waitUntil(() => job.slots.length > 0);

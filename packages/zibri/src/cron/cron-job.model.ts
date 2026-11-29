@@ -5,6 +5,7 @@ import { ZIBRI_DI_TOKENS } from '../di/default/zibri-di-tokens.default';
 import { inject } from '../di/inject.function';
 import { BadRequestError } from '../error-handling/errors/bad-request.error';
 import { InternalError } from '../error-handling/internal-error.model';
+import { Timezone } from '../localization/models/timezone.model';
 import { $ts } from '../localization/translate.function';
 import { type LoggerInterface } from '../logging/logger.interface';
 import { DurationHistogram } from '../metrics/duration-histogram.model';
@@ -20,6 +21,7 @@ import { CronFailurePolicy } from './cron-failure-policy.model';
 import { CronFailurePolicyUtilities } from './cron-failure-policy.utilities';
 import { CreateCronJobEntityData, CronJobEntity, CronJobState } from './cron-job-entity.model';
 import { CronJobEntityUtilities } from './cron-job-entity.utilities';
+import { CronSchedule } from './cron-schedule.model';
 import { CronUpdateData } from './cron.service';
 import { RunExecution } from './run-execution.type';
 
@@ -123,6 +125,11 @@ export abstract class CronJob {
      * job waits for its slots itself.
      */
     protected task: ScheduledTask | undefined;
+
+    /**
+     * The slots of the schedule, which the job waits for and looks back for, read with the task.
+     */
+    private schedule: CronSchedule | undefined;
 
     /**
      * Fires at the next slot, while the job is on the schedule.
@@ -429,39 +436,33 @@ export abstract class CronJob {
     }
 
     /**
-     * Finds the latest moment the schedule names, searched back from a moment one second at a time.
+     * Finds the latest slot of the schedule at or before a moment, and after another.
      * @param from - The moment to search back from.
      * @param afterInMs - Where the search ends: a moment at or before it is not found.
      * @returns The moment, or undefined when the schedule names none in between.
      * @throws When the cron job has not been initialized yet.
      */
     findLatestSlot(from: Date, afterInMs: number): Date | undefined {
-        // a second at a time rather than computed, as the schedule answers whether a moment is on it and which come
-        // next, never which came last. Whole seconds, as no cron expression names a moment between two of them. The cost
-        // is the seconds in between, so a caller bounds them
-        for (let ms: number = Math.floor(from.getTime() / Ms.SECOND) * Ms.SECOND; ms > afterInMs; ms -= Ms.SECOND) {
-            const candidate: Date = new Date(ms);
-            if (this.matches(candidate)) {
-                return candidate;
-            }
+        if (!this.schedule) {
+            throw new CronJobNotInitializedError();
         }
-        return undefined;
+        return this.schedule.findLatestSlot(from, afterInMs);
     }
 
     /**
      * Whether this job's schedule names the given moment.
      *
-     * The task's own matcher, so nothing asking this can disagree with the schedule about what a slot
-     * is - including which time zone it is read in.
+     * The schedule the job waits for its slots by, so nothing asking this can disagree with it about what a slot is -
+     * including which time zone it is read in, and where a time the clocks skip is.
      * @param date - The moment to check.
      * @returns True if the schedule fires then.
      * @throws When the cron job has not been initialized yet.
      */
     matches(date: Date): boolean {
-        if (!this.task) {
+        if (!this.schedule) {
             throw new CronJobNotInitializedError();
         }
-        return this.task.match(date);
+        return this.schedule.isSlot(date);
     }
 
     /**
@@ -484,13 +485,14 @@ export abstract class CronJob {
         }
         // node-cron reads the schedule and is never started: its runner walks every slot between the one it waited for
         // and the clock, one by one, so a clock that stepped ahead blocked the process for as long as that took
-        this.task = cron.createTask(this.entity.cron, () => undefined, {
-            // without this the expression is read in whatever zone the machine is set to, so the same
-            // schedule fires at a different moment on a laptop than in production, and moves by an
-            // hour twice a year anywhere that observes daylight saving. And in UTC where that is the
-            // same moments: node-cron skips the hour a zone goes through twice when its clocks go back
-            timezone: CronExpression.resolveTimezoneOfTask(this.entity.cron, this.entity.timezone)
-        });
+        // without this the expression is read in whatever zone the machine is set to, so the same
+        // schedule fires at a different moment on a laptop than in production, and moves by an
+        // hour twice a year anywhere that observes daylight saving. And in UTC where that is the
+        // same moments: node-cron skips the hour a zone goes through twice when its clocks go back
+        const timezone: Timezone = CronExpression.resolveTimezoneOfTask(this.entity.cron, this.entity.timezone);
+        this.task = cron.createTask(this.entity.cron, () => undefined, { timezone });
+        void this.schedule?.destroy();
+        this.schedule = new CronSchedule(this.entity.cron, timezone);
     }
 
     /**
@@ -514,9 +516,8 @@ export abstract class CronJob {
             return true;
         }
 
-        // `getNextRuns` rather than `getNextRun`, which answers null for a task that is not started,
-        // and the task never is: the job waits for its slots itself.
-        const [nextRun] = this.task.getNextRuns(1);
+        // the slot the job waits for itself, which every instance finds alike
+        const [nextRun] = this.resolveNextRuns(1);
         if (nextRun == undefined) {
             // no slot to key on means nothing for the instances to agree on. Refusing here would
             // drop the run entirely, so it falls back to what a job nobody coordinates does
@@ -682,10 +683,12 @@ export abstract class CronJob {
      * @throws When the cron job has not been initialized yet.
      */
     private resolveNextRuns(count: number): Date[] {
-        if (!this.task) {
+        if (!this.schedule) {
             throw new CronJobNotInitializedError();
         }
-        return this.task.getNextRuns(count);
+        // the schedule's rather than node-cron's, which leaves out a time the clocks skip, so a job at 02:30 did not run
+        // on the day the clocks skip from 02:00 to 03:00
+        return this.schedule.findNextSlots(count, new Date());
     }
 
     /**

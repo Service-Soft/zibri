@@ -1,8 +1,10 @@
 // The process one backup measurement runs in, forked by the backup benchmarks. A process of its own,
 // so that the most memory it held belongs to this measurement alone. It reads what to measure from
 // BACKUP_MEASUREMENT_CONFIG_ENV, sends one BackupMeasurementResult to its parent, and exits.
+import { execFile } from 'node:child_process';
 import { createHash, Hash } from 'node:crypto';
 import { pipeline, Readable, Transform } from 'node:stream';
+import { promisify } from 'node:util';
 
 import { createInMemoryDataSource } from 'zibri-testing';
 
@@ -144,7 +146,7 @@ const restored: Map<string, ResourceBytes> = new Map();
  */
 const stageTimes: { readMs: number, applyMs: number } = { readMs: 0, applyMs: 0 };
 
-const harness: HarnessMeasurement = { loadMs: 0, bootMs: 0, fillMs: 0, changesMs: 0, fingerprintMs: 0, shutdownMs: 0 };
+const harness: HarnessMeasurement = { loadMs: 0, bootMs: 0, fillMs: 0, changesMs: 0, flushMs: 0, fingerprintMs: 0, shutdownMs: 0 };
 
 /**
  * Runs what the measurement does around the backups, adding how long it took to {@link harness}.
@@ -160,6 +162,19 @@ async function timeHarness<T>(stage: keyof HarnessMeasurement, work: () => Promi
     finally {
         harness[stage] += performance.now() - startedAt;
     }
+}
+
+/**
+ * Has the system write everything it still holds to its disks, and waits until it did.
+ */
+async function flushPendingWrites(): Promise<void> {
+    // nothing on Windows, which has no `sync`
+    if (process.platform === 'win32') {
+        return;
+    }
+    // every disk rather than the one of the transport: what the containers of the data sources wrote is on whichever
+    // disk their runtime keeps them on, which nothing here knows
+    await promisify(execFile)('sync');
 }
 
 /**
@@ -771,6 +786,12 @@ async function measureProbed(probes: ValKeyServerProbe[]): Promise<BackupMeasure
         if (round > 0) {
             await timeHarness('changesMs', async () => await applyChanges(round));
         }
+        // what the fill, the changes and the backup before left for the system to write, written before the backup is
+        // timed: a transport that syncs what it stores waits for whatever else the disk is writing by then. On a runner
+        // of the CI, the two backups after the first of 100 MB through postgres stored within 14 to 40 ms, or took 417
+        // to 533 ms to, in half of the runs of the release and of the checkout alike, which no round of a comparison
+        // of the same code evens out. Before the phase begins, so that no figure of the backup holds it
+        await timeHarness('flushMs', flushPendingWrites);
         produced.clear();
         stageTimes.readMs = 0;
         const [[backup, phase], server]: [[BackupEntity, PhaseMeasurement], ValKeyServerMeasurement | undefined] = await probe<

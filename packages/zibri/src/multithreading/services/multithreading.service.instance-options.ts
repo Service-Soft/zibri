@@ -120,6 +120,12 @@ class ClusterThreadJobController {
         id: string
     ): Promise<string> {
         const job: ThreadJobEntity<ThreadJobClusterWorkerData, string> = await this.threadJobRepository.findById(id);
+        if (job.stoppedAtMs == undefined) {
+            // where a job that never ends got to, so the timeout message says which replica holds it and since when
+            const startedAgo: string = job.startedAtMs == undefined ? 'not started' : `started ${Date.now() - job.startedAtMs} ms ago`;
+            // eslint-disable-next-line stylistic/max-len
+            return `${job.status}:claimed by ${job.instanceId ?? 'nobody'} on thread ${job.threadId ?? 'none'}, ${startedAgo}, queued ${Date.now() - job.queuedAtMs} ms ago`;
+        }
         // the error as well, so a job that failed says why in the timeout message rather than only
         // that it did - the instance logs nothing for a job that fails inside its worker
         return `${job.status}:${job.result ?? job.error?.paragraphs.join(' ') ?? ''}`;

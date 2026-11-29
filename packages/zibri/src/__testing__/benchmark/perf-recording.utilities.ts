@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { constants, openSync, readFileSync } from 'node:fs';
 import { FileHandle, open } from 'node:fs/promises';
+import { Socket } from 'node:net';
 import path from 'node:path';
 
 import { JsonUtilities } from '../../utilities/json.utilities';
-import { PromiseUtilities } from '../../utilities/promise.utilities';
 import { PerfControl } from './perf-control.model';
 
 /**
@@ -140,25 +140,34 @@ export abstract class PerfRecordingUtilities {
      * Records the process this runs in while some work runs. The process was started by {@link resolveCommand}.
      * @param control - The control of the `perf` that started the process.
      * @param work - The work.
+     * @param answerWithinMs - How long `perf` may take to answer a command.
      * @returns What the work returned.
      * @throws When `perf` does not answer.
      */
-    static async record<T>(control: PerfControl, work: () => Promise<T>): Promise<T> {
+    static async record<T>(control: PerfControl, work: () => Promise<T>, answerWithinMs: number = ANSWER_WITHIN_MS): Promise<T> {
         // perf holds both open from its start, so neither open waits for it
         const commands: FileHandle = await open(control.commands, 'w');
-        const answers: FileHandle = await open(control.answers, 'r');
+        // read as a pipe, whose reads wait on the event loop and end with it destroyed: a read of a file handle waits on
+        // a thread of its own, which a timeout cannot end, and closing the handle waited for it, so a perf slow to answer
+        // left the process waiting for good
+        const answers: Socket = new Socket({
+            fd: openSync(control.answers, constants.O_RDONLY | constants.O_NONBLOCK),
+            readable: true,
+            writable: false
+        });
+        answers.pause();
         try {
-            await this.command(commands, answers, 'enable');
+            await this.command(commands, answers, 'enable', answerWithinMs);
             try {
                 return await work();
             }
             finally {
-                await this.command(commands, answers, 'disable');
+                await this.command(commands, answers, 'disable', answerWithinMs);
             }
         }
         finally {
+            answers.destroy();
             await commands.close();
-            await answers.close();
         }
     }
 
@@ -167,21 +176,41 @@ export abstract class PerfRecordingUtilities {
      * @param commands - What it reads its commands from.
      * @param answers - What it answers on.
      * @param command - The command, such as `enable`.
+     * @param answerWithinMs - How long it may take to answer.
      * @throws When it does not answer in time.
      */
-    private static async command(commands: FileHandle, answers: FileHandle, command: string): Promise<void> {
-        await commands.write(`${command}\n`);
-        const answer: Buffer = Buffer.alloc(16);
-        await PromiseUtilities.withTimeout(async () => {
-            let read: string = '';
-            while (!read.includes('ack')) {
-                const { bytesRead } = await answers.read(answer, 0, answer.length, null);
-                if (bytesRead === 0) {
-                    throw new Error(`perf stopped answering after "${command}".`);
-                }
-                read += answer.subarray(0, bytesRead).toString();
+    private static async command(commands: FileHandle, answers: Socket, command: string, answerWithinMs: number): Promise<void> {
+        let read: string = '';
+        let settle: (error?: Error) => void = () => undefined;
+        // eslint-disable-next-line typescript/typedef
+        const onData = (chunk: Buffer): void => {
+            read += chunk.toString();
+            if (read.includes('ack')) {
+                settle();
             }
-        }, ANSWER_WITHIN_MS);
+        };
+        // eslint-disable-next-line typescript/typedef
+        const onEnd = (): void => settle(new Error(`perf stopped answering after "${command}".`));
+        const answered: Promise<void> = new Promise((resolve, reject) => {
+            settle = error => error == undefined ? resolve() : reject(error);
+        });
+        // listened to before the command is sent, and paused again after, so that no answer is read while nobody listens
+        answers.on('data', onData);
+        answers.once('end', onEnd);
+        answers.resume();
+        const timer: NodeJS.Timeout = setTimeout(
+            () => settle(new Error(`perf did not answer "${command}" within ${answerWithinMs} ms.`)), answerWithinMs
+        );
+        try {
+            await commands.write(`${command}\n`);
+            await answered;
+        }
+        finally {
+            clearTimeout(timer);
+            answers.pause();
+            answers.off('data', onData);
+            answers.off('end', onEnd);
+        }
     }
 
     private static validatePlatform(platform: NodeJS.Platform): void {

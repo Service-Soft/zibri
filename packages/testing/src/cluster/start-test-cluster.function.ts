@@ -13,7 +13,7 @@ import { resolveTypeScriptForkOptions } from '../type-script-fork-options.functi
 import { clusterInstanceBootTimeoutInMs } from './cluster-boot-timeout';
 import { defaultClusterDataSources } from './cluster-data-sources';
 import { ClusterMarkRow } from './cluster-mark.model';
-import { CLUSTER_DATA_SOURCE_PORTS_ENV, CLUSTER_INSTANCE_ID_ENV, CLUSTER_INSTANCE_OPTIONS_ENV, CLUSTER_SCRATCH_PATH_ENV, ClusterInstanceMessage } from './cluster-message.model';
+import { CLUSTER_DATA_SOURCE_PORTS_ENV, CLUSTER_INSTANCE_COVERAGE_ENV, CLUSTER_INSTANCE_ID_ENV, CLUSTER_INSTANCE_OPTIONS_ENV, CLUSTER_SCRATCH_PATH_ENV, ClusterInstanceMessage } from './cluster-message.model';
 
 const requireModule: NodeJS.Require = createRequire(__filename);
 
@@ -480,6 +480,7 @@ export class StartedTestCluster {
     private forkInstance(): ClusterInstance {
         const id: string = `instance-${this.nextInstanceIndex++}`;
         const { execArgv, env }: Required<Pick<ForkOptions, 'execArgv' | 'env'>> = resolveTypeScriptForkOptions('A test cluster');
+        const coverageFolder: string | undefined = process.env[CLUSTER_INSTANCE_COVERAGE_ENV];
         const child: ChildProcess = fork(instanceEntry, [], {
             // the directory the test run started from, which is where the project's tsconfig and
             // node_modules are - the instance loads the caller's own options module through ts-node
@@ -496,7 +497,10 @@ export class StartedTestCluster {
                 [CLUSTER_SCRATCH_PATH_ENV]: this.scratchPath,
                 [CLUSTER_INSTANCE_ID_ENV]: id,
                 [CLUSTER_INSTANCE_OPTIONS_ENV]: this.instanceOptionsPath,
-                [CLUSTER_DATA_SOURCE_PORTS_ENV]: JSON.stringify(this.containers.map(c => c.ports))
+                [CLUSTER_DATA_SOURCE_PORTS_ENV]: JSON.stringify(this.containers.map(c => c.ports)),
+                // the instance only, never the jest process: jest records its own coverage, of code it transformed
+                // itself, which V8's coverage of it would name by the wrong lines
+                ...coverageFolder == undefined ? {} : { NODE_V8_COVERAGE: coverageFolder }
             }
         });
         return new ClusterInstance(id, child, async () => await this.resolveDataSourceActivity());

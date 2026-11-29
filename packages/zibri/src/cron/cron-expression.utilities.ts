@@ -198,7 +198,7 @@ export class CronExpression {
      * @param timezone - The zone of the job.
      * @returns The zone to read the schedule in.
      */
-    static resolveTimezoneOfTask(expression: string, timezone: string): string {
+    static resolveTimezoneOfTask<T extends string>(expression: string, timezone: T): T | 'UTC' {
         const fields: string[] = expression.trim().split(/\s+/);
         // the hour, the day, the month and the weekday, with or without a field of seconds
         const calendarFields: string[] = fields.slice(fields.length - 4);

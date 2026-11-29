@@ -3,9 +3,10 @@ import { buffer } from 'node:stream/consumers';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { FileReference as ContractFileReference } from 'zibri-contract';
-import { createInMemoryDataSource } from 'zibri-testing';
+import { createInMemoryDataSource, RoundTripCounter } from 'zibri-testing';
 
 import { testFileFolder, TestTimeouts } from '../__testing__/constants';
+import { fetchWithTimeoutDiagnosis } from '../__testing__/fetch-with-timeout-diagnosis.function';
 import { runApplicationClockAhead } from '../__testing__/run-application-clock-ahead.function';
 import { defaultTestServerEntities, defaultTestServerRepositories } from '../__testing__/test-server/create-test-data-source.function';
 import { StartedTestServer, startTestServer } from '../__testing__/test-server/start-test-server.function';
@@ -81,6 +82,8 @@ class PlainChainedNote extends BaseChainedEntity {
     text!: string;
 }
 
+// what a request that is not answered in time stopped after
+const roundTrips: RoundTripCounter = new RoundTripCounter();
 let server: StartedTestServer | undefined;
 let baseUrl: string;
 
@@ -92,7 +95,8 @@ beforeAll(async () => {
             createInMemoryDataSource({
                 entities: [...defaultTestServerEntities, FileRecord, ChainGap, ArchivedReceipt, ArchivedNote, PlainChainedNote],
                 repositories: defaultTestServerRepositories,
-                allowOrphan: true
+                allowOrphan: true,
+                roundTrips
             })
         ]
     });
@@ -130,14 +134,11 @@ async function createReceipt(tenant: string): Promise<ArchivedReceipt> {
 const REQUEST_TIMEOUT_IN_MS: number = Ms.SECOND * 2;
 
 async function send(tenant: string, path: string, init: RequestInit = {}): Promise<Response> {
-    const request: string = `${init.method ?? 'GET'} ${path}`;
-    try {
-        // the signal also ends reading the body, which is where a response that never finishes waits
-        return await fetch(`${baseUrl}${path}`, { ...init, headers: { 'x-tenant-id': tenant }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_IN_MS) });
-    }
-    catch (error) {
-        throw new Error(`${request} was not answered: ${String(error)}`, { cause: error });
-    }
+    return await fetchWithTimeoutDiagnosis(
+        `${baseUrl}${path}`,
+        { ...init, headers: { 'x-tenant-id': tenant } },
+        { timeoutInMs: REQUEST_TIMEOUT_IN_MS, roundTrips }
+    );
 }
 
 describe('an archived entity counting from its date', () => {

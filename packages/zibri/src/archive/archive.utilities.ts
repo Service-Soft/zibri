@@ -5,6 +5,7 @@ import { InternalError } from '../error-handling/internal-error.model';
 import { getZonedDate } from '../localization/get-zoned-date.function';
 import { Timezone } from '../localization/models/timezone.model';
 import { ZonedDate } from '../localization/models/zoned-date.model';
+import { resolveZoneOffset } from '../localization/resolve-zone-offset.function';
 import { Newable } from '../types/newable.type';
 import { MetadataUtilities } from '../utilities/metadata.utilities';
 import { ArchiveMetadata } from './archive-options.model';
@@ -126,19 +127,7 @@ export abstract class ArchiveUtilities {
         const asUtc: number = Date.UTC(wall.year, wall.month, wall.day, wall.hours, wall.minutes, wall.seconds, wall.milliseconds);
         // the offset read once at a guess and again at the instant it gives, which is right on both sides of a
         // change of the offset, such as daylight saving time
-        const guess: number = asUtc - this.resolveOffset(asUtc, timezone);
-        return new Date(asUtc - this.resolveOffset(guess, timezone));
-    }
-
-    /**
-     * Resolves how far the wall clock of a time zone is ahead of UTC at an instant.
-     * @param instant - The instant, in milliseconds.
-     * @param timezone - The time zone.
-     * @returns The offset, in milliseconds.
-     */
-    private static resolveOffset(instant: number, timezone: Timezone): number {
-        const zoned: ZonedDate = getZonedDate(new Date(instant), timezone);
-        const wholeSeconds: number = Math.floor(instant / 1000) * 1000;
-        return Date.UTC(zoned.year, zoned.month, zoned.day, zoned.hours, zoned.minutes, zoned.seconds) - wholeSeconds;
+        const guess: number = asUtc - resolveZoneOffset(asUtc, timezone);
+        return new Date(asUtc - resolveZoneOffset(guess, timezone));
     }
 }

@@ -163,8 +163,9 @@ function resolveJestPatternsRunBy(script: string): (RegExp | undefined)[] {
         .split('&&')
         .map(part => part.trim())
         .flatMap(part => {
-            // the comparison runs the script it is given, on this checkout and on the release
-            const called: string | undefined = /^(?:npm run|node scripts\/compare-benchmarks\.mjs) ([\w:-]+)/.exec(part)?.[1];
+            // the comparison runs the script it is given, on this checkout and on the release. After the variables a
+            // script sets for what it calls, as the coverage of the cluster's instances does
+            const called: string | undefined = /^(?:[A-Z_]+=\S+\s+)*(?:npm run|node scripts\/compare-benchmarks\.mjs) ([\w:-]+)/.exec(part)?.[1];
             if (called != undefined) {
                 return resolveJestPatternsRunBy(called);
             }

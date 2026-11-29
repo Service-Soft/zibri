@@ -979,6 +979,7 @@ function describeMeasurement(config: BackupMeasurementConfig, measurement: Backu
             `boot ${ms(measurement.harness.bootMs)}`,
             `fill ${ms(measurement.harness.fillMs)}`,
             `changes ${ms(measurement.harness.changesMs)}`,
+            `flush ${ms(measurement.harness.flushMs)}`,
             `fingerprints ${ms(measurement.harness.fingerprintMs)}`,
             `shutdown ${ms(measurement.harness.shutdownMs)}`
         ].join('  '),
