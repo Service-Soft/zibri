@@ -120,7 +120,7 @@ describe('fetching with a diagnosis of a request that is not answered in time', 
 
     it('names how long the event loop was blocked, which a stalled machine shows as', async () => {
         const fetched: Promise<Response> = fetchWithTimeoutDiagnosis(`${baseUrl}/diagnosed/blocking`, {}, { timeoutInMs: TIMEOUT_IN_MS });
-        const error: unknown = await fetched.catch((caught: unknown) => caught);
+        const error: unknown = await fetched.catch((error_: unknown) => error_);
 
         const blocked: string | undefined = /blocked for at most (\d+) ms/.exec(error instanceof Error ? error.message : '')?.[1];
         expect(Number(blocked)).toBeGreaterThanOrEqual(TIMEOUT_IN_MS);
