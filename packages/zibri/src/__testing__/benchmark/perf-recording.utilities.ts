@@ -150,7 +150,11 @@ export abstract class PerfRecordingUtilities {
         // read as a pipe, whose reads wait on the event loop and end with it destroyed: a read of a file handle waits on
         // a thread of its own, which a timeout cannot end, and closing the handle waited for it, so a perf slow to answer
         // left the process waiting for good
-        const answers: Socket = new Socket({ fd: openSync(control.answers, constants.O_RDONLY | constants.O_NONBLOCK), readable: true, writable: false });
+        const answers: Socket = new Socket({
+            fd: openSync(control.answers, constants.O_RDONLY | constants.O_NONBLOCK),
+            readable: true,
+            writable: false
+        });
         answers.pause();
         try {
             await this.command(commands, answers, 'enable', answerWithinMs);
@@ -178,12 +182,14 @@ export abstract class PerfRecordingUtilities {
     private static async command(commands: FileHandle, answers: Socket, command: string, answerWithinMs: number): Promise<void> {
         let read: string = '';
         let settle: (error?: Error) => void = () => undefined;
+        // eslint-disable-next-line typescript/typedef
         const onData = (chunk: Buffer): void => {
             read += chunk.toString();
             if (read.includes('ack')) {
                 settle();
             }
         };
+        // eslint-disable-next-line typescript/typedef
         const onEnd = (): void => settle(new Error(`perf stopped answering after "${command}".`));
         const answered: Promise<void> = new Promise((resolve, reject) => {
             settle = error => error == undefined ? resolve() : reject(error);
@@ -192,7 +198,9 @@ export abstract class PerfRecordingUtilities {
         answers.on('data', onData);
         answers.once('end', onEnd);
         answers.resume();
-        const timer: NodeJS.Timeout = setTimeout(() => settle(new Error(`perf did not answer "${command}" within ${answerWithinMs} ms.`)), answerWithinMs);
+        const timer: NodeJS.Timeout = setTimeout(
+            () => settle(new Error(`perf did not answer "${command}" within ${answerWithinMs} ms.`)), answerWithinMs
+        );
         try {
             await commands.write(`${command}\n`);
             await answered;
