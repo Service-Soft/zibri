@@ -258,7 +258,8 @@ takes a median of its own in every run is compared in two. With `narrowed`, it n
 environment variables that have its suites measure less in them, such as `ZIBRI_BACKUP_CONTAINERS_BENCHMARK_SIZES_MB`
 set to `10`: a backup of 10 MB takes seconds and moves the most from one run to the next, so it is measured four
 times where one of 100 MB is measured twice. Each operation is compared by the median of the rounds that measured
-it. The comparison ends with what each run took. What a backup holds
+it. When an operation comes out worse, the group runs its rounds of everything once more, and the median of every
+round decides. The comparison ends with what each run took. What a backup holds
 after a collection is measured in the first round of your checkout alone, and
 `ZIBRI_BENCHMARK_SKIP_HELD_MEMORY=1` leaves it out of a run.
 
