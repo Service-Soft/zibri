@@ -42,5 +42,18 @@ export enum OAuth2ErrorCode {
      * The DPoP proof of the request carries no nonce the application issued, or an expired one. The
      * answer carries a new one in its `DPoP-Nonce` header (RFC 9449).
      */
-    USE_DPOP_NONCE = 'use_dpop_nonce'
+    USE_DPOP_NONCE = 'use_dpop_nonce',
+    /**
+     * The authorization code or refresh token is not valid, has expired or was used, or was issued to
+     * another client or for another redirect uri.
+     */
+    INVALID_GRANT = 'invalid_grant',
+    /**
+     * The person refused the client, or no person consented (RFC 6749, 4.1.2.1).
+     */
+    ACCESS_DENIED = 'access_denied',
+    /**
+     * The authorization endpoint issues no answer of the response type asked for (RFC 6749, 4.1.2.1).
+     */
+    UNSUPPORTED_RESPONSE_TYPE = 'unsupported_response_type'
 }

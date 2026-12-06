@@ -1,4 +1,5 @@
 import { type PlatformPermission } from '../roles/platform-permission.type';
+import { type AuthorizationCodeOptions } from './authorization-code/authorization-code-options.model';
 
 /**
  * What the routes of the authorization server allow.
@@ -28,5 +29,10 @@ export type AuthorizationServerControllerOptions = {
      * How long a token issued to a client lasts. As long as the access tokens of logins by default,
      * `accessTokenExpiresInMs` of `ZIBRI_DI_TOKENS.JWT_AUTH_OPTIONS_INPUT`.
      */
-    accessTokenExpiresInMs?: number
+    accessTokenExpiresInMs?: number,
+    /**
+     * Turns on the authorization code grant, through which a person grants a client, such as an AI assistant
+     * connecting over MCP, an api key of a service account, and what it allows. Its routes are not there without it.
+     */
+    authorizationCode?: AuthorizationCodeOptions
 };

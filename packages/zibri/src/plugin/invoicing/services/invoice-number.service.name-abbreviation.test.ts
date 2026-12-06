@@ -61,12 +61,13 @@ const privateCustomerData: InvoiceAddress = {
 const TENANT: string = UUIDUtilities.generate();
 
 /**
- * Runs the given work in the tenant of the tests.
+ * Runs the given work in a tenant.
  * @param fn - The work.
+ * @param tenantId - The tenant, the one of the tests by default.
  * @returns What the work answered.
  */
-async function inTenant<T>(fn: () => Promise<T>): Promise<T> {
-    return await inject<TenantServiceInterface>(ZIBRI_DI_TOKENS.TENANT_SERVICE).runAs(TENANT, fn);
+async function inTenant<T>(fn: () => Promise<T>, tenantId: string = TENANT): Promise<T> {
+    return await inject<TenantServiceInterface>(ZIBRI_DI_TOKENS.TENANT_SERVICE).runAs(tenantId, fn);
 }
 
 describe('name abbreviations', () => {
@@ -128,4 +129,14 @@ describe('name abbreviations', () => {
         // and given explicitly, one another recipient holds is refused as well
         await expect(invoiceNumberService.generateInvoiceNumber('siemens-ag', siemensAg, undefined, 'SIEHEA')).rejects.toThrow(ConflictError);
     }));
+
+    // the abbreviation tells the recipients of one tenant apart, and the numbers of two tenants never meet
+    it('lets another tenant hold an abbreviation that one tenant holds already', async () => {
+        const otherTenant: string = UUIDUtilities.generate();
+        const muster: InvoiceAddress = { ...companyData, companyName: 'Muster Handel GmbH' };
+        expect(await inTenant(async () => await invoiceNumberService.generateInvoiceNumber('muster-of-one', muster, undefined)))
+            .toBe(`${currentYear}-MUSTER-0001`);
+        expect(await inTenant(async () => await invoiceNumberService.generateInvoiceNumber('muster-of-other', muster, undefined), otherTenant))
+            .toBe(`${currentYear}-MUSTER-0001`);
+    });
 });

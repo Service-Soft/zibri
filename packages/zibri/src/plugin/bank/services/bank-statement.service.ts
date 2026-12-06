@@ -136,8 +136,9 @@ export class BankStatementService implements BankStatementServiceInterface {
         const accounts: Map<string, BankAccount> = await this.resolveAccounts(statements, transaction);
         const imports: Map<string, AccountImport> = new Map();
         const res: BankStatementImport = { statements: [], skippedStatementCount: 0, transactionCount: 0, skippedTransactionCount: 0 };
-        // the transactions of money received stored, which matching suggests invoices for
-        const received: string[] = [];
+        // the transactions stored, which matching suggests invoices for: money received pays an invoice, money paid a
+        // self-billed one
+        const imported: string[] = [];
         // one statement after the other, as the rows of one transaction are written over one connection
         for (const statement of statements) {
             const account: BankAccount | undefined = accounts.get(statement.iban);
@@ -174,7 +175,7 @@ export class BankStatementService implements BankStatementServiceInterface {
                 fresh.map(t => ({ ...t, accountId: account.id, statementId: created.id })),
                 { transaction }
             );
-            received.push(...createdTransactions.filter(t => t.amount.isGreaterThan(0)).map(t => t.id));
+            imported.push(...createdTransactions.map(t => t.id));
             current.previous = created;
             for (const t of fresh) {
                 current.storedKeys.add(t.deduplicationKey);
@@ -183,15 +184,15 @@ export class BankStatementService implements BankStatementServiceInterface {
             res.transactionCount += fresh.length;
             res.skippedTransactionCount += known.length;
         }
-        if (this.options.matching != undefined && received.length) {
-            this.suggestMatchesOnceCommitted(received, transaction);
+        if (this.options.matching != undefined && imported.length) {
+            this.suggestMatchesOnceCommitted(imported, transaction);
         }
         return res;
     }
 
     /**
      * Suggests the invoices the transactions of an import pay, once the import is committed.
-     * @param transactionIds - The transactions of money received the import stored.
+     * @param transactionIds - The transactions the import stored.
      * @param transaction - The transaction of the import.
      */
     protected suggestMatchesOnceCommitted(transactionIds: string[], transaction: Transaction): void {

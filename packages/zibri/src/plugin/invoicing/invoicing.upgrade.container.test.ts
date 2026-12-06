@@ -84,7 +84,7 @@ class InvoicingOfThreeTwoMigration extends Migration {
         for (const entity of [...defaultTestServerEntities.filter(e => e !== MigrationEntity), Invoice, NumberInvoices, InvoiceRecipientAbbreviation]) {
             await this.dataSource.createEntity({ entity, properties: 'resolveFromEntity', transaction });
         }
-        for (const propertyKey of ['type', 'precedingInvoices', 'issuedAt']) {
+        for (const propertyKey of ['type', 'precedingInvoices', 'issuedAt', 'selfBilled', 'recipientId']) {
             await this.dataSource.removePropertyFromEntity({ entity: Invoice, propertyKey, transaction });
         }
         await this.dataSource.removePropertyFromEntity({ entity: NumberInvoices, propertyKey: 'scope', transaction });

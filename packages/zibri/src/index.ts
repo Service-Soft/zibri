@@ -135,6 +135,16 @@ export * from './auth/strategies/authorization-token.model';
 
 export * from './auth/strategies/provider-token/provider-token.auth-strategy';
 
+export * from './auth/authorization-server/authorization-code/authorization-code-options.model';
+export * from './auth/authorization-server/authorization-code/authorization-code-service.interface';
+export * from './auth/authorization-server/authorization-code/authorization-code.service';
+export * from './auth/authorization-server/authorization-code/authorization-consent.model';
+export * from './auth/authorization-server/authorization-code/authorization-decision.model';
+export * from './auth/authorization-server/authorization-code/authorization-request-parameters.model';
+export * from './auth/authorization-server/authorization-code/oauth2-authorization-request.model';
+export * from './auth/authorization-server/authorization-code/oauth2-refresh-token.model';
+export * from './auth/authorization-server/authorization-code/pending-authorization-request.model';
+export * from './auth/authorization-server/authorization-code/protected-resource-metadata.model';
 export * from './auth/authorization-server/authorization-server-controller.model';
 export * from './auth/authorization-server/authorization-server-controller-class.type';
 export * from './auth/authorization-server/authorization-server-controller-options.model';
@@ -717,6 +727,7 @@ export * from './http/mime-type.utilities';
 export * from './http/file-extension.model';
 export * from './http/handler-timeout.type';
 export * from './http/http-server-limits.model';
+export * from './http/http-server-limits-input.model';
 export * from './http/body-size-limits.model';
 
 export * from './tenancy/tenant-service.interface';
@@ -755,6 +766,7 @@ export * from './error-handling/validation-problem-code.enum';
 export { ValidationProblem } from './validation/validation-problem.model';
 export * from './validation/validation-service.interface';
 export * from './validation/validation.service';
+export * from './validation/validation.utilities';
 
 // data source
 export * from './data-source/data-source.service';
@@ -887,6 +899,10 @@ export * from './data-source/hooks/repository-hooks.model';
 // cron
 export { CronJobEntity, CronJobState } from './cron/cron-job-entity.model';
 export * from './cron/cron-job.model';
+export * from './recurrence/recurrence.model';
+export * from './recurrence/recurrence-unit.model';
+export * from './recurrence/non-working-day-rule.model';
+export * from './recurrence/recurrence.utilities';
 export * from './cron/cron-failure-policy.model';
 export * from './cron/cron-retry-options.model';
 export * from './cron/cron-back-off-options.model';
@@ -1332,6 +1348,7 @@ export * from './http-client/web-dav-method.enum';
 
 // web dav
 export * from './web-dav/web-dav-client';
+export * from './web-dav/web-dav-route-error.utilities';
 export * from './web-dav/web-dav-client-options.model';
 export * from './web-dav/web-dav-connection.model';
 export * from './web-dav/tenant-web-dav-connection.model';
@@ -1478,3 +1495,5 @@ export * from './utilities/json.utilities';
 export * from './utilities/object.utilities';
 export * from './utilities/url.utilities';
 export * from './utilities/zip.utilities';
+export * from './utilities/windows-1252.utilities';
+export * from './utilities/german-tax-number.utilities';

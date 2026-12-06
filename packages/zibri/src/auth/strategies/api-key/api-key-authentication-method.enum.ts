@@ -19,5 +19,10 @@ export enum ApiKeyAuthenticationMethod {
      * By a client certificate the key names by its thumbprint, which may be self-signed, at the token
      * endpoint only (RFC 8705).
      */
-    SELF_SIGNED_TLS_CLIENT_AUTH = 'self_signed_tls_client_auth'
+    SELF_SIGNED_TLS_CLIENT_AUTH = 'self_signed_tls_client_auth',
+    /**
+     * By nothing of its own: a key a person granted a client at the authorization endpoint, which the
+     * client reaches through the refresh tokens of the grant (RFC 6749, 4.1). Never created any other way.
+     */
+    NONE = 'none'
 }

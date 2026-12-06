@@ -13,6 +13,7 @@ import { inject } from '../../di/inject.function';
 import { BadRequestError } from '../../error-handling/errors/bad-request.error';
 import { ForbiddenError } from '../../error-handling/errors/forbidden.error';
 import { NotFoundError } from '../../error-handling/errors/not-found.error';
+import { FilePropertyUtilities } from '../../file/file-property.utilities';
 import { HttpStatus } from '../../http/http-status.enum';
 import { MimeType } from '../../http/mime-type.enum';
 import { $ts } from '../../localization/translate.function';
@@ -27,6 +28,7 @@ import { Param } from '../../routing/decorators/param.decorator';
 import { Patch } from '../../routing/decorators/patch.decorator';
 import { Post } from '../../routing/decorators/post.decorator';
 import { Put } from '../../routing/decorators/put.decorator';
+import { CrudControllerFileUtilities } from '../../routing/models/crud-controller-file.utilities';
 import { type TenantServiceInterface } from '../../tenancy/tenant-service.interface';
 import { FsUtilities } from '../../utilities/fs.utilities';
 import { normalizeIban } from '../bank/normalize-iban.function';
@@ -47,6 +49,7 @@ import { BookkeepingStatement } from './models/bookkeeping-statement.model';
 import { BookkeepingTrialBalance } from './models/bookkeeping-trial-balance.model';
 import { BookkeepingVerification } from './models/bookkeeping-verification.model';
 import { ExpenseData } from './models/expense-data.model';
+import { ExpenseDetails } from './models/expense-details.model';
 import { ExpenseReceiptUpload } from './models/expense-receipt-upload.model';
 import { ExpenseReceipt } from './models/expense-receipt.model';
 import { Expense } from './models/expense.model';
@@ -128,6 +131,14 @@ const EXPORT: AnyLevelPermissions = {
 // one says where the routes are. Every decorator is on a route rather than the class, which the application's class
 // would not inherit
 export class BookkeepingController {
+    /**
+     * Whether `GET /expense-receipts/:id/file` downloads the file of a receipt. False by default, which answers it with
+     * a `404`.
+     */
+    // TODO 4.0: true by default. A route added to a released controller is the application's to turn on, and a class
+    // has no options to leave it out with, as the factory of the AuthController does
+    protected readonly expenseReceiptFileRoute: boolean = false;
+
     // read when used rather than injected, for the reason MailingListController reads its repository so
     private get accountRepository(): Repository<BookkeepingAccount, BookkeepingAccountCreateData> {
         return inject(repositoryTokenFor(BookkeepingAccount));
@@ -151,6 +162,10 @@ export class BookkeepingController {
 
     private get expenseRepository(): Repository<Expense> {
         return inject(repositoryTokenFor(Expense));
+    }
+
+    private get receiptRepository(): Repository<ExpenseReceipt> {
+        return inject(repositoryTokenFor(ExpenseReceipt));
     }
 
     private get journalService(): JournalServiceInterface {
@@ -844,7 +859,7 @@ export class BookkeepingController {
     }
 
     @Auth.hasAnyLevelPermission(READ)
-    @Response.paginated(Expense)
+    @Response.paginated(ExpenseDetails)
     @Get('/expenses')
     async findExpenses(
         @Param.query('page', { type: 'number', format: 'integer', min: 1 })
@@ -857,24 +872,32 @@ export class BookkeepingController {
         tenantId: string | undefined,
         @CurrentUser()
         user: CurrentUser
-    ): Promise<PaginationResult<Expense>> {
-        return await this.runInTenant(user, READ, tenantId, async () => await this.expenseService.findExpenses(page, limit, { search }));
+    ): Promise<PaginationResult<ExpenseDetails>> {
+        return await this.runInTenant(user, READ, tenantId, async () => {
+            const expenses: PaginationResult<Expense> = await this.expenseService.findExpenses(page, limit, { search });
+            return { ...expenses, items: await this.resolveExpenseDetails(expenses.items) };
+        });
     }
 
     @Auth.hasAnyLevelPermission(READ)
-    @Response.object(Expense)
+    @Response.object(ExpenseDetails)
     @Get(EXPENSE_ROUTE)
     async findExpense(
         @Param.path('id', { type: 'string', format: 'uuid' })
         id: string,
         @CurrentUser()
         user: CurrentUser
-    ): Promise<Expense> {
-        return await this.runInTenantOfExpense(user, READ, id, async () => await this.expenseRepository.findById(id));
+    ): Promise<ExpenseDetails> {
+        return await this.runInTenantOfExpense(
+            user,
+            READ,
+            id,
+            async () => await this.resolveExpenseDetail(await this.expenseRepository.findById(id))
+        );
     }
 
     @Auth.hasAnyLevelPermission(EXPENSES)
-    @Response.object(Expense)
+    @Response.object(ExpenseDetails)
     @Post('/expenses')
     async createExpense(
         @Body(ExpenseData)
@@ -883,12 +906,17 @@ export class BookkeepingController {
         tenantId: string | undefined,
         @CurrentUser()
         user: CurrentUser
-    ): Promise<Expense> {
-        return await this.runInTenant(user, EXPENSES, tenantId, async () => await this.expenseService.createExpense(expense));
+    ): Promise<ExpenseDetails> {
+        return await this.runInTenant(
+            user,
+            EXPENSES,
+            tenantId,
+            async () => await this.resolveExpenseDetail(await this.expenseService.createExpense(expense))
+        );
     }
 
     @Auth.hasAnyLevelPermission(EXPENSES)
-    @Response.object(Expense)
+    @Response.object(ExpenseDetails)
     @Put(EXPENSE_ROUTE)
     async updateExpense(
         @Param.path('id', { type: 'string', format: 'uuid' })
@@ -897,8 +925,13 @@ export class BookkeepingController {
         expense: ExpenseData,
         @CurrentUser()
         user: CurrentUser
-    ): Promise<Expense> {
-        return await this.runInTenantOfExpense(user, EXPENSES, id, async () => await this.expenseService.updateExpense(id, expense));
+    ): Promise<ExpenseDetails> {
+        return await this.runInTenantOfExpense(
+            user,
+            EXPENSES,
+            id,
+            async () => await this.resolveExpenseDetail(await this.expenseService.updateExpense(id, expense))
+        );
     }
 
     @Auth.hasAnyLevelPermission(EXPENSES)
@@ -916,19 +949,24 @@ export class BookkeepingController {
     }
 
     @Auth.hasAnyLevelPermission(EXPENSES)
-    @Response.object(Expense)
+    @Response.object(ExpenseDetails)
     @Post('/expenses/:id/recording')
     async recordExpense(
         @Param.path('id', { type: 'string', format: 'uuid' })
         id: string,
         @CurrentUser()
         user: CurrentUser
-    ): Promise<Expense> {
-        return await this.runInTenantOfExpense(user, EXPENSES, id, async () => await this.expenseService.recordExpense(id));
+    ): Promise<ExpenseDetails> {
+        return await this.runInTenantOfExpense(
+            user,
+            EXPENSES,
+            id,
+            async () => await this.resolveExpenseDetail(await this.expenseService.recordExpense(id))
+        );
     }
 
     @Auth.hasAnyLevelPermission(EXPENSES)
-    @Response.object(Expense)
+    @Response.object(ExpenseDetails)
     @Post('/expenses/:id/correction')
     async correctExpense(
         @Param.path('id', { type: 'string', format: 'uuid' })
@@ -937,8 +975,13 @@ export class BookkeepingController {
         expense: ExpenseData,
         @CurrentUser()
         user: CurrentUser
-    ): Promise<Expense> {
-        return await this.runInTenantOfExpense(user, EXPENSES, id, async () => await this.expenseService.correctExpense(id, expense));
+    ): Promise<ExpenseDetails> {
+        return await this.runInTenantOfExpense(
+            user,
+            EXPENSES,
+            id,
+            async () => await this.resolveExpenseDetail(await this.expenseService.correctExpense(id, expense))
+        );
     }
 
     @Auth.hasAnyLevelPermission(EXPENSES)
@@ -964,6 +1007,32 @@ export class BookkeepingController {
         finally {
             await form.cleanup();
         }
+    }
+
+    @Auth.hasAnyLevelPermission(READ)
+    @Response.file()
+    @Get('/expense-receipts/:id/file')
+    async resolveReceiptFile(
+        @Param.path('id', { type: 'string', format: 'uuid' })
+        id: string,
+        @CurrentUser()
+        user: CurrentUser
+    ): Promise<FileResponse> {
+        if (!this.expenseReceiptFileRoute) {
+            throw new NotFoundError($ts`The route is not turned on.`);
+        }
+        return await this.runInTenantOf(
+            user,
+            READ,
+            async () => (await this.receiptRepository.findById(id, { acrossTenants: true })).tenantId,
+            // read from the archive, which serves a copy when the bytes in one store changed, as the download of a
+            // CrudController does
+            async () => await CrudControllerFileUtilities.resolveDownload(
+                await this.receiptRepository.findById(id),
+                FilePropertyUtilities.resolveStoredFileProperties(ExpenseReceipt),
+                'file'
+            )
+        );
     }
 
     /**
@@ -1060,6 +1129,35 @@ export class BookkeepingController {
             async () => (await this.expenseRepository.findById(expenseId, { acrossTenants: true })).tenantId,
             work
         );
+    }
+
+    /**
+     * Resolves the details of expenses: each with the expense that corrects it, in the tenant the work runs in.
+     * @param expenses - The expenses.
+     * @returns Them with their details, in the same order.
+     */
+    private async resolveExpenseDetails(expenses: Expense[]): Promise<ExpenseDetails[]> {
+        // a correction names the expense it corrects, which stays as it was recorded
+        const corrections: Expense[] = expenses.length
+            ? await this.expenseRepository.findAll({ where: { correctsExpenseId: { oneOf: expenses.map(e => e.id) } }, limit: 'all' })
+            : [];
+        const correctedBy: Map<string, string> = new Map();
+        for (const correction of corrections) {
+            if (correction.correctsExpenseId != undefined) {
+                correctedBy.set(correction.correctsExpenseId, correction.id);
+            }
+        }
+        return expenses.map(expense => ({ ...expense, correctedByExpenseId: correctedBy.get(expense.id) ?? null }));
+    }
+
+    /**
+     * Resolves the details of an expense, see resolveExpenseDetails.
+     * @param expense - The expense.
+     * @returns It with its details.
+     */
+    private async resolveExpenseDetail(expense: Expense): Promise<ExpenseDetails> {
+        const [details] = await this.resolveExpenseDetails([expense]);
+        return details ?? { ...expense, correctedByExpenseId: null };
     }
 
     /**

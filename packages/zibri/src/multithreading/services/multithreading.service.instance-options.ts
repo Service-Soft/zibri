@@ -1,4 +1,4 @@
-import { defaultClusterProviders, StartTestServerOptions } from 'zibri-testing';
+import { CLUSTER_INSTANCE_ID_ENV, defaultClusterProviders, StartTestServerOptions } from 'zibri-testing';
 
 import { Repository } from '../../data-source/repository/repository';
 import { InjectRepository } from '../../di/decorators/inject-repository.decorator';
@@ -123,8 +123,13 @@ class ClusterThreadJobController {
         if (job.stoppedAtMs == undefined) {
             // where a job that never ends got to, so the timeout message says which replica holds it and since when
             const startedAgo: string = job.startedAtMs == undefined ? 'not started' : `started ${Date.now() - job.startedAtMs} ms ago`;
+            // the row holds zibri's instance id, which the test cannot map to a replica - so a claim of
+            // this instance's own is named by the id the cluster gave it
+            const claimedBy: string | null | undefined = job.instanceId === inject(ZIBRI_DI_TOKENS.INSTANCE_ID)
+                ? process.env[CLUSTER_INSTANCE_ID_ENV]
+                : job.instanceId;
             // eslint-disable-next-line stylistic/max-len
-            return `${job.status}:claimed by ${job.instanceId ?? 'nobody'} on thread ${job.threadId ?? 'none'}, ${startedAgo}, queued ${Date.now() - job.queuedAtMs} ms ago`;
+            return `${job.status}:claimed by ${claimedBy ?? 'nobody'} on thread ${job.threadId ?? 'none'}, ${startedAgo}, queued ${Date.now() - job.queuedAtMs} ms ago`;
         }
         // the error as well, so a job that failed says why in the timeout message rather than only
         // that it did - the instance logs nothing for a job that fails inside its worker

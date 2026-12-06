@@ -2,7 +2,7 @@
 import { buffer } from 'node:stream/consumers';
 
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { type ErrorResponseBody, type InvoiceModel, type PaginationResult } from 'zibri-contract';
+import { type ErrorResponseBody, type InvoiceModel, type InvoiceTotalsModel, type InvoiceWithTotalsModel, type PaginationResult } from 'zibri-contract';
 import { createInMemoryDataSource } from 'zibri-testing';
 
 import { TestTimeouts } from '../../__testing__/constants';
@@ -195,18 +195,24 @@ describe('the routes of the invoices', () => {
     it('list the invoices of the tenant, read one, and answer its archived pdf and electronic invoice', async () => {
         const reader: Caller = await createCaller(Roles.USER, MemberRoles.ADMIN);
         const tenantId: string = reader.tenantId ?? '';
-        const issued: Invoice = await createInvoice(tenantId, '2026-GREATC-0001', { issuedAt: new Date() });
+        const issued: Invoice = await createInvoice(tenantId, '2026-GREATC-0001', { issuedAt: new Date(), recipientId: 'great-company' });
         await createInvoice(tenantId, 'TEMP-2026-GREATC-0002', { date: new Date('2026-03-02T12:00:00.000Z') });
 
-        const all: Answer<PaginationResult<InvoiceModel>> = await call('invoices?page=1&limit=10', reader);
+        const all: Answer<PaginationResult<InvoiceWithTotalsModel>> = await call('invoices?page=1&limit=10', reader);
         const drafts: Answer<PaginationResult<InvoiceModel>> = await call('invoices?page=1&limit=10&issued=false', reader);
         const found: Answer<PaginationResult<InvoiceModel>> = await call('invoices?page=1&limit=10&search=greatc-0001&type=INVOICE', reader);
-        const one: Answer<InvoiceModel> = await call(`invoices/${issued.id}`, reader);
+        const ofRecipient: Answer<PaginationResult<InvoiceModel>> = await call('invoices?page=1&limit=10&recipientId=great-company', reader);
+        const one: Answer<InvoiceWithTotalsModel> = await call(`invoices/${issued.id}`, reader);
 
         expect([all.status, all.body.totalAmount, all.body.items.map(i => i.number)]).toEqual([200, 2, ['TEMP-2026-GREATC-0002', '2026-GREATC-0001']]);
         expect(drafts.body.items.map(i => i.number)).toEqual(['TEMP-2026-GREATC-0002']);
         expect(found.body.items.map(i => i.id)).toEqual([issued.id]);
-        expect(one.body).toMatchObject({ id: issued.id, number: '2026-GREATC-0001', tenantId, type: 'INVOICE' });
+        expect(ofRecipient.body.items.map(i => i.id)).toEqual([issued.id]);
+        expect(one.body).toMatchObject({ id: issued.id, number: '2026-GREATC-0001', tenantId, type: 'INVOICE', recipientId: 'great-company' });
+        // an hour of 1,000.00 at 19 %, as its pdf totals it
+        const totals: InvoiceTotalsModel = { totalBeforeTax: '1000', totalTax: '190', totalAfterTax: '1190' };
+        expect(one.body.totals).toEqual(totals);
+        expect(all.body.items.map(i => i.totals)).toEqual([totals, totals]);
 
         // the bytes archived at its issue
         const archived: InvoiceDocument | undefined = await inTenant(
@@ -260,12 +266,12 @@ describe('the routes of the invoices', () => {
 
         const named: Answer<unknown> = await call(`invoices/${paperDraft.id}/electronic-invoice?conformance=x-rechnung`, reader);
         const missing: Answer<ErrorResponseBody> = await call(`invoices/${paperDraft.id}/electronic-invoice`, reader);
-        const unknown: Answer<ErrorResponseBody> = await call(`invoices/${draft.id}/electronic-invoice?conformance=zugferd`, reader);
+        const unknown: Answer<ErrorResponseBody> = await call(`invoices/${draft.id}/electronic-invoice?conformance=ubl`, reader);
         const archived: Answer<unknown> = await call(`invoices/${issued.id}/electronic-invoice?conformance=zugferd`, reader);
 
         expect([named.status, named.bytes.toString()]).toEqual([200, expect.stringContaining('TEMP-2026-PAPERO-0001')]);
-        expect([missing.status, missing.body.message]).toEqual([400, 'The conformance needs to be one of x-rechnung, peppol.']);
-        expect([unknown.status, unknown.body.message]).toEqual([400, 'The conformance needs to be one of x-rechnung, peppol.']);
+        expect([missing.status, missing.body.message]).toEqual([400, 'The conformance needs to be one of x-rechnung, peppol, zugferd.']);
+        expect([unknown.status, unknown.body.message]).toEqual([400, 'The conformance needs to be one of x-rechnung, peppol, zugferd.']);
         expect([archived.status, archived.bytes.toString()]).toEqual([200, expect.stringContaining('2026-GREATC-0001')]);
     });
 

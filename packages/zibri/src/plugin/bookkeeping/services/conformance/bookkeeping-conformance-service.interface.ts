@@ -5,6 +5,7 @@ import { type BookkeepingReopening } from '../../models/bookkeeping-reopening.mo
 import { type BookkeepingReportContext } from '../../models/bookkeeping-report-context.model';
 import { type BookkeepingSettingsCreateData } from '../../models/bookkeeping-settings.model';
 import { type BookkeepingStatementForms } from '../../models/bookkeeping-statement-forms.model';
+import { type BookkeepingStatementStructure } from '../../models/bookkeeping-statement-structure.model';
 import { type BookkeepingStatement } from '../../models/bookkeeping-statement.model';
 import { type NewJournalEntry } from '../../models/new-journal-entry.model';
 import { type PostingRules } from '../../models/posting-rules.model';
@@ -56,6 +57,12 @@ export interface BookkeepingConformanceServiceInterface {
         context: BookkeepingReportContext
     ) => BookkeepingStatementForms | undefined | Promise<BookkeepingStatementForms | undefined>,
     /**
+     * Whether a form of the `STATEMENT_STRUCTURES` is offered for the statements of the fiscal year, such as not the
+     * equity of a corporation to a partnership. A form is offered when every conformance applying offers it, and every
+     * one is without a conformance answering.
+     */
+    isStatementFormOffered?: (structure: BookkeepingStatementStructure, context: BookkeepingReportContext) => boolean,
+    /**
      * Updates the pdf of a balance sheet or an income statement of the fiscal year, such as with a note below the
      * balance sheet.
      */
@@ -76,6 +83,12 @@ export interface BookkeepingConformanceServiceInterface {
      * @throws An error saying what the rules need, which refuses them.
      */
     validatePostingRules?: (rules: PostingRules, context: BookkeepingReportContext) => void | Promise<void>,
+    /**
+     * Whether the input tax of a fiscal year it applies to is deducted, such as not by a small business of § 19 UStG.
+     * It is deducted when no conformance applying says otherwise. Input tax not deducted is a cost, posted on the
+     * account of what it was paid for, such as the account of an expense.
+     */
+    isInputTaxDeductible?: (context: BookkeepingReportContext) => boolean,
     /**
      * Resolves what the conformance asks of a closed fiscal year it applies to, such as filing its E-Bilanz, each with
      * its deadline and whether it is done.

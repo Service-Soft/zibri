@@ -760,6 +760,78 @@ export function describeBookkeepingPostings(dataSourceName: string): void {
             });
         });
 
+        describe('a self-billed invoice', () => {
+            it('posts it as a purchase against the payables, its credit note as the mirror, and its payment from the '
+                + 'payables to the bank', async () => {
+                // the purchases on the account of the rent, the expense account of the cases
+                const books: PostingBooks = await createPostingBooks((accounts, bankAccountId) => ({
+                    ...rulesOf(accounts, bankAccountId),
+                    purchaseAccounts: [{ categoryCode: 'S', rate: 19, accountId: accounts.rent.id }]
+                }));
+                const issueSelfBilled: (number: string, items: InvoiceItem[]) => Promise<Invoice> = async (number, items) => await inTenant(
+                    books.tenantId,
+                    async () => await invoices().create({
+                        number,
+                        currency: 'EUR',
+                        items,
+                        date: new Date(`${INVOICE_DAY}T12:00:00.000Z`),
+                        performanceDate: new Date(`${INVOICE_DAY}T12:00:00.000Z`),
+                        dueDate: new Date(`${INVOICE_DAY}T12:00:00.000Z`),
+                        customerAddressData: { ...siemens, vatNumber: 'DE987654321', iban: 'DE02100500000054540402' },
+                        textBeforeItems: [],
+                        textAfterItems: [],
+                        issuedAt: new Date(),
+                        selfBilled: true
+                    })
+                );
+
+                const invoice: Invoice = await issueSelfBilled(FIRST_NUMBER, [itemOf(1000)]);
+
+                expect(await describeEntryOf(books, PostingSourceType.INVOICE, invoice.id)).toEqual([
+                    ['rent', 'debit', '1000.00'],
+                    ['inputTax19', 'debit', '190.00'],
+                    ['payables', 'credit', '1190.00']
+                ]);
+                await expect(issueSelfBilled(SECOND_NUMBER, [itemOf(100, 7)])).rejects.toThrow(
+                    'The posting rules valid on 2026-03-01 need to name a purchase account for the VAT S 7 % of a self-billed invoice.'
+                );
+
+                const cancellations: InvoiceCancellationServiceInterface<Invoice>
+                    = inject<InvoiceCancellationServiceInterface<Invoice>>(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.INVOICE_CANCELLATION_SERVICE);
+                const creditNote: Invoice = await inTenant(
+                    books.tenantId,
+                    async () => await cancellations.createCreditNote(invoice.id, [itemOf(200)])
+                );
+
+                expect(creditNote.selfBilled).toBe(true);
+                expect(await describeEntryOf(books, PostingSourceType.CREDIT_NOTE, creditNote.id)).toEqual([
+                    ['rent', 'credit', '200.00'],
+                    ['inputTax19', 'credit', '38.00'],
+                    ['payables', 'debit', '238.00']
+                ]);
+
+                // what is left after the credit note, paid to the customer and naming the invoice
+                const payment: BankTransaction = await createTransaction(books, '-952', {
+                    counterpartyName: COUNTERPARTY_NAME,
+                    counterpartyIban: 'DE02100500000054540402',
+                    remittanceInformation: `Gutschrift ${FIRST_NUMBER}`
+                });
+                const [suggestion] = await suggest(books, payment);
+
+                expect(suggestion?.request.status).toBe(ApprovalRequestStatus.APPROVED);
+                const [match] = await inTenant(
+                    books.tenantId,
+                    async () => await inject<Repository<BankMatch>>(repositoryTokenFor(BankMatch))
+                        .findAll({ where: { targetId: invoice.id } })
+                );
+                expect(await describeEntryOf(books, PostingSourceType.BANK_MATCH, match?.id ?? '')).toEqual([
+                    ['payables', 'debit', '952.00'],
+                    ['bank', 'credit', '952.00']
+                ]);
+                expect(await findPaymentState(books, invoice)).toEqual(['PAID', '952.00', '0.00']);
+            });
+        });
+
         describe('recording an expense', () => {
             it('posts the expense and its input tax against the payables', async () => {
                 const books: PostingBooks = await createPostingBooks();
@@ -797,6 +869,42 @@ export function describeBookkeepingPostings(dataSourceName: string): void {
                 expect(await describeEntryOf(books, PostingSourceType.EXPENSE, draft.id)).toEqual([
                     ['vatPrepayment', 'debit', '1500.00'],
                     ['payables', 'credit', '1500.00']
+                ]);
+            });
+
+            it('posts the input tax of a small business of § 19 UStG with what it was paid for, as it deducts none', async () => {
+                // rules without input tax accounts, which such a business needs none of
+                const books: PostingBooks = await createPostingBooks((accounts, bankAccountId) => ({
+                    ...rulesOf(accounts, bankAccountId),
+                    inputTaxAccounts: [],
+                    purchaseAccounts: [{ categoryCode: 'S', rate: 19, accountId: accounts.rent.id }]
+                }));
+                await inTenant(books.tenantId, async () => await inject<Repository<FiscalYear>>(repositoryTokenFor(FiscalYear))
+                    .updateById(books.fiscalYear.id, { additionalConformances: ['ustg-small-business'] }));
+                const draft: Expense = await inTenant(books.tenantId, async () => await expenses().createExpense(rentOf(books)));
+
+                await inTenant(books.tenantId, async () => await expenses().recordExpense(draft.id));
+
+                expect(await describeEntryOf(books, PostingSourceType.EXPENSE, draft.id)).toEqual([
+                    ['rent', 'debit', '119.00'],
+                    ['payables', 'credit', '119.00']
+                ]);
+                const selfBilled: Invoice = await inTenant(books.tenantId, async () => await invoices().create({
+                    number: FIRST_NUMBER,
+                    currency: 'EUR',
+                    items: [itemOf(1000)],
+                    date: new Date(`${INVOICE_DAY}T12:00:00.000Z`),
+                    performanceDate: new Date(`${INVOICE_DAY}T12:00:00.000Z`),
+                    dueDate: new Date(`${INVOICE_DAY}T12:00:00.000Z`),
+                    customerAddressData: siemens,
+                    textBeforeItems: [],
+                    textAfterItems: [],
+                    issuedAt: new Date(),
+                    selfBilled: true
+                }));
+                expect(await describeEntryOf(books, PostingSourceType.INVOICE, selfBilled.id)).toEqual([
+                    ['rent', 'debit', '1190.00'],
+                    ['payables', 'credit', '1190.00']
                 ]);
             });
 

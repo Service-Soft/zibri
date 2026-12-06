@@ -4,11 +4,11 @@
     <body>
       <trans-unit id="&#x22;{$1}&#x22; header not found" xml:space="preserve">
         <source>"<x id="$1" equiv-text="{$1}"/>" header not found</source>
-        <note>src/auth/auth-controller/auth-controller.model.ts:1220, src/auth/2fa/methods/recovery-code/recovery-code.two-factor-method.ts:180, src/auth/2fa/methods/passkey/passkey.two-factor-method.ts:107, src/auth/2fa/methods/otp/otp.two-factor-method.ts:269, src/auth/2fa/methods/code/code.two-factor-method.ts:253</note>
+        <note>src/auth/auth-controller/auth-controller.model.ts:1224, src/auth/2fa/methods/recovery-code/recovery-code.two-factor-method.ts:180, src/auth/2fa/methods/passkey/passkey.two-factor-method.ts:104, src/auth/2fa/methods/otp/otp.two-factor-method.ts:269, src/auth/2fa/methods/code/code.two-factor-method.ts:253</note>
       </trans-unit>
       <trans-unit id="&#x22;{$1}&#x22; is none of {$2}." xml:space="preserve">
         <source>"<x id="$1" equiv-text="{$1}"/>" is none of <x id="$2" equiv-text="{$2}"/>.</source>
-        <note>src/auth/auth-controller/auth-controller.utilities.ts:93</note>
+        <note>src/auth/auth-controller/auth-controller.utilities.ts:91</note>
       </trans-unit>
       <trans-unit id="&#x22;{$1}&#x22; is not a path." xml:space="preserve">
         <source>"<x id="$1" equiv-text="{$1}"/>" is not a path.</source>
@@ -36,11 +36,11 @@
       </trans-unit>
       <trans-unit id="{$1} is in {$2}, and needs to be in {$3}, the currency of the books." xml:space="preserve">
         <source><x id="$1" equiv-text="{$1}"/> is in <x id="$2" equiv-text="{$2}"/>, and needs to be in <x id="$3" equiv-text="{$3}"/>, the currency of the books.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:704</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:799</note>
       </trans-unit>
       <trans-unit id="A {$1} needs to belong to the tenant of the row it is written with." xml:space="preserve">
         <source>A <x id="$1" equiv-text="{$1}"/> needs to belong to the tenant of the row it is written with.</source>
-        <note>src/data-source/tenancy/tenant.utilities.ts:362</note>
+        <note>src/data-source/tenancy/tenant.utilities.ts:364</note>
       </trans-unit>
       <trans-unit id="A {$1} that belongs to no tenant is changed across tenants only." xml:space="preserve">
         <source>A <x id="$1" equiv-text="{$1}"/> that belongs to no tenant is changed across tenants only.</source>
@@ -58,13 +58,21 @@
         <source>A calendar to write the due dates into needs the calendar sync of your application turned on.</source>
         <note>src/plugin/projects/services/working-calendar.service.ts:295</note>
       </trans-unit>
+      <trans-unit id="A client needs to be granted at least one permission." xml:space="preserve">
+        <source>A client needs to be granted at least one permission.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:324</note>
+      </trans-unit>
+      <trans-unit id="A client of the authorization code grant authenticates with nothing but its tokens." xml:space="preserve">
+        <source>A client of the authorization code grant authenticates with nothing but its tokens.</source>
+        <note>src/auth/authorization-server/authorization-server.service.ts:347</note>
+      </trans-unit>
       <trans-unit id="A client_assertion needs to be a jwt, sent with the client_assertion_type {$1}." xml:space="preserve">
         <source>A client_assertion needs to be a jwt, sent with the client_assertion_type <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:462</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:624</note>
       </trans-unit>
       <trans-unit id="A client_secret needs to be sent with a client_id." xml:space="preserve">
         <source>A client_secret needs to be sent with a client_id.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:454</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:616</note>
       </trans-unit>
       <trans-unit id="A code was sent a moment ago. Wait before asking for another one." xml:space="preserve">
         <source>A code was sent a moment ago. Wait before asking for another one.</source>
@@ -72,7 +80,7 @@
       </trans-unit>
       <trans-unit id="A comment is changed by its author alone." xml:space="preserve">
         <source>A comment is changed by its author alone.</source>
-        <note>src/plugin/projects/services/task.service.ts:250</note>
+        <note>src/plugin/projects/services/task.service.ts:273</note>
       </trans-unit>
       <trans-unit id="A connection that does not log in needs to ask for scopes." xml:space="preserve">
         <source>A connection that does not log in needs to ask for scopes.</source>
@@ -80,7 +88,7 @@
       </trans-unit>
       <trans-unit id="A credit note of the invoice {$1} needs to credit at most {$2} {$3} before tax at the VAT {$4} %, the part not yet credited." xml:space="preserve">
         <source>A credit note of the invoice <x id="$1" equiv-text="{$1}"/> needs to credit at most <x id="$2" equiv-text="{$2}"/> <x id="$3" equiv-text="{$3}"/> before tax at the VAT <x id="$4" equiv-text="{$4}"/> %, the part not yet credited.</source>
-        <note>src/plugin/invoicing/services/invoice-cancellation.service.ts:177</note>
+        <note>src/plugin/invoicing/services/invoice-cancellation.service.ts:181</note>
       </trans-unit>
       <trans-unit id="A currency code is required." xml:space="preserve">
         <source>A currency code is required.</source>
@@ -88,7 +96,7 @@
       </trans-unit>
       <trans-unit id="A file store needs to be one of {$1}." xml:space="preserve">
         <source>A file store needs to be one of <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/file/file.service.ts:599</note>
+        <note>src/file/file.service.ts:597</note>
       </trans-unit>
       <trans-unit id="A group needs a displayName." xml:space="preserve">
         <source>A group needs a displayName.</source>
@@ -116,7 +124,7 @@
       </trans-unit>
       <trans-unit id="A match of {$1} needs to be at most {$2} {$3}, what of it is open." xml:space="preserve">
         <source>A match of <x id="$1" equiv-text="{$1}"/> needs to be at most <x id="$2" equiv-text="{$2}"/> <x id="$3" equiv-text="{$3}"/>, what of it is open.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:733</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:757</note>
       </trans-unit>
       <trans-unit id="A match of the expense {$1} needs a transaction in {$2}." xml:space="preserve">
         <source>A match of the expense <x id="$1" equiv-text="{$1}"/> needs a transaction in <x id="$2" equiv-text="{$2}"/>.</source>
@@ -124,15 +132,15 @@
       </trans-unit>
       <trans-unit id="A match of the invoice {$1} needs a transaction in {$2}." xml:space="preserve">
         <source>A match of the invoice <x id="$1" equiv-text="{$1}"/> needs a transaction in <x id="$2" equiv-text="{$2}"/>.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:1081</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:1117</note>
       </trans-unit>
       <trans-unit id="A match of the invoice {$1} needs to be at most {$2} {$3}, what of it is open." xml:space="preserve">
         <source>A match of the invoice <x id="$1" equiv-text="{$1}"/> needs to be at most <x id="$2" equiv-text="{$2}"/> <x id="$3" equiv-text="{$3}"/>, what of it is open.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:703</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:727</note>
       </trans-unit>
       <trans-unit id="A match of the transaction needs to be at most {$1} {$2}, what of it is not matched yet." xml:space="preserve">
         <source>A match of the transaction needs to be at most <x id="$1" equiv-text="{$1}"/> <x id="$2" equiv-text="{$2}"/>, what of it is not matched yet.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:262</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:264</note>
       </trans-unit>
       <trans-unit id="A member of the group is no provisioned user or group." xml:space="preserve">
         <source>A member of the group is no provisioned user or group.</source>
@@ -154,6 +162,14 @@
         <source>A patch request needs to name the PatchOp schema and hold Operations.</source>
         <note>src/auth/scim/scim-patch.utilities.ts:46</note>
       </trans-unit>
+      <trans-unit id="A path of the invoice mirror names {{year}}, {{number}} and {{recipient}}, and &#x22;{$1}&#x22; names {{{$2}}}." xml:space="preserve">
+        <source>A path of the invoice mirror names {year}, {number} and {recipient}, and "<x id="$1" equiv-text="{$1}"/>" names {<x id="$2" equiv-text="{$2}"/>}.</source>
+        <note>src/plugin/invoicing/services/invoice-mirror.service.ts:209</note>
+      </trans-unit>
+      <trans-unit id="A path of the invoice mirror needs to be segments separated by /, none of them empty, . or .., and is &#x22;{$1}&#x22;." xml:space="preserve">
+        <source>A path of the invoice mirror needs to be segments separated by /, none of them empty, . or .., and is "<x id="$1" equiv-text="{$1}"/>".</source>
+        <note>src/plugin/invoicing/services/invoice-mirror.service.ts:220</note>
+      </trans-unit>
       <trans-unit id="A payment for the transactionId &#x22;{$1}&#x22; already exists." xml:space="preserve">
         <source>A payment for the transactionId "<x id="$1" equiv-text="{$1}"/>" already exists.</source>
         <note>src/plugin/payment/services/payment.service.ts:121</note>
@@ -172,19 +188,19 @@
       </trans-unit>
       <trans-unit id="A request naming no tenant needs to name the tenantId of the books." xml:space="preserve">
         <source>A request naming no tenant needs to name the tenantId of the books.</source>
-        <note>src/plugin/bookkeeping/bookkeeping.controller.ts:991, src/plugin/bookkeeping/e-bilanz/e-bilanz.controller.ts:416</note>
+        <note>src/plugin/bookkeeping/bookkeeping.controller.ts:1035, src/plugin/bookkeeping/e-bilanz/e-bilanz.controller.ts:416</note>
       </trans-unit>
       <trans-unit id="A request naming no tenant needs to name the tenantId of the invoices." xml:space="preserve">
         <source>A request naming no tenant needs to name the tenantId of the invoices.</source>
-        <note>src/plugin/invoicing/invoicing.controller.ts:116</note>
+        <note>src/plugin/invoicing/invoicing.controller.ts:120</note>
       </trans-unit>
       <trans-unit id="A restore before this one left resources that the next start puts back, named in {$1}. Restart the application first." xml:space="preserve">
         <source>A restore before this one left resources that the next start puts back, named in <x id="$1" equiv-text="{$1}"/>. Restart the application first.</source>
-        <note>src/backup/backup.service.ts:2354</note>
+        <note>src/backup/backup.service.ts:2352</note>
       </trans-unit>
       <trans-unit id="A restore of a tenant replaces the tenant's rows alone, and deletes nothing first." xml:space="preserve">
         <source>A restore of a tenant replaces the tenant's rows alone, and deletes nothing first.</source>
-        <note>src/backup/backup.service.ts:1993</note>
+        <note>src/backup/backup.service.ts:1991</note>
       </trans-unit>
       <trans-unit id="A role named '{$1}' exists already." xml:space="preserve">
         <source>A role named '<x id="$1" equiv-text="{$1}"/>' exists already.</source>
@@ -202,6 +218,10 @@
         <source>A row to delete was written while it was being deleted. Run the delete again.</source>
         <note>src/data-source/driver/val-key.repository-driver.ts:1521</note>
       </trans-unit>
+      <trans-unit id="A service account cannot hold the role '{$1}'." xml:space="preserve">
+        <source>A service account cannot hold the role '<x id="$1" equiv-text="{$1}"/>'.</source>
+        <note>src/auth/service-account/service-account.controller.ts:331</note>
+      </trans-unit>
       <trans-unit id="A share link needs a connection to a Nextcloud, and the WebDAV connection &#x22;{$1}&#x22; is to another server." xml:space="preserve">
         <source>A share link needs a connection to a Nextcloud, and the WebDAV connection "<x id="$1" equiv-text="{$1}"/>" is to another server.</source>
         <note>src/file-mirror/file-mirror.service.ts:324</note>
@@ -212,11 +232,11 @@
       </trans-unit>
       <trans-unit id="A task needs to be assigned to at most {$1} people." xml:space="preserve">
         <source>A task needs to be assigned to at most <x id="$1" equiv-text="{$1}"/> people.</source>
-        <note>src/plugin/projects/services/recurring-task.service.ts:406, src/plugin/projects/services/task.service.ts:336</note>
+        <note>src/plugin/projects/services/recurring-task.service.ts:406, src/plugin/projects/services/task.service.ts:408</note>
       </trans-unit>
       <trans-unit id="A task needs to carry at most {$1} labels." xml:space="preserve">
         <source>A task needs to carry at most <x id="$1" equiv-text="{$1}"/> labels.</source>
-        <note>src/plugin/projects/services/recurring-task.service.ts:409, src/plugin/projects/services/task.service.ts:319</note>
+        <note>src/plugin/projects/services/recurring-task.service.ts:409, src/plugin/projects/services/task.service.ts:391</note>
       </trans-unit>
       <trans-unit id="A tenant has a role of its own named '{$1}', so no role every tenant shares can be named so." xml:space="preserve">
         <source>A tenant has a role of its own named '<x id="$1" equiv-text="{$1}"/>', so no role every tenant shares can be named so.</source>
@@ -228,15 +248,15 @@
       </trans-unit>
       <trans-unit id="A transmission of the E-Bilanz may have reached the tax administration, and its result is not known. Check it in ELSTER, then record the E-Bilanz as filed by hand, or confirm that the transmission did not arrive, before it is sent again." xml:space="preserve">
         <source>A transmission of the E-Bilanz may have reached the tax administration, and its result is not known. Check it in ELSTER, then record the E-Bilanz as filed by hand, or confirm that the transmission did not arrive, before it is sent again.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:798</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:845</note>
       </trans-unit>
       <trans-unit id="A transmission of the E-Bilanz of the fiscal year may have reached the tax administration, and its result is not known. Settle it before the fiscal year is reopened." xml:space="preserve">
         <source>A transmission of the E-Bilanz of the fiscal year may have reached the tax administration, and its result is not known. Settle it before the fiscal year is reopened.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:331</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:375</note>
       </trans-unit>
       <trans-unit id="A transport needs to be one of {$1}." xml:space="preserve">
         <source>A transport needs to be one of <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/backup/backup.service.ts:3673</note>
+        <note>src/backup/backup.service.ts:3671</note>
       </trans-unit>
       <trans-unit id="A url encoded form needs to be sent as text." xml:space="preserve">
         <source>A url encoded form needs to be sent as text.</source>
@@ -272,11 +292,11 @@
       </trans-unit>
       <trans-unit id="An account match rule names the counterparty or the text of the transaction." xml:space="preserve">
         <source>An account match rule names the counterparty or the text of the transaction.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:914</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:944</note>
       </trans-unit>
       <trans-unit id="An account match rule needs to name a counterpartyIban, a text, or both." xml:space="preserve">
         <source>An account match rule needs to name a counterpartyIban, a text, or both.</source>
-        <note>src/plugin/bookkeeping/bookkeeping.controller.ts:816</note>
+        <note>src/plugin/bookkeeping/bookkeeping.controller.ts:831</note>
       </trans-unit>
       <trans-unit id="An amount in {$1} needs to have at most {$2} decimals." xml:space="preserve">
         <source>An amount in <x id="$1" equiv-text="{$1}"/> needs to have at most <x id="$2" equiv-text="{$2}"/> decimals.</source>
@@ -301,6 +321,14 @@
       <trans-unit id="An invitation without a password logs its account in by a link, which needs LoginLinkAuthenticator among the authenticators of the application." xml:space="preserve">
         <source>An invitation without a password logs its account in by a link, which needs LoginLinkAuthenticator among the authenticators of the application.</source>
         <note>src/auth/invitation/invitation.service.ts:216</note>
+      </trans-unit>
+      <trans-unit id="An invoice is imported with the archive of the invoicing options, which keeps its pdf." xml:space="preserve">
+        <source>An invoice is imported with the archive of the invoicing options, which keeps its pdf.</source>
+        <note>src/plugin/invoicing/services/invoice-document.service.ts:84</note>
+      </trans-unit>
+      <trans-unit id="An invoice mirror needs 1 to {$1} paths." xml:space="preserve">
+        <source>An invoice mirror needs 1 to <x id="$1" equiv-text="{$1}"/> paths.</source>
+        <note>src/plugin/invoicing/services/invoice-mirror.service.ts:201</note>
       </trans-unit>
       <trans-unit id="An operation needs to be add, remove or replace, with an optional path." xml:space="preserve">
         <source>An operation needs to be add, remove or replace, with an optional path.</source>
@@ -358,13 +386,25 @@
         <source>Balance sheet (§ 266 HGB)</source>
         <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:166</note>
       </trans-unit>
+      <trans-unit id="Balance sheet of a partnership without a natural person liable without limit (§ 266 and § 264c HGB)" xml:space="preserve">
+        <source>Balance sheet of a partnership without a natural person liable without limit (§ 266 and § 264c HGB)</source>
+        <note>src/plugin/bookkeeping/statements/hgb-partnership-balance-sheet.model.ts:17</note>
+      </trans-unit>
       <trans-unit id="BALANCE_SHEET or INCOME_STATEMENT." xml:space="preserve">
         <source>BALANCE_SHEET or INCOME_STATEMENT.</source>
         <note>src/plugin/bookkeeping/services/export/bookkeeping-export.service.ts:844</note>
       </trans-unit>
+      <trans-unit id="Bank details:" xml:space="preserve">
+        <source>Bank details:</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:73</note>
+      </trans-unit>
       <trans-unit id="Bank transaction of {$1}" xml:space="preserve">
         <source>Bank transaction of <x id="$1" equiv-text="{$1}"/></source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:373</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:392</note>
+      </trans-unit>
+      <trans-unit id="BIC/SWIFT:" xml:space="preserve">
+        <source>BIC/SWIFT:</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:75</note>
       </trans-unit>
       <trans-unit id="Bonds" xml:space="preserve">
         <source>Bonds</source>
@@ -406,9 +446,21 @@
         <source>Capital reserve</source>
         <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:120</note>
       </trans-unit>
+      <trans-unit id="Capital shares" xml:space="preserve">
+        <source>Capital shares</source>
+        <note>src/plugin/bookkeeping/statements/hgb-partnership-equity.model.ts:17</note>
+      </trans-unit>
       <trans-unit id="Cash on hand, central bank balances, bank balances and checks" xml:space="preserve">
         <source>Cash on hand, central bank balances, bank balances and checks</source>
         <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:102</note>
+      </trans-unit>
+      <trans-unit id="CEO:" xml:space="preserve">
+        <source>CEO:</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:69</note>
+      </trans-unit>
+      <trans-unit id="Change the task &#x22;{$1}&#x22;." xml:space="preserve">
+        <source>Change the task "<x id="$1" equiv-text="{$1}"/>".</source>
+        <note>src/plugin/projects/mcp/task.approval-actions.ts:88</note>
       </trans-unit>
       <trans-unit id="Checking the books found that the chains of the journal entries and of their lines, or the balance of an entry, do not hold, see verification-problems. The rows are exported as they are. Books of the fiscal year from {$1} to {$2}, exported at {$3}." xml:space="preserve">
         <source>Checking the books found that the chains of the journal entries and of their lines, or the balance of an entry, do not hold, see verification-problems. The rows are exported as they are. Books of the fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/>, exported at <x id="$3" equiv-text="{$3}"/>.</source>
@@ -424,7 +476,11 @@
       </trans-unit>
       <trans-unit id="Closing of the fiscal year from {$1} to {$2}" xml:space="preserve">
         <source>Closing of the fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/></source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:624</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:627</note>
+      </trans-unit>
+      <trans-unit id="Comment on the task &#x22;{$1}&#x22;: {$2}" xml:space="preserve">
+        <source>Comment on the task "<x id="$1" equiv-text="{$1}"/>": <x id="$2" equiv-text="{$2}"/></source>
+        <note>src/plugin/projects/mcp/task.approval-actions.ts:130</note>
       </trans-unit>
       <trans-unit id="Confirm your new email address" xml:space="preserve">
         <source>Confirm your new email address</source>
@@ -464,7 +520,7 @@
       </trans-unit>
       <trans-unit id="Could not find connection with id &#x22;{$1}&#x22;." xml:space="preserve">
         <source>Could not find connection with id "<x id="$1" equiv-text="{$1}"/>".</source>
-        <note>src/websocket/services/websocket.service.ts:1409</note>
+        <note>src/websocket/services/websocket.service.ts:1412</note>
       </trans-unit>
       <trans-unit id="Could not find cron job with name &#x22;{$1}&#x22;" xml:space="preserve">
         <source>Could not find cron job with name "<x id="$1" equiv-text="{$1}"/>"</source>
@@ -472,7 +528,7 @@
       </trans-unit>
       <trans-unit id="Could not find handler for websocket event for version &#x22;{$1}&#x22;" xml:space="preserve">
         <source>Could not find handler for websocket event for version "<x id="$1" equiv-text="{$1}"/>"</source>
-        <note>src/websocket/services/websocket.service.ts:1440</note>
+        <note>src/websocket/services/websocket.service.ts:1443</note>
       </trans-unit>
       <trans-unit id="Could not find invitation with id &#x22;{$1}&#x22;." xml:space="preserve">
         <source>Could not find invitation with id "<x id="$1" equiv-text="{$1}"/>".</source>
@@ -490,6 +546,10 @@
         <source>Could not find tenant with id "<x id="$1" equiv-text="{$1}"/>".</source>
         <note>src/tenancy/tenant.service.ts:455</note>
       </trans-unit>
+      <trans-unit id="Could not find the WebDAV connection &#x22;{$1}&#x22;." xml:space="preserve">
+        <source>Could not find the WebDAV connection "<x id="$1" equiv-text="{$1}"/>".</source>
+        <note>src/plugin/invoicing/services/invoice-mirror.service.ts:69</note>
+      </trans-unit>
       <trans-unit id="Could not find user with email &#x22;{$1}&#x22;." xml:space="preserve">
         <source>Could not find user with email "<x id="$1" equiv-text="{$1}"/>".</source>
         <note>src/auth/user/user.service.ts:155</note>
@@ -500,7 +560,7 @@
       </trans-unit>
       <trans-unit id="Could not find websocket event &#x22;{$1}&#x22;" xml:space="preserve">
         <source>Could not find websocket event "<x id="$1" equiv-text="{$1}"/>"</source>
-        <note>src/websocket/services/websocket.service.ts:679</note>
+        <note>src/websocket/services/websocket.service.ts:682</note>
       </trans-unit>
       <trans-unit id="Could not reset the changes from the change set: The changeSet doesn't belong to the entity with the given id." xml:space="preserve">
         <source>Could not reset the changes from the change set: The changeSet doesn't belong to the entity with the given id.</source>
@@ -518,6 +578,10 @@
         <source>Could not rollback to the given change set: The changeSet doesn't belong to the entity with the given id.</source>
         <note>src/data-source/change-sets/change-set-repository.ts:484</note>
       </trans-unit>
+      <trans-unit id="Create the task &#x22;{$1}&#x22; in the project &#x22;{$2}&#x22;." xml:space="preserve">
+        <source>Create the task "<x id="$1" equiv-text="{$1}"/>" in the project "<x id="$2" equiv-text="{$2}"/>".</source>
+        <note>src/plugin/projects/mcp/task.approval-actions.ts:67</note>
+      </trans-unit>
       <trans-unit id="Credit" xml:space="preserve">
         <source>Credit</source>
         <note>src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:188, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:238, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:274</note>
@@ -526,9 +590,21 @@
         <source>Credit balance</source>
         <note>src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:274</note>
       </trans-unit>
+      <trans-unit id="Credit note" xml:space="preserve">
+        <source>Credit note</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:49</note>
+      </trans-unit>
       <trans-unit id="Credit note {$1}" xml:space="preserve">
         <source>Credit note <x id="$1" equiv-text="{$1}"/></source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:275</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:281</note>
+      </trans-unit>
+      <trans-unit id="Credit note {$1} for invoice {$2}" xml:space="preserve">
+        <source>Credit note <x id="$1" equiv-text="{$1}"/> for invoice <x id="$2" equiv-text="{$2}"/></source>
+        <note>src/plugin/invoicing/services/invoice-writing.service.ts:160</note>
+      </trans-unit>
+      <trans-unit id="Credit note no." xml:space="preserve">
+        <source>Credit note no.</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:53</note>
       </trans-unit>
       <trans-unit id="Current assets" xml:space="preserve">
         <source>Current assets</source>
@@ -536,7 +612,11 @@
       </trans-unit>
       <trans-unit id="Date" xml:space="preserve">
         <source>Date</source>
-        <note>src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:188, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:238</note>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:59, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:188, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:238</note>
+      </trans-unit>
+      <trans-unit id="Date of performance" xml:space="preserve">
+        <source>Date of performance</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:60</note>
       </trans-unit>
       <trans-unit id="Debit" xml:space="preserve">
         <source>Debit</source>
@@ -570,9 +650,21 @@
         <source>Document</source>
         <note>src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:188, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:238</note>
       </trans-unit>
+      <trans-unit id="Due date" xml:space="preserve">
+        <source>Due date</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:62</note>
+      </trans-unit>
+      <trans-unit id="E-Mail" xml:space="preserve">
+        <source>E-Mail</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:47</note>
+      </trans-unit>
       <trans-unit id="Each label of a task needs to be a label of its project." xml:space="preserve">
         <source>Each label of a task needs to be a label of its project.</source>
-        <note>src/plugin/projects/services/recurring-task.service.ts:413, src/plugin/projects/services/task.service.ts:325</note>
+        <note>src/plugin/projects/services/recurring-task.service.ts:413, src/plugin/projects/services/task.service.ts:397</note>
+      </trans-unit>
+      <trans-unit id="Each path of the invoice mirror needs to name {{number}}, so that each invoice has a file of its own, and &#x22;{$1}&#x22; does not." xml:space="preserve">
+        <source>Each path of the invoice mirror needs to name {number}, so that each invoice has a file of its own, and "<x id="$1" equiv-text="{$1}"/>" does not.</source>
+        <note>src/plugin/invoicing/services/invoice-mirror.service.ts:213</note>
       </trans-unit>
       <trans-unit id="Each problem checking the books found, naming its entry or line, and each document that could not be read unchanged. None for intact books." xml:space="preserve">
         <source>Each problem checking the books found, naming its entry or line, and each document that could not be read unchanged. None for intact books.</source>
@@ -588,7 +680,7 @@
       </trans-unit>
       <trans-unit id="Equity" xml:space="preserve">
         <source>Equity</source>
-        <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:117</note>
+        <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:117, src/plugin/bookkeeping/statements/hgb-partnership-equity.model.ts:15</note>
       </trans-unit>
       <trans-unit id="Equity and liabilities" xml:space="preserve">
         <source>Equity and liabilities</source>
@@ -604,7 +696,7 @@
       </trans-unit>
       <trans-unit id="Exactly one message needs to be sent." xml:space="preserve">
         <source>Exactly one message needs to be sent.</source>
-        <note>src/websocket/services/websocket.service.ts:697</note>
+        <note>src/websocket/services/websocket.service.ts:700</note>
       </trans-unit>
       <trans-unit id="Excess of plan assets over pension liabilities" xml:space="preserve">
         <source>Excess of plan assets over pension liabilities</source>
@@ -612,7 +704,7 @@
       </trans-unit>
       <trans-unit id="Expense {$1} of {$2}" xml:space="preserve">
         <source>Expense <x id="$1" equiv-text="{$1}"/> of <x id="$2" equiv-text="{$2}"/></source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:316</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:323</note>
       </trans-unit>
       <trans-unit id="failOnErrors needs to be a whole number above 0." xml:space="preserve">
         <source>failOnErrors needs to be a whole number above 0.</source>
@@ -624,7 +716,7 @@
       </trans-unit>
       <trans-unit id="Files are kept in the file store. Delete those first." xml:space="preserve">
         <source>Files are kept in the file store. Delete those first.</source>
-        <note>src/file/file.service.ts:367</note>
+        <note>src/file/file.service.ts:364</note>
       </trans-unit>
       <trans-unit id="Financial assets" xml:space="preserve">
         <source>Financial assets</source>
@@ -678,9 +770,13 @@
         <source>How often the fiscal year was reopened after a closing to correct its books.</source>
         <note>src/plugin/bookkeeping/services/export/bookkeeping-export.service.ts:245</note>
       </trans-unit>
+      <trans-unit id="IBAN:" xml:space="preserve">
+        <source>IBAN:</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:74</note>
+      </trans-unit>
       <trans-unit id="Import the statements between them first." xml:space="preserve">
         <source>Import the statements between them first.</source>
-        <note>src/plugin/bank/services/bank-statement.service.ts:317</note>
+        <note>src/plugin/bank/services/bank-statement.service.ts:318</note>
       </trans-unit>
       <trans-unit id="Income from other securities and long-term loans" xml:space="preserve">
         <source>Income from other securities and long-term loans</source>
@@ -742,13 +838,21 @@
         <source>Invitation</source>
         <note>src/auth/invitation/invitation.service.ts:778</note>
       </trans-unit>
+      <trans-unit id="Invoice" xml:space="preserve">
+        <source>Invoice</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:48</note>
+      </trans-unit>
       <trans-unit id="Invoice {$1}" xml:space="preserve">
         <source>Invoice <x id="$1" equiv-text="{$1}"/></source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:257</note>
+        <note>src/plugin/invoicing/services/invoice-writing.service.ts:159, src/plugin/bookkeeping/services/posting-rule.service.ts:263</note>
       </trans-unit>
       <trans-unit id="INVOICE or CREDIT_NOTE." xml:space="preserve">
         <source>INVOICE or CREDIT_NOTE.</source>
         <note>src/plugin/bookkeeping/services/export/bookkeeping-export.service.ts:477</note>
+      </trans-unit>
+      <trans-unit id="Invoice-No." xml:space="preserve">
+        <source>Invoice-No.</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:52</note>
       </trans-unit>
       <trans-unit id="is required" xml:space="preserve">
         <source>is required</source>
@@ -792,7 +896,7 @@
       </trans-unit>
       <trans-unit id="Legal reserve of § 5a (3) GmbHG" xml:space="preserve">
         <source>Legal reserve of § 5a (3) GmbHG</source>
-        <note>src/plugin/bookkeeping/services/conformance/ug/ug-conformance.service.ts:92</note>
+        <note>src/plugin/bookkeeping/services/conformance/ug/ug-conformance.service.ts:94</note>
       </trans-unit>
       <trans-unit id="Liabilities" xml:space="preserve">
         <source>Liabilities</source>
@@ -820,11 +924,11 @@
       </trans-unit>
       <trans-unit id="Line {$1} needs to name an account of the books, and &#x22;{$2}&#x22; is none." xml:space="preserve">
         <source>Line <x id="$1" equiv-text="{$1}"/> needs to name an account of the books, and "<x id="$2" equiv-text="{$2}"/>" is none.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1133</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1152</note>
       </trans-unit>
       <trans-unit id="Line {$1} needs to name an open account, and the account {$2} {$3} is closed." xml:space="preserve">
         <source>Line <x id="$1" equiv-text="{$1}"/> needs to name an open account, and the account <x id="$2" equiv-text="{$2}"/> <x id="$3" equiv-text="{$3}"/> is closed.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1137</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1156</note>
       </trans-unit>
       <trans-unit id="Link expired" xml:space="preserve">
         <source>Link expired</source>
@@ -864,11 +968,11 @@
       </trans-unit>
       <trans-unit id="Match {$1} of {$2} on {$3} with {$4}." xml:space="preserve">
         <source>Match <x id="$1" equiv-text="{$1}"/> of <x id="$2" equiv-text="{$2}"/> on <x id="$3" equiv-text="{$3}"/> with <x id="$4" equiv-text="{$4}"/>.</source>
-        <note>src/plugin/bank/bank-match.approval-action.ts:107</note>
+        <note>src/plugin/bank/bank-match.approval-action.ts:111</note>
       </trans-unit>
       <trans-unit id="Match {$1} paid by {$2} on {$3} with the invoice {$4}." xml:space="preserve">
         <source>Match <x id="$1" equiv-text="{$1}"/> paid by <x id="$2" equiv-text="{$2}"/> on <x id="$3" equiv-text="{$3}"/> with the invoice <x id="$4" equiv-text="{$4}"/>.</source>
-        <note>src/plugin/bank/bank-match.approval-action.ts:114</note>
+        <note>src/plugin/bank/bank-match.approval-action.ts:118</note>
       </trans-unit>
       <trans-unit id="May" xml:space="preserve">
         <source>May</source>
@@ -882,9 +986,13 @@
         <source>Monday</source>
         <note>src/localization/models/weekday.enum.ts:20</note>
       </trans-unit>
+      <trans-unit id="Move the task &#x22;{$1}&#x22; to another column." xml:space="preserve">
+        <source>Move the task "<x id="$1" equiv-text="{$1}"/>" to another column.</source>
+        <note>src/plugin/projects/mcp/task.approval-actions.ts:108</note>
+      </trans-unit>
       <trans-unit id="Name" xml:space="preserve">
         <source>Name</source>
-        <note>src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:274, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:345</note>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:63, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:274, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:345</note>
       </trans-unit>
       <trans-unit id="name is already taken" xml:space="preserve">
         <source>name is already taken</source>
@@ -892,7 +1000,7 @@
       </trans-unit>
       <trans-unit id="Name one of {$1} in &#x22;{$2}&#x22;." xml:space="preserve">
         <source>Name one of <x id="$1" equiv-text="{$1}"/> in "<x id="$2" equiv-text="{$2}"/>".</source>
-        <note>src/auth/auth-controller/auth-controller.utilities.ts:87</note>
+        <note>src/auth/auth-controller/auth-controller.utilities.ts:85</note>
       </trans-unit>
       <trans-unit id="needs either a path or an event" xml:space="preserve">
         <source>needs either a path or an event</source>
@@ -952,7 +1060,7 @@
       </trans-unit>
       <trans-unit id="Net income or net loss for the year" xml:space="preserve">
         <source>Net income or net loss for the year</source>
-        <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:135, src/plugin/bookkeeping/statements/hgb-income-statement.model.ts:80, src/plugin/bookkeeping/statements/hgb-micro-income-statement.model.ts:40</note>
+        <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:135, src/plugin/bookkeeping/statements/hgb-income-statement.model.ts:80, src/plugin/bookkeeping/statements/hgb-micro-income-statement.model.ts:40, src/plugin/bookkeeping/statements/hgb-partnership-equity.model.ts:24</note>
       </trans-unit>
       <trans-unit id="New password required" xml:space="preserve">
         <source>New password required</source>
@@ -972,11 +1080,11 @@
       </trans-unit>
       <trans-unit id="No codes are sent by text message right now. Try again later." xml:space="preserve">
         <source>No codes are sent by text message right now. Try again later.</source>
-        <note>src/auth/2fa/methods/code/sms.two-factor-method.ts:84</note>
+        <note>src/auth/2fa/methods/code/sms.two-factor-method.ts:77</note>
       </trans-unit>
       <trans-unit id="No data source marked with @Backup holds rows of tenants, so there is nothing to back up of a tenant." xml:space="preserve">
         <source>No data source marked with @Backup holds rows of tenants, so there is nothing to back up of a tenant.</source>
-        <note>src/backup/backup.service.ts:1097</note>
+        <note>src/backup/backup.service.ts:1095</note>
       </trans-unit>
       <trans-unit id="No favicon.png was found in the public assets folder." xml:space="preserve">
         <source>No favicon.png was found in the public assets folder.</source>
@@ -988,7 +1096,7 @@
       </trans-unit>
       <trans-unit id="No transmitter is registered: provide an EBilanzTransmitterInterface with E_BILANZ_TRANSMITTER_DI_VARIANT, or file an export by hand and record it." xml:space="preserve">
         <source>No transmitter is registered: provide an EBilanzTransmitterInterface with E_BILANZ_TRANSMITTER_DI_VARIANT, or file an export by hand and record it.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:219, src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:778</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:224, src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:825</note>
       </trans-unit>
       <trans-unit id="No user is linked to this login." xml:space="preserve">
         <source>No user is linked to this login.</source>
@@ -1024,7 +1132,7 @@
       </trans-unit>
       <trans-unit id="Not allowed to connect" xml:space="preserve">
         <source>Not allowed to connect</source>
-        <note>src/websocket/services/websocket.service.ts:524, src/websocket/services/websocket.service.ts:525</note>
+        <note>src/websocket/services/websocket.service.ts:527, src/websocket/services/websocket.service.ts:528</note>
       </trans-unit>
       <trans-unit id="Not Found" xml:space="preserve">
         <source>Not Found</source>
@@ -1068,7 +1176,7 @@
       </trans-unit>
       <trans-unit id="Opening balances from the fiscal year from {$1} to {$2}" xml:space="preserve">
         <source>Opening balances from the fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/></source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:644</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:647</note>
       </trans-unit>
       <trans-unit id="Other assets" xml:space="preserve">
         <source>Other assets</source>
@@ -1140,19 +1248,31 @@
       </trans-unit>
       <trans-unit id="Payment of the expense {$1} of {$2}" xml:space="preserve">
         <source>Payment of the expense <x id="$1" equiv-text="{$1}"/> of <x id="$2" equiv-text="{$2}"/></source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:362</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:381</note>
       </trans-unit>
       <trans-unit id="Payment of the invoice {$1}" xml:space="preserve">
         <source>Payment of the invoice <x id="$1" equiv-text="{$1}"/></source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:351</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:363, src/plugin/bookkeeping/services/posting-rule.service.ts:370</note>
       </trans-unit>
       <trans-unit id="Payments received on account of orders" xml:space="preserve">
         <source>Payments received on account of orders</source>
         <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:153</note>
       </trans-unit>
+      <trans-unit id="Period of performance" xml:space="preserve">
+        <source>Period of performance</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:61</note>
+      </trans-unit>
       <trans-unit id="Personnel expenses" xml:space="preserve">
         <source>Personnel expenses</source>
         <note>src/plugin/bookkeeping/statements/hgb-income-statement.model.ts:33, src/plugin/bookkeeping/statements/hgb-micro-income-statement.model.ts:36</note>
+      </trans-unit>
+      <trans-unit id="Phone" xml:space="preserve">
+        <source>Phone</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:46</note>
+      </trans-unit>
+      <trans-unit id="Please specify when making payments and invoicing!" xml:space="preserve">
+        <source>Please specify when making payments and invoicing!</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:57</note>
       </trans-unit>
       <trans-unit id="Post its corrected entry with POST /entries." xml:space="preserve">
         <source>Post its corrected entry with POST /entries.</source>
@@ -1160,11 +1280,15 @@
       </trans-unit>
       <trans-unit id="Post the corrected entry instead." xml:space="preserve">
         <source>Post the corrected entry instead.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:297</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:298</note>
       </trans-unit>
       <trans-unit id="Post the entry its closing proposals answer." xml:space="preserve">
         <source>Post the entry its closing proposals answer.</source>
-        <note>src/plugin/bookkeeping/services/conformance/ug/ug-conformance.service.ts:120</note>
+        <note>src/plugin/bookkeeping/services/conformance/ug/ug-conformance.service.ts:123</note>
+      </trans-unit>
+      <trans-unit id="Preceding invoice" xml:space="preserve">
+        <source>Preceding invoice</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:58</note>
       </trans-unit>
       <trans-unit id="Prepaid expenses" xml:space="preserve">
         <source>Prepaid expenses</source>
@@ -1186,9 +1310,13 @@
         <source>Present a second factor to finish logging in.</source>
         <note>src/auth/2fa/second-factor-required.error.ts:36</note>
       </trans-unit>
+      <trans-unit id="Price" xml:space="preserve">
+        <source>Price</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:71</note>
+      </trans-unit>
       <trans-unit id="Profit or loss carried forward" xml:space="preserve">
         <source>Profit or loss carried forward</source>
-        <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:134</note>
+        <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:134, src/plugin/bookkeeping/statements/hgb-partnership-equity.model.ts:23</note>
       </trans-unit>
       <trans-unit id="Provisions" xml:space="preserve">
         <source>Provisions</source>
@@ -1201,6 +1329,10 @@
       <trans-unit id="Purchased concessions, industrial property rights and similar rights and assets, and licenses in such rights and assets" xml:space="preserve">
         <source>Purchased concessions, industrial property rights and similar rights and assets, and licenses in such rights and assets</source>
         <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:37</note>
+      </trans-unit>
+      <trans-unit id="Quantity" xml:space="preserve">
+        <source>Quantity</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:70</note>
       </trans-unit>
       <trans-unit id="Rate limit was reached" xml:space="preserve">
         <source>Rate limit was reached</source>
@@ -1236,11 +1368,11 @@
       </trans-unit>
       <trans-unit id="Reopen it with POST /fiscal-years/:id/reopening." xml:space="preserve">
         <source>Reopen it with POST /fiscal-years/:id/reopening.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:291</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:292</note>
       </trans-unit>
       <trans-unit id="Reopening of the fiscal year from {$1} to {$2}: {$3}" xml:space="preserve">
         <source>Reopening of the fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/>: <x id="$3" equiv-text="{$3}"/></source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:705</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:708</note>
       </trans-unit>
       <trans-unit id="request too large" xml:space="preserve">
         <source>request too large</source>
@@ -1249,6 +1381,10 @@
       <trans-unit id="Reserve for shares in a controlling or majority-owning company" xml:space="preserve">
         <source>Reserve for shares in a controlling or majority-owning company</source>
         <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:128</note>
+      </trans-unit>
+      <trans-unit id="Reserves" xml:space="preserve">
+        <source>Reserves</source>
+        <note>src/plugin/bookkeeping/statements/hgb-partnership-equity.model.ts:20</note>
       </trans-unit>
       <trans-unit id="Result after taxes" xml:space="preserve">
         <source>Result after taxes</source>
@@ -1290,6 +1426,18 @@
         <source>Securities</source>
         <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:96</note>
       </trans-unit>
+      <trans-unit id="Self-billed credit note" xml:space="preserve">
+        <source>Self-billed credit note</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:51</note>
+      </trans-unit>
+      <trans-unit id="Self-billed invoice" xml:space="preserve">
+        <source>Self-billed invoice</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:50</note>
+      </trans-unit>
+      <trans-unit id="Self-billed invoice no." xml:space="preserve">
+        <source>Self-billed invoice no.</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:54</note>
+      </trans-unit>
       <trans-unit id="Self-created industrial property rights and similar rights and assets" xml:space="preserve">
         <source>Self-created industrial property rights and similar rights and assets</source>
         <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:33</note>
@@ -1313,6 +1461,10 @@
       <trans-unit id="Shortened balance sheet of a small corporation (§ 266 (1) sentence 3 HGB)" xml:space="preserve">
         <source>Shortened balance sheet of a small corporation (§ 266 (1) sentence 3 HGB)</source>
         <note>src/plugin/bookkeeping/statements/hgb-small-balance-sheet.model.ts:15</note>
+      </trans-unit>
+      <trans-unit id="Shortened balance sheet of a small partnership without a natural person liable without limit (§ 266 (1) sentence 3 and § 264c HGB)" xml:space="preserve">
+        <source>Shortened balance sheet of a small partnership without a natural person liable without limit (§ 266 (1) sentence 3 and § 264c HGB)</source>
+        <note>src/plugin/bookkeeping/statements/hgb-small-partnership-balance-sheet.model.ts:18</note>
       </trans-unit>
       <trans-unit id="Shortened income statement of a micro corporation (§ 275 (5) HGB)" xml:space="preserve">
         <source>Shortened income statement of a micro corporation (§ 275 (5) HGB)</source>
@@ -1338,6 +1490,14 @@
         <source>Tangible assets</source>
         <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:45</note>
       </trans-unit>
+      <trans-unit id="Tax number of the supplier:" xml:space="preserve">
+        <source>Tax number of the supplier:</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:55</note>
+      </trans-unit>
+      <trans-unit id="Tax number:" xml:space="preserve">
+        <source>Tax number:</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:68</note>
+      </trans-unit>
       <trans-unit id="Tax provisions" xml:space="preserve">
         <source>Tax provisions</source>
         <note>src/plugin/bookkeeping/statements/hgb-balance-sheet.model.ts:143</note>
@@ -1356,7 +1516,7 @@
       </trans-unit>
       <trans-unit id="Tenant roles need a request that acts in a tenant." xml:space="preserve">
         <source>Tenant roles need a request that acts in a tenant.</source>
-        <note>src/auth/service-account/service-account.controller.ts:314</note>
+        <note>src/auth/service-account/service-account.controller.ts:344</note>
       </trans-unit>
       <trans-unit id="Text" xml:space="preserve">
         <source>Text</source>
@@ -1364,11 +1524,11 @@
       </trans-unit>
       <trans-unit id="Text messages are not sent to this phone number." xml:space="preserve">
         <source>Text messages are not sent to this phone number.</source>
-        <note>src/auth/2fa/methods/code/sms.two-factor-method.ts:73</note>
+        <note>src/auth/2fa/methods/code/sms.two-factor-method.ts:66</note>
       </trans-unit>
       <trans-unit id="The &#x22;{$1}&#x22; header is not a passkey." xml:space="preserve">
         <source>The "<x id="$1" equiv-text="{$1}"/>" header is not a passkey.</source>
-        <note>src/auth/2fa/methods/passkey/passkey.two-factor-method.ts:114, src/auth/2fa/methods/passkey/passkey.two-factor-method.ts:125</note>
+        <note>src/auth/2fa/methods/passkey/passkey.two-factor-method.ts:111, src/auth/2fa/methods/passkey/passkey.two-factor-method.ts:118</note>
       </trans-unit>
       <trans-unit id="The {$1} &#x22;{$2}&#x22; is archived until {$3}, and can be deleted from then on." xml:space="preserve">
         <source>The <x id="$1" equiv-text="{$1}"/> "<x id="$2" equiv-text="{$2}"/>" is archived until <x id="$3" equiv-text="{$3}"/>, and can be deleted from then on.</source>
@@ -1400,11 +1560,11 @@
       </trans-unit>
       <trans-unit id="The {$1} needs to be a day without a time, such as 2026-03-31." xml:space="preserve">
         <source>The <x id="$1" equiv-text="{$1}"/> needs to be a day without a time, such as 2026-03-31.</source>
-        <note>src/plugin/projects/recurrence.utilities.ts:110, src/plugin/bookkeeping/bookkeeping-day.utilities.ts:32</note>
+        <note>src/recurrence/recurrence.utilities.ts:110, src/plugin/bookkeeping/bookkeeping-day.utilities.ts:32</note>
       </trans-unit>
       <trans-unit id="The {$1} of the posting rules need to name each one once, and name {$2} twice." xml:space="preserve">
         <source>The <x id="$1" equiv-text="{$1}"/> of the posting rules need to name each one once, and name <x id="$2" equiv-text="{$2}"/> twice.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:665</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:759</note>
       </trans-unit>
       <trans-unit id="The {$1} with id &#x22;{$2}&#x22; changed since it was read, so it was not deleted." xml:space="preserve">
         <source>The <x id="$1" equiv-text="{$1}"/> with id "<x id="$2" equiv-text="{$2}"/>" changed since it was read, so it was not deleted.</source>
@@ -1420,23 +1580,23 @@
       </trans-unit>
       <trans-unit id="The account {$1} &#x22;{$2}&#x22; belongs to the balance sheet and needs to be mapped to a position of the balance sheet, but is mapped to &#x22;{$3}&#x22;." xml:space="preserve">
         <source>The account <x id="$1" equiv-text="{$1}"/> "<x id="$2" equiv-text="{$2}"/>" belongs to the balance sheet and needs to be mapped to a position of the balance sheet, but is mapped to "<x id="$3" equiv-text="{$3}"/>".</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:416</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:428</note>
       </trans-unit>
       <trans-unit id="The account {$1} &#x22;{$2}&#x22; belongs to the income statement and needs to be mapped to a position of the income statement, but is mapped to &#x22;{$3}&#x22;." xml:space="preserve">
         <source>The account <x id="$1" equiv-text="{$1}"/> "<x id="$2" equiv-text="{$2}"/>" belongs to the income statement and needs to be mapped to a position of the income statement, but is mapped to "<x id="$3" equiv-text="{$3}"/>".</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:418</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:430</note>
       </trans-unit>
       <trans-unit id="The account {$1} &#x22;{$2}&#x22; has a balance and needs a position in the E-Bilanz: map it to a position of the taxonomy {$3}, or give it a statement position the taxonomy maps." xml:space="preserve">
         <source>The account <x id="$1" equiv-text="{$1}"/> "<x id="$2" equiv-text="{$2}"/>" has a balance and needs a position in the E-Bilanz: map it to a position of the taxonomy <x id="$3" equiv-text="{$3}"/>, or give it a statement position the taxonomy maps.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:398</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:410</note>
       </trans-unit>
       <trans-unit id="The account {$1} &#x22;{$2}&#x22; is mapped to &#x22;{$3}&#x22;, which only adds up the positions below it: it needs to be mapped to one of those." xml:space="preserve">
         <source>The account <x id="$1" equiv-text="{$1}"/> "<x id="$2" equiv-text="{$2}"/>" is mapped to "<x id="$3" equiv-text="{$3}"/>", which only adds up the positions below it: it needs to be mapped to one of those.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:426</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:438</note>
       </trans-unit>
       <trans-unit id="The account {$1} &#x22;{$2}&#x22; is mapped to {$3}, which the taxonomy {$4} does not have: it needs to be mapped to a position of this taxonomy." xml:space="preserve">
         <source>The account <x id="$1" equiv-text="{$1}"/> "<x id="$2" equiv-text="{$2}"/>" is mapped to <x id="$3" equiv-text="{$3}"/>, which the taxonomy <x id="$4" equiv-text="{$4}"/> does not have: it needs to be mapped to a position of this taxonomy.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:407</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:419</note>
       </trans-unit>
       <trans-unit id="the account {$1} {$2}" xml:space="preserve">
         <source>the account <x id="$1" equiv-text="{$1}"/> <x id="$2" equiv-text="{$2}"/></source>
@@ -1448,7 +1608,7 @@
       </trans-unit>
       <trans-unit id="The account {$1} needs to be an account of the books." xml:space="preserve">
         <source>The account <x id="$1" equiv-text="{$1}"/> needs to be an account of the books.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:387</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:431</note>
       </trans-unit>
       <trans-unit id="The account has a password already, so accepting takes none." xml:space="preserve">
         <source>The account has a password already, so accepting takes none.</source>
@@ -1458,13 +1618,17 @@
         <source>The account of an expense needs to be an account of the books, and "<x id="$1" equiv-text="{$1}"/>" is none.</source>
         <note>src/plugin/bookkeeping/services/expense.service.ts:239</note>
       </trans-unit>
+      <trans-unit id="The account of the payee is the recipient's, as the invoice or a match before names it." xml:space="preserve">
+        <source>The account of the payee is the recipient's, as the invoice or a match before names it.</source>
+        <note>src/plugin/bank/services/bank-match.service.ts:940</note>
+      </trans-unit>
       <trans-unit id="The account of the payer paid an invoice of the recipient before." xml:space="preserve">
         <source>The account of the payer paid an invoice of the recipient before.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:911</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:941</note>
       </trans-unit>
       <trans-unit id="The accountId needs to be an account of the books, and &#x22;{$1}&#x22; is none." xml:space="preserve">
         <source>The accountId needs to be an account of the books, and "<x id="$1" equiv-text="{$1}"/>" is none.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:460</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:461</note>
       </trans-unit>
       <trans-unit id="The accounts of the books." xml:space="preserve">
         <source>The accounts of the books.</source>
@@ -1472,15 +1636,15 @@
       </trans-unit>
       <trans-unit id="The action &#x22;{$1}&#x22; does not exist." xml:space="preserve">
         <source>The action "<x id="$1" equiv-text="{$1}"/>" does not exist.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:122</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:120</note>
       </trans-unit>
       <trans-unit id="The action &#x22;{$1}&#x22; of the approval request is not registered." xml:space="preserve">
         <source>The action "<x id="$1" equiv-text="{$1}"/>" of the approval request is not registered.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:378</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:377</note>
       </trans-unit>
       <trans-unit id="The action failed." xml:space="preserve">
         <source>The action failed.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:309</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:308</note>
       </trans-unit>
       <trans-unit id="The addressing style of a bucket needs to be virtual-hosted or path." xml:space="preserve">
         <source>The addressing style of a bucket needs to be virtual-hosted or path.</source>
@@ -1488,11 +1652,11 @@
       </trans-unit>
       <trans-unit id="The amount is what of the expense is open." xml:space="preserve">
         <source>The amount is what of the expense is open.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:903</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:928</note>
       </trans-unit>
       <trans-unit id="The amount is what of the invoice is open." xml:space="preserve">
         <source>The amount is what of the invoice is open.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:903</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:928</note>
       </trans-unit>
       <trans-unit id="The amount matched." xml:space="preserve">
         <source>The amount matched.</source>
@@ -1504,7 +1668,7 @@
       </trans-unit>
       <trans-unit id="The amount of a match needs to be above 0." xml:space="preserve">
         <source>The amount of a match needs to be above 0.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:251, src/plugin/bank/services/bank-match.service.ts:1084</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:253, src/plugin/bank/services/bank-match.service.ts:1120</note>
       </trans-unit>
       <trans-unit id="The amount of line {$1} needs to be above 0." xml:space="preserve">
         <source>The amount of line <x id="$1" equiv-text="{$1}"/> needs to be above 0.</source>
@@ -1532,39 +1696,51 @@
       </trans-unit>
       <trans-unit id="The approval request does not exist." xml:space="preserve">
         <source>The approval request does not exist.</source>
-        <note>src/plugin/approval/approval-request.controller.ts:73, src/plugin/approval/services/approval-request.service.ts:364</note>
+        <note>src/plugin/approval/approval-request.controller.ts:73, src/plugin/approval/services/approval-request.service.ts:363</note>
       </trans-unit>
       <trans-unit id="The approval request expired at {$1}." xml:space="preserve">
         <source>The approval request expired at <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:461</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:455</note>
       </trans-unit>
       <trans-unit id="The approval request is {$1}, and only a pending one can be decided." xml:space="preserve">
         <source>The approval request is <x id="$1" equiv-text="{$1}"/>, and only a pending one can be decided.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:446</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:440</note>
       </trans-unit>
       <trans-unit id="The approval request was decided or expired meanwhile." xml:space="preserve">
         <source>The approval request was decided or expired meanwhile.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:346</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:345</note>
+      </trans-unit>
+      <trans-unit id="The authorization code is not valid, has expired or was used." xml:space="preserve">
+        <source>The authorization code is not valid, has expired or was used.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:224</note>
       </trans-unit>
       <trans-unit id="The authorization header holds no client id and secret." xml:space="preserve">
         <source>The authorization header holds no client id and secret.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:500, src/auth/authorization-server/authorization-server.service.ts:515</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:662, src/auth/authorization-server/authorization-server.service.ts:677</note>
+      </trans-unit>
+      <trans-unit id="The authorization request does not exist or has expired." xml:space="preserve">
+        <source>The authorization request does not exist or has expired.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:193, src/auth/authorization-server/authorization-code/authorization-code.service.ts:341</note>
+      </trans-unit>
+      <trans-unit id="The authorization_code grant needs a code, a code_verifier, a redirect_uri and a client_id." xml:space="preserve">
+        <source>The authorization_code grant needs a code, a code_verifier, a redirect_uri and a client_id.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:219</note>
       </trans-unit>
       <trans-unit id="The backup &#x22;{$1}&#x22; holds the resources {$2}, and not {$3}." xml:space="preserve">
         <source>The backup "<x id="$1" equiv-text="{$1}"/>" holds the resources <x id="$2" equiv-text="{$2}"/>, and not <x id="$3" equiv-text="{$3}"/>.</source>
-        <note>src/backup/backup.service.ts:1980</note>
+        <note>src/backup/backup.service.ts:1978</note>
       </trans-unit>
       <trans-unit id="The backup {$1} cannot be deleted while backups build on it: {$2}. Delete those first." xml:space="preserve">
         <source>The backup <x id="$1" equiv-text="{$1}"/> cannot be deleted while backups build on it: <x id="$2" equiv-text="{$2}"/>. Delete those first.</source>
-        <note>src/backup/backup.service.ts:3358</note>
+        <note>src/backup/backup.service.ts:3356</note>
       </trans-unit>
       <trans-unit id="The backup resources {$1} are being backed up or restored. Restore once that is done." xml:space="preserve">
         <source>The backup resources <x id="$1" equiv-text="{$1}"/> are being backed up or restored. Restore once that is done.</source>
-        <note>src/backup/backup.service.ts:2192</note>
+        <note>src/backup/backup.service.ts:2190</note>
       </trans-unit>
       <trans-unit id="The balance sheet does not balance: the assets total {$1}, and the equity and liabilities {$2}. Each account with a balance needs a position on its side of the balance sheet." xml:space="preserve">
         <source>The balance sheet does not balance: the assets total <x id="$1" equiv-text="{$1}"/>, and the equity and liabilities <x id="$2" equiv-text="{$2}"/>. Each account with a balance needs a position on its side of the balance sheet.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:856</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:869</note>
       </trans-unit>
       <trans-unit id="The balance sheets and income statements archived at the closing of the fiscal year, none for an open one." xml:space="preserve">
         <source>The balance sheets and income statements archived at the closing of the fiscal year, none for an open one.</source>
@@ -1580,7 +1756,7 @@
       </trans-unit>
       <trans-unit id="The bank transaction &#x22;{$1}&#x22;" xml:space="preserve">
         <source>The bank transaction "<x id="$1" equiv-text="{$1}"/>"</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:339</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:346</note>
       </trans-unit>
       <trans-unit id="The body is not a SOAP envelope carrying a logout request." xml:space="preserve">
         <source>The body is not a SOAP envelope carrying a logout request.</source>
@@ -1604,7 +1780,7 @@
       </trans-unit>
       <trans-unit id="The bookkeeping settings of a {$1} need the {$2} of its company, § 264 (1a) HGB." xml:space="preserve">
         <source>The bookkeeping settings of a <x id="$1" equiv-text="{$1}"/> need the <x id="$2" equiv-text="{$2}"/> of its company, § 264 (1a) HGB.</source>
-        <note>src/plugin/bookkeeping/services/conformance/hgb/hgb-corporation-conformance.service.ts:163</note>
+        <note>src/plugin/bookkeeping/services/conformance/hgb/hgb-corporation-conformance.service.ts:206</note>
       </trans-unit>
       <trans-unit id="The bookkeeping settings of the tenant need to be created before anything of it is posted." xml:space="preserve">
         <source>The bookkeeping settings of the tenant need to be created before anything of it is posted.</source>
@@ -1612,19 +1788,19 @@
       </trans-unit>
       <trans-unit id="The books of a corporation under the HGB need to be kept in EUR, and are kept in {$1}." xml:space="preserve">
         <source>The books of a corporation under the HGB need to be kept in EUR, and are kept in <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/plugin/bookkeeping/services/conformance/hgb/hgb-corporation-conformance.service.ts:113</note>
+        <note>src/plugin/bookkeeping/services/conformance/hgb/hgb-corporation-conformance.service.ts:126</note>
       </trans-unit>
       <trans-unit id="The books of the tenant have settings already, which are changed rather than created again." xml:space="preserve">
         <source>The books of the tenant have settings already, which are changed rather than created again.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:184, src/plugin/bookkeeping/services/journal.service.ts:199</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:185, src/plugin/bookkeeping/services/journal.service.ts:200</note>
       </trans-unit>
       <trans-unit id="The books of the tenant need settings, with the currency they are kept in, before they are kept." xml:space="preserve">
         <source>The books of the tenant need settings, with the currency they are kept in, before they are kept.</source>
-        <note>src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:530, src/plugin/bookkeeping/services/bookkeeping-report.service.ts:733, src/plugin/bookkeeping/services/journal.service.ts:918</note>
+        <note>src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:530, src/plugin/bookkeeping/services/bookkeeping-report.service.ts:779, src/plugin/bookkeeping/services/journal.service.ts:921</note>
       </trans-unit>
       <trans-unit id="The books state the E-Bilanz of the fiscal year otherwise than it was prepared, and it needs to be prepared again." xml:space="preserve">
         <source>The books state the E-Bilanz of the fiscal year otherwise than it was prepared, and it needs to be prepared again.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:610</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:655</note>
       </trans-unit>
       <trans-unit id="The calendarPath of a calendar needs to be segments separated by &#x22;/&#x22;, none of them empty, &#x22;.&#x22; or &#x22;..&#x22;." xml:space="preserve">
         <source>The calendarPath of a calendar needs to be segments separated by "/", none of them empty, "." or "..".</source>
@@ -1632,23 +1808,35 @@
       </trans-unit>
       <trans-unit id="The caller may not use the permission to introspect." xml:space="preserve">
         <source>The caller may not use the permission to introspect.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:317</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:438</note>
       </trans-unit>
       <trans-unit id="The certificate of an api key needs to be PEM encoded." xml:space="preserve">
         <source>The certificate of an api key needs to be PEM encoded.</source>
-        <note>src/auth/strategies/api-key/api-key.service.ts:343</note>
+        <note>src/auth/strategies/api-key/api-key.service.ts:344</note>
+      </trans-unit>
+      <trans-unit id="The client &#x22;{$1}&#x22; may not ask for access." xml:space="preserve">
+        <source>The client "<x id="$1" equiv-text="{$1}"/>" may not ask for access.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:383</note>
+      </trans-unit>
+      <trans-unit id="The client &#x22;{$1}&#x22; needs to authenticate with nothing but its tokens." xml:space="preserve">
+        <source>The client "<x id="$1" equiv-text="{$1}"/>" needs to authenticate with nothing but its tokens.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:431</note>
       </trans-unit>
       <trans-unit id="The client could not be authenticated." xml:space="preserve">
         <source>The client could not be authenticated.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:555</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:717</note>
       </trans-unit>
       <trans-unit id="The client may not use the permissions {$1}." xml:space="preserve">
         <source>The client may not use the permissions <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:746</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:910</note>
+      </trans-unit>
+      <trans-unit id="The client was refused access." xml:space="preserve">
+        <source>The client was refused access.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:208</note>
       </trans-unit>
       <trans-unit id="The client_id differs from the client in the authorization header." xml:space="preserve">
         <source>The client_id differs from the client in the authorization header.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:476</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:638</note>
       </trans-unit>
       <trans-unit id="The closing of the fiscal year the statement was archived at, 1 for the first. Those of the closing after the last reopening count." xml:space="preserve">
         <source>The closing of the fiscal year the statement was archived at, 1 for the first. Those of the closing after the last reopening count.</source>
@@ -1668,7 +1856,7 @@
       </trans-unit>
       <trans-unit id="The column &#x22;{$1}&#x22; needs to be a column of the board of the task's project." xml:space="preserve">
         <source>The column "<x id="$1" equiv-text="{$1}"/>" needs to be a column of the board of the task's project.</source>
-        <note>src/plugin/projects/services/task.service.ts:306</note>
+        <note>src/plugin/projects/services/task.service.ts:377</note>
       </trans-unit>
       <trans-unit id="The column holds tasks. Move them to another column before deleting it." xml:space="preserve">
         <source>The column holds tasks. Move them to another column before deleting it.</source>
@@ -1680,11 +1868,11 @@
       </trans-unit>
       <trans-unit id="The conformance &#x22;{$1}&#x22; needs to be registered in ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.BOOKKEEPING_CONFORMANCE_SERVICES." xml:space="preserve">
         <source>The conformance "<x id="$1" equiv-text="{$1}"/>" needs to be registered in ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.BOOKKEEPING_CONFORMANCE_SERVICES.</source>
-        <note>src/plugin/bookkeeping/services/conformance/bookkeeping-conformance.utilities.ts:47</note>
+        <note>src/plugin/bookkeeping/services/conformance/bookkeeping-conformance.utilities.ts:46</note>
       </trans-unit>
       <trans-unit id="The conformance needs to be one of {$1}." xml:space="preserve">
         <source>The conformance needs to be one of <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/plugin/invoicing/invoicing.controller.ts:205</note>
+        <note>src/plugin/invoicing/invoicing.controller.ts:235</note>
       </trans-unit>
       <trans-unit id="The connectionId of a calendar needs to be a WebDAV connection of the tenant." xml:space="preserve">
         <source>The connectionId of a calendar needs to be a WebDAV connection of the tenant.</source>
@@ -1692,7 +1880,7 @@
       </trans-unit>
       <trans-unit id="The credit note {$1}" xml:space="preserve">
         <source>The credit note <x id="$1" equiv-text="{$1}"/></source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:274</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:280</note>
       </trans-unit>
       <trans-unit id="The cron job &#x22;{$1}&#x22; is declared in code, so only enable, disable and changeCron change it at runtime." xml:space="preserve">
         <source>The cron job "<x id="$1" equiv-text="{$1}"/>" is declared in code, so only enable, disable and changeCron change it at runtime.</source>
@@ -1704,7 +1892,7 @@
       </trans-unit>
       <trans-unit id="The currency of the books needs to stay {$1}, as a fiscal year is kept in it." xml:space="preserve">
         <source>The currency of the books needs to stay <x id="$1" equiv-text="{$1}"/>, as a fiscal year is kept in it.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:218</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:219</note>
       </trans-unit>
       <trans-unit id="The currency the books are kept in." xml:space="preserve">
         <source>The currency the books are kept in.</source>
@@ -1724,7 +1912,7 @@
       </trans-unit>
       <trans-unit id="The cursor is unknown." xml:space="preserve">
         <source>The cursor is unknown.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:290</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:288</note>
       </trans-unit>
       <trans-unit id="The cursor was made for the order &#x22;{$1}&#x22; and this read is ordered by &#x22;{$2}&#x22;." xml:space="preserve">
         <source>The cursor was made for the order "<x id="$1" equiv-text="{$1}"/>" and this read is ordered by "<x id="$2" equiv-text="{$2}"/>".</source>
@@ -1764,11 +1952,11 @@
       </trans-unit>
       <trans-unit id="The dayOfMonth of a recurrence needs to be 1 to 31 or -1, and goes with the unit month or year." xml:space="preserve">
         <source>The dayOfMonth of a recurrence needs to be 1 to 31 or -1, and goes with the unit month or year.</source>
-        <note>src/plugin/projects/recurrence.utilities.ts:95</note>
+        <note>src/recurrence/recurrence.utilities.ts:95</note>
       </trans-unit>
       <trans-unit id="The debits of the entry, {$1}, do not add up to its credits, {$2}." xml:space="preserve">
         <source>The debits of the entry, <x id="$1" equiv-text="{$1}"/>, do not add up to its credits, <x id="$2" equiv-text="{$2}"/>.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1391</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1416</note>
       </trans-unit>
       <trans-unit id="The debits of the entry, {$1}, need to add up to its credits, {$2}." xml:space="preserve">
         <source>The debits of the entry, <x id="$1" equiv-text="{$1}"/>, need to add up to its credits, <x id="$2" equiv-text="{$2}"/>.</source>
@@ -1781,6 +1969,10 @@
       <trans-unit id="The document could not be read unchanged: {$1}" xml:space="preserve">
         <source>The document could not be read unchanged: <x id="$1" equiv-text="{$1}"/></source>
         <note>src/plugin/bookkeeping/services/export/bookkeeping-export.service.ts:1040</note>
+      </trans-unit>
+      <trans-unit id="The document of the invoice {$1} needs to be a pdf." xml:space="preserve">
+        <source>The document of the invoice <x id="$1" equiv-text="{$1}"/> needs to be a pdf.</source>
+        <note>src/plugin/invoicing/services/invoice-document.service.ts:87</note>
       </trans-unit>
       <trans-unit id="The domain '{$1}' is verified by another site already." xml:space="preserve">
         <source>The domain '<x id="$1" equiv-text="{$1}"/>' is verified by another site already.</source>
@@ -1804,51 +1996,55 @@
       </trans-unit>
       <trans-unit id="The E-Bilanz needs the company it states: its legal form, tax number, tax office, address and business." xml:space="preserve">
         <source>The E-Bilanz needs the company it states: its legal form, tax number, tax office, address and business.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:98</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:99</note>
       </trans-unit>
       <trans-unit id="The E-Bilanz needs the following before it can be prepared: {$1}" xml:space="preserve">
         <source>The E-Bilanz needs the following before it can be prepared: <x id="$1" equiv-text="{$1}"/></source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:166</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:171</note>
       </trans-unit>
       <trans-unit id="The E-Bilanz needs to be sent as a test and accepted before it is sent for real." xml:space="preserve">
         <source>The E-Bilanz needs to be sent as a test and accepted before it is sent for real.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:803</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:850</note>
       </trans-unit>
       <trans-unit id="The E-Bilanz of a fiscal year starting on {$1} needs a version of the taxonomy registered in ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.TAXONOMIES." xml:space="preserve">
         <source>The E-Bilanz of a fiscal year starting on <x id="$1" equiv-text="{$1}"/> needs a version of the taxonomy registered in ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.TAXONOMIES.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:428</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:472</note>
+      </trans-unit>
+      <trans-unit id="The E-Bilanz of the fiscal year has records here already, so it is recorded as filed by hand rather than as filed elsewhere." xml:space="preserve">
+        <source>The E-Bilanz of the fiscal year has records here already, so it is recorded as filed by hand rather than as filed elsewhere.</source>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:312</note>
       </trans-unit>
       <trans-unit id="The E-Bilanz of the fiscal year is being sent, or filed by hand, right now." xml:space="preserve">
         <source>The E-Bilanz of the fiscal year is being sent, or filed by hand, right now.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:254, src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:351, src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:990</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:259, src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:395, src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:1037</note>
       </trans-unit>
       <trans-unit id="The E-Bilanz of the fiscal year is filed as prepared." xml:space="preserve">
         <source>The E-Bilanz of the fiscal year is filed as prepared.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:270, src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:790</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:275, src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:837</note>
       </trans-unit>
       <trans-unit id="The E-Bilanz of the fiscal year is filed, and the fiscal year is reopened only to correct it, with forCorrection." xml:space="preserve">
         <source>The E-Bilanz of the fiscal year is filed, and the fiscal year is reopened only to correct it, with forCorrection.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:338</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:382</note>
       </trans-unit>
       <trans-unit id="The E-Bilanz of the fiscal year is filed, so a preparation corrects it and needs its revisionStatus: corrected, changed, corrected-and-changed, more-detail or other-correction." xml:space="preserve">
         <source>The E-Bilanz of the fiscal year is filed, so a preparation corrects it and needs its revisionStatus: corrected, changed, corrected-and-changed, more-detail or other-correction.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:160</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:165</note>
       </trans-unit>
       <trans-unit id="The E-Bilanz of the fiscal year is not filed, so it is prepared without a revisionStatus correcting one." xml:space="preserve">
         <source>The E-Bilanz of the fiscal year is not filed, so it is prepared without a revisionStatus correcting one.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:154</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:159</note>
       </trans-unit>
       <trans-unit id="The E-Bilanz of the fiscal year is not filed, so there is nothing to correct: reopen it without forCorrection." xml:space="preserve">
         <source>The E-Bilanz of the fiscal year is not filed, so there is nothing to correct: reopen it without forCorrection.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:344</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:388</note>
       </trans-unit>
       <trans-unit id="The E-Bilanz of the fiscal year needs to be prepared first." xml:space="preserve">
         <source>The E-Bilanz of the fiscal year needs to be prepared first.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:605</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:650</note>
       </trans-unit>
       <trans-unit id="The ELSTER certificate of the company and its PIN need to be uploaded." xml:space="preserve">
         <source>The ELSTER certificate of the company and its PIN need to be uploaded.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:221, src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:783</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:226, src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:830</note>
       </trans-unit>
       <trans-unit id="The email has an open invitation there already." xml:space="preserve">
         <source>The email has an open invitation there already.</source>
@@ -1856,7 +2052,11 @@
       </trans-unit>
       <trans-unit id="The end needs to be on or after the start, {$1}." xml:space="preserve">
         <source>The end needs to be on or after the start, <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1193</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1212</note>
+      </trans-unit>
+      <trans-unit id="The end of the performance period of an invoice needs to be on or after its start." xml:space="preserve">
+        <source>The end of the performance period of an invoice needs to be on or after its start.</source>
+        <note>src/plugin/invoicing/invoice.write-observer.ts:190</note>
       </trans-unit>
       <trans-unit id="The endpoint of a bucket needs to be https." xml:space="preserve">
         <source>The endpoint of a bucket needs to be https.</source>
@@ -1868,23 +2068,23 @@
       </trans-unit>
       <trans-unit id="The entry &#x22;{$1}&#x22; closes a fiscal year or opens one with the balances of the one before, and is reversed only by reopening that fiscal year." xml:space="preserve">
         <source>The entry "<x id="$1" equiv-text="{$1}"/>" closes a fiscal year or opens one with the balances of the one before, and is reversed only by reopening that fiscal year.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:290</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:291</note>
       </trans-unit>
       <trans-unit id="The entry &#x22;{$1}&#x22; is a reversal, which is not reversed." xml:space="preserve">
         <source>The entry "<x id="$1" equiv-text="{$1}"/>" is a reversal, which is not reversed.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:296</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:297</note>
       </trans-unit>
       <trans-unit id="The entry &#x22;{$1}&#x22; is reversed already, and an entry is reversed at most once." xml:space="preserve">
         <source>The entry "<x id="$1" equiv-text="{$1}"/>" is reversed already, and an entry is reversed at most once.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:301, src/plugin/bookkeeping/services/journal.service.ts:328</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:302, src/plugin/bookkeeping/services/journal.service.ts:329</note>
       </trans-unit>
       <trans-unit id="The entry has {$1} lines, and needs at least 2." xml:space="preserve">
         <source>The entry has <x id="$1" equiv-text="{$1}"/> lines, and needs at least 2.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1385</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1410</note>
       </trans-unit>
       <trans-unit id="The expense {$1}" xml:space="preserve">
         <source>The expense <x id="$1" equiv-text="{$1}"/></source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:298</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:304</note>
       </trans-unit>
       <trans-unit id="The expense {$1} is a draft, and a match needs a recorded expense." xml:space="preserve">
         <source>The expense <x id="$1" equiv-text="{$1}"/> is a draft, and a match needs a recorded expense.</source>
@@ -1920,7 +2120,7 @@
       </trans-unit>
       <trans-unit id="The exporter {$1} of the E-Bilanz needs to be registered with E_BILANZ_EXPORTER_DI_VARIANT." xml:space="preserve">
         <source>The exporter <x id="$1" equiv-text="{$1}"/> of the E-Bilanz needs to be registered with E_BILANZ_EXPORTER_DI_VARIANT.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:232</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:237</note>
       </trans-unit>
       <trans-unit id="The field &#x22;{$1}&#x22; is too large." xml:space="preserve">
         <source>The field "<x id="$1" equiv-text="{$1}"/>" is too large.</source>
@@ -1928,7 +2128,7 @@
       </trans-unit>
       <trans-unit id="The file holds a statement of the IBAN {$1}, which needs to be added as a bank account before its statements are imported." xml:space="preserve">
         <source>The file holds a statement of the IBAN <x id="$1" equiv-text="{$1}"/>, which needs to be added as a bank account before its statements are imported.</source>
-        <note>src/plugin/bank/services/bank-statement.service.ts:228</note>
+        <note>src/plugin/bank/services/bank-statement.service.ts:229</note>
       </trans-unit>
       <trans-unit id="The file needs to be a CAMT.053 statement of the version camt.053.001.02 or camt.053.001.08." xml:space="preserve">
         <source>The file needs to be a CAMT.053 statement of the version camt.053.001.02 or camt.053.001.08.</source>
@@ -1944,7 +2144,7 @@
       </trans-unit>
       <trans-unit id="The file store {$1} could not be written to: {$2}" xml:space="preserve">
         <source>The file store <x id="$1" equiv-text="{$1}"/> could not be written to: <x id="$2" equiv-text="{$2}"/></source>
-        <note>src/file/file.service.ts:347</note>
+        <note>src/file/file.service.ts:344</note>
       </trans-unit>
       <trans-unit id="the file type needs to be {$1}" xml:space="preserve">
         <source>the file type needs to be <x id="$1" equiv-text="{$1}"/></source>
@@ -1984,11 +2184,11 @@
       </trans-unit>
       <trans-unit id="The first fiscal year needs to name its start." xml:space="preserve">
         <source>The first fiscal year needs to name its start.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1179</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1198</note>
       </trans-unit>
       <trans-unit id="The first fiscal year of the books, from {$1} to {$2}, needs either founded, when the company was founded in it, or its previousSizeClass, one of {$3}." xml:space="preserve">
         <source>The first fiscal year of the books, from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/>, needs either founded, when the company was founded in it, or its previousSizeClass, one of <x id="$3" equiv-text="{$3}"/>.</source>
-        <note>src/plugin/bookkeeping/services/conformance/hgb/hgb-corporation-conformance.service.ts:245</note>
+        <note>src/plugin/bookkeeping/services/conformance/hgb/hgb-corporation-conformance.service.ts:288</note>
       </trans-unit>
       <trans-unit id="The fiscal year exported." xml:space="preserve">
         <source>The fiscal year exported.</source>
@@ -1996,59 +2196,75 @@
       </trans-unit>
       <trans-unit id="The fiscal year from {$1} to {$2} has posting rules valid from {$3} already, which are changed rather than added again." xml:space="preserve">
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> has posting rules valid from <x id="$3" equiv-text="{$3}"/> already, which are changed rather than added again.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:159</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:165</note>
       </trans-unit>
       <trans-unit id="The fiscal year from {$1} to {$2} is closed already." xml:space="preserve">
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> is closed already.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:569, src/plugin/bookkeeping/services/journal.service.ts:583</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:572, src/plugin/bookkeeping/services/journal.service.ts:586</note>
       </trans-unit>
       <trans-unit id="The fiscal year from {$1} to {$2} is closed, and stays as it was closed." xml:space="preserve">
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> is closed, and stays as it was closed.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:525</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:526</note>
       </trans-unit>
       <trans-unit id="The fiscal year from {$1} to {$2} is open, and only a closed one is reopened." xml:space="preserve">
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> is open, and only a closed one is reopened.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:672</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:675</note>
       </trans-unit>
       <trans-unit id="The fiscal year from {$1} to {$2} needs its averageEmployees, the average number of employees the size class of § 267 HGB is resolved by." xml:space="preserve">
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> needs its averageEmployees, the average number of employees the size class of § 267 HGB is resolved by.</source>
-        <note>src/plugin/bookkeeping/services/conformance/hgb/hgb-corporation-conformance.service.ts:326</note>
+        <note>src/plugin/bookkeeping/services/conformance/hgb/hgb-corporation-conformance.service.ts:369</note>
       </trans-unit>
       <trans-unit id="The fiscal year from {$1} to {$2} needs posting rules valid on {$3}, and has none." xml:space="preserve">
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> needs posting rules valid on <x id="$3" equiv-text="{$3}"/>, and has none.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:545</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:592</note>
       </trans-unit>
       <trans-unit id="The fiscal year from {$1} to {$2} needs to be closed before its E-Bilanz is prepared." xml:space="preserve">
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> needs to be closed before its E-Bilanz is prepared.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:639</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:684</note>
+      </trans-unit>
+      <trans-unit id="The fiscal year from {$1} to {$2} needs to be closed before its E-Bilanz is recorded as filed elsewhere." xml:space="preserve">
+        <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> needs to be closed before its E-Bilanz is recorded as filed elsewhere.</source>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:306</note>
       </trans-unit>
       <trans-unit id="The fiscal year from {$1} to {$2} needs to be closed before the fiscal year after it." xml:space="preserve">
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> needs to be closed before the fiscal year after it.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1269</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1294</note>
       </trans-unit>
       <trans-unit id="The fiscal year from {$1} to {$2} needs to be reopened before the fiscal year before it, as it opened with its closing." xml:space="preserve">
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> needs to be reopened before the fiscal year before it, as it opened with its closing.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:679</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:682</note>
       </trans-unit>
       <trans-unit id="The fiscal year has no transmission of the E-Bilanz whose result is not known." xml:space="preserve">
         <source>The fiscal year has no transmission of the E-Bilanz whose result is not known.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:298</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:342</note>
       </trans-unit>
       <trans-unit id="The fiscal year needs to start on {$1}, the day after the fiscal year from {$2} to {$3} ends." xml:space="preserve">
         <source>The fiscal year needs to start on <x id="$1" equiv-text="{$1}"/>, the day after the fiscal year from <x id="$2" equiv-text="{$2}"/> to <x id="$3" equiv-text="{$3}"/> ends.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1186</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1205</note>
       </trans-unit>
       <trans-unit id="The fiscal years of a tenant neither overlap nor leave a gap." xml:space="preserve">
         <source>The fiscal years of a tenant neither overlap nor leave a gap.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1187</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1206</note>
       </trans-unit>
       <trans-unit id="The folder of a transport needs to be segments separated by &#x22;/&#x22;, none of them empty, &#x22;.&#x22; or &#x22;..&#x22;, or empty for the folder of the connection." xml:space="preserve">
         <source>The folder of a transport needs to be segments separated by "/", none of them empty, "." or "..", or empty for the folder of the connection.</source>
         <note>src/backup/tenant/tenant-web-dav-transport.utilities.ts:30</note>
       </trans-unit>
+      <trans-unit id="The folder of the invoice mirror needs to be a folder on the server, and &#x22;{$1}&#x22; is none." xml:space="preserve">
+        <source>The folder of the invoice mirror needs to be a folder on the server, and "<x id="$1" equiv-text="{$1}"/>" is none.</source>
+        <note>src/plugin/invoicing/services/invoice-mirror.service.ts:76</note>
+      </trans-unit>
+      <trans-unit id="The folder of the invoice mirror needs to be segments separated by /, none of them empty, . or .., and is &#x22;{$1}&#x22;." xml:space="preserve">
+        <source>The folder of the invoice mirror needs to be segments separated by /, none of them empty, . or .., and is "<x id="$1" equiv-text="{$1}"/>".</source>
+        <note>src/plugin/invoicing/services/invoice-mirror.service.ts:186</note>
+      </trans-unit>
+      <trans-unit id="The form &#x22;{$1}&#x22; is not offered for the statements of the fiscal year from {$2} to {$3}." xml:space="preserve">
+        <source>The form "<x id="$1" equiv-text="{$1}"/>" is not offered for the statements of the fiscal year from <x id="$2" equiv-text="{$2}"/> to <x id="$3" equiv-text="{$3}"/>.</source>
+        <note>src/plugin/bookkeeping/services/bookkeeping-report.service.ts:606</note>
+      </trans-unit>
       <trans-unit id="The form &#x22;{$1}&#x22; needs to be a statement structure of the type {$2} in ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.STATEMENT_STRUCTURES." xml:space="preserve">
         <source>The form "<x id="$1" equiv-text="{$1}"/>" needs to be a statement structure of the type <x id="$2" equiv-text="{$2}"/> in ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.STATEMENT_STRUCTURES.</source>
-        <note>src/plugin/bookkeeping/services/bookkeeping-report.service.ts:558</note>
+        <note>src/plugin/bookkeeping/services/bookkeeping-report.service.ts:566</note>
       </trans-unit>
       <trans-unit id="The form has both text and files under &#x22;{$1}&#x22;." xml:space="preserve">
         <source>The form has both text and files under "<x id="$1" equiv-text="{$1}"/>".</source>
@@ -2060,11 +2276,15 @@
       </trans-unit>
       <trans-unit id="The generated invoice-number {$1} already exists!" xml:space="preserve">
         <source>The generated invoice-number <x id="$1" equiv-text="{$1}"/> already exists!</source>
-        <note>src/plugin/invoicing/services/invoice-number.service.ts:496</note>
+        <note>src/plugin/invoicing/services/invoice-number.service.ts:542</note>
       </trans-unit>
       <trans-unit id="The given refresh session has already been used." xml:space="preserve">
         <source>The given refresh session has already been used.</source>
         <note>src/auth/strategies/cookie/cookie-auth.auth-strategy.ts:517, src/auth/strategies/cookie/cookie-auth.auth-strategy.ts:544</note>
+      </trans-unit>
+      <trans-unit id="The grant is not for {$1}." xml:space="preserve">
+        <source>The grant is not for <x id="$1" equiv-text="{$1}"/>.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:527</note>
       </trans-unit>
       <trans-unit id="The hash of the newest entry, or empty for a chain that is broken." xml:space="preserve">
         <source>The hash of the newest entry, or empty for a chain that is broken.</source>
@@ -2080,7 +2300,7 @@
       </trans-unit>
       <trans-unit id="The headers need to be an object of strings." xml:space="preserve">
         <source>The headers need to be an object of strings.</source>
-        <note>src/websocket/services/websocket.service.ts:507</note>
+        <note>src/websocket/services/websocket.service.ts:510</note>
       </trans-unit>
       <trans-unit id="The holiday calendar &#x22;{$1}&#x22; needs to be one your application provides." xml:space="preserve">
         <source>The holiday calendar "<x id="$1" equiv-text="{$1}"/>" needs to be one your application provides.</source>
@@ -2104,7 +2324,7 @@
       </trans-unit>
       <trans-unit id="The id of a request needs to be a string or a number." xml:space="preserve">
         <source>The id of a request needs to be a string or a number.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:451</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:447</note>
       </trans-unit>
       <trans-unit id="The id of a resource cannot change." xml:space="preserve">
         <source>The id of a resource cannot change.</source>
@@ -2188,7 +2408,7 @@
       </trans-unit>
       <trans-unit id="The input of an approval request needs to be an object." xml:space="preserve">
         <source>The input of an approval request needs to be an object.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:434</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:428</note>
       </trans-unit>
       <trans-unit id="The invitation cannot be declined." xml:space="preserve">
         <source>The invitation cannot be declined.</source>
@@ -2204,15 +2424,15 @@
       </trans-unit>
       <trans-unit id="The invoice {$1}" xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/></source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:254</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:260</note>
       </trans-unit>
       <trans-unit id="The invoice {$1} has a final number, and needs an issuedAt: name it, or write the invoice by its id." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> has a final number, and needs an issuedAt: name it, or write the invoice by its id.</source>
-        <note>src/plugin/invoicing/invoice.write-observer.ts:205</note>
+        <note>src/plugin/invoicing/invoice.write-observer.ts:226</note>
       </trans-unit>
       <trans-unit id="The invoice {$1} has no electronic invoice." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> has no electronic invoice.</source>
-        <note>src/plugin/invoicing/invoicing.controller.ts:184</note>
+        <note>src/plugin/invoicing/invoicing.controller.ts:214</note>
       </trans-unit>
       <trans-unit id="The invoice {$1} is a credit note, and a credit note cannot be credited." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> is a credit note, and a credit note cannot be credited.</source>
@@ -2220,11 +2440,23 @@
       </trans-unit>
       <trans-unit id="The invoice {$1} is a credit note, and a match needs an invoice." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> is a credit note, and a match needs an invoice.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:1078</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:1114</note>
+      </trans-unit>
+      <trans-unit id="The invoice {$1} is a draft, which is issued rather than sent." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> is a draft, which is issued rather than sent.</source>
+        <note>src/plugin/invoicing/services/invoice-writing.service.ts:108</note>
+      </trans-unit>
+      <trans-unit id="The invoice {$1} is issued already." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> is issued already.</source>
+        <note>src/plugin/invoicing/services/invoice-writing.service.ts:122</note>
       </trans-unit>
       <trans-unit id="The invoice {$1} is issued, and cannot be changed or deleted. A credit note corrects it." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> is issued, and cannot be changed or deleted. A credit note corrects it.</source>
-        <note>src/plugin/invoicing/invoice.write-observer.ts:350</note>
+        <note>src/plugin/invoicing/invoice.write-observer.ts:371</note>
+      </trans-unit>
+      <trans-unit id="The invoice {$1} is issued, which is cancelled rather than changed." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> is issued, which is cancelled rather than changed.</source>
+        <note>src/plugin/invoicing/services/invoice-writing.service.ts:190</note>
       </trans-unit>
       <trans-unit id="The invoice {$1} is not issued, and a draft is deleted rather than credited." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> is not issued, and a draft is deleted rather than credited.</source>
@@ -2232,15 +2464,31 @@
       </trans-unit>
       <trans-unit id="The invoice {$1} is referenced by the credit note {$2}, and cannot be changed or deleted." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> is referenced by the credit note <x id="$2" equiv-text="{$2}"/>, and cannot be changed or deleted.</source>
-        <note>src/plugin/invoicing/invoice.write-observer.ts:356</note>
+        <note>src/plugin/invoicing/invoice.write-observer.ts:377</note>
+      </trans-unit>
+      <trans-unit id="The invoice {$1} is self-billed, and a match of it needs money paid." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> is self-billed, and a match of it needs money paid.</source>
+        <note>src/plugin/bank/services/bank-match.service.ts:1109</note>
+      </trans-unit>
+      <trans-unit id="The invoice {$1} names no recipient to send it to." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> names no recipient to send it to.</source>
+        <note>src/plugin/invoicing/services/invoice-writing.service.ts:203</note>
+      </trans-unit>
+      <trans-unit id="The invoice {$1} needs the id of its recipient, whose invoice numbers it continues." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> needs the id of its recipient, whose invoice numbers it continues.</source>
+        <note>src/plugin/invoicing/services/invoice-number.service.ts:234</note>
       </trans-unit>
       <trans-unit id="The invoice {$1} was archived without an electronic invoice." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> was archived without an electronic invoice.</source>
-        <note>src/plugin/invoicing/services/invoice-document.service.ts:139</note>
+        <note>src/plugin/invoicing/services/invoice-document.service.ts:208</note>
       </trans-unit>
       <trans-unit id="The invoices and credit notes the journal entries were posted from." xml:space="preserve">
         <source>The invoices and credit notes the journal entries were posted from.</source>
         <note>src/plugin/bookkeeping/services/export/bookkeeping-export.service.ts:473</note>
+      </trans-unit>
+      <trans-unit id="The invoices are mirrored nowhere." xml:space="preserve">
+        <source>The invoices are mirrored nowhere.</source>
+        <note>src/plugin/invoicing/invoice-mirror.controller.ts:37</note>
       </trans-unit>
       <trans-unit id="The journal entries posted into the fiscal year, each once, by their sequence. An entry is never changed: a wrong one is reversed by another entry." xml:space="preserve">
         <source>The journal entries posted into the fiscal year, each once, by their sequence. An entry is never changed: a wrong one is reversed by another entry.</source>
@@ -2248,7 +2496,7 @@
       </trans-unit>
       <trans-unit id="The JSON Web Key Set of an api key needs to be at an https url." xml:space="preserve">
         <source>The JSON Web Key Set of an api key needs to be at an https url.</source>
-        <note>src/auth/strategies/api-key/api-key.service.ts:357</note>
+        <note>src/auth/strategies/api-key/api-key.service.ts:358</note>
       </trans-unit>
       <trans-unit id="The kind of a user is set when the user is created, and cannot be changed." xml:space="preserve">
         <source>The kind of a user is set when the user is created, and cannot be changed.</source>
@@ -2264,15 +2512,15 @@
       </trans-unit>
       <trans-unit id="The legal form valid from {$1} needs to be valid from after {$2}, the day the latest legal form is valid from." xml:space="preserve">
         <source>The legal form valid from <x id="$1" equiv-text="{$1}"/> needs to be valid from after <x id="$2" equiv-text="{$2}"/>, the day the latest legal form is valid from.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:958</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:977</note>
       </trans-unit>
       <trans-unit id="The legal form valid from {$1} needs to be valid from after {$2}, the end of the last closed fiscal year." xml:space="preserve">
         <source>The legal form valid from <x id="$1" equiv-text="{$1}"/> needs to be valid from after <x id="$2" equiv-text="{$2}"/>, the end of the last closed fiscal year.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:970</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:989</note>
       </trans-unit>
       <trans-unit id="The legal reserve of § 5a (3) GmbHG needs {$1} {$2} more on the account {$3} before the fiscal year is closed." xml:space="preserve">
         <source>The legal reserve of § 5a (3) GmbHG needs <x id="$1" equiv-text="{$1}"/> <x id="$2" equiv-text="{$2}"/> more on the account <x id="$3" equiv-text="{$3}"/> before the fiscal year is closed.</source>
-        <note>src/plugin/bookkeeping/services/conformance/ug/ug-conformance.service.ts:119</note>
+        <note>src/plugin/bookkeeping/services/conformance/ug/ug-conformance.service.ts:122</note>
       </trans-unit>
       <trans-unit id="The lines of the journal entries: an amount on the debit or the credit side of an account." xml:space="preserve">
         <source>The lines of the journal entries: an amount on the debit or the credit side of an account.</source>
@@ -2316,11 +2564,11 @@
       </trans-unit>
       <trans-unit id="The match &#x22;{$1}&#x22; is reversed already, and a match is reversed at most once." xml:space="preserve">
         <source>The match "<x id="$1" equiv-text="{$1}"/>" is reversed already, and a match is reversed at most once.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:305, src/plugin/bank/services/bank-match.service.ts:331</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:307, src/plugin/bank/services/bank-match.service.ts:333</note>
       </trans-unit>
       <trans-unit id="The match &#x22;{$1}&#x22; reverses another, and is not reversed." xml:space="preserve">
         <source>The match "<x id="$1" equiv-text="{$1}"/>" reverses another, and is not reversed.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:302</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:304</note>
       </trans-unit>
       <trans-unit id="The matches of bank transactions the journal entries were posted from, with their transactions." xml:space="preserve">
         <source>The matches of bank transactions the journal entries were posted from, with their transactions.</source>
@@ -2328,27 +2576,31 @@
       </trans-unit>
       <trans-unit id="The Mcp-Method header needs to name the method of the request." xml:space="preserve">
         <source>The Mcp-Method header needs to name the method of the request.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:191</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:189</note>
       </trans-unit>
       <trans-unit id="The Mcp-Name header needs to name the tool of the request." xml:space="preserve">
         <source>The Mcp-Name header needs to name the tool of the request.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:214</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:212</note>
       </trans-unit>
       <trans-unit id="The MCP-Protocol-Version header needs to name the protocol version of the _meta of the request." xml:space="preserve">
         <source>The MCP-Protocol-Version header needs to name the protocol version of the _meta of the request.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:169</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:167</note>
       </trans-unit>
       <trans-unit id="The message needs a method." xml:space="preserve">
         <source>The message needs a method.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:444</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:440</note>
       </trans-unit>
       <trans-unit id="The message needs to be of JSON-RPC 2.0." xml:space="preserve">
         <source>The message needs to be of JSON-RPC 2.0.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:437</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:433</note>
+      </trans-unit>
+      <trans-unit id="The metadata document of the client &#x22;{$1}&#x22; could not be read." xml:space="preserve">
+        <source>The metadata document of the client "<x id="$1" equiv-text="{$1}"/>" could not be read.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:400</note>
       </trans-unit>
       <trans-unit id="The method &#x22;{$1}&#x22; does not exist." xml:space="preserve">
         <source>The method "<x id="$1" equiv-text="{$1}"/>" does not exist.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:223, src/plugin/mcp/services/mcp.service.ts:274</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:221, src/plugin/mcp/services/mcp.service.ts:272</note>
       </trans-unit>
       <trans-unit id="The mirrored file &#x22;{$1}&#x22; needs to be in conflict to resolve one, and holds what was mirrored last." xml:space="preserve">
         <source>The mirrored file "<x id="$1" equiv-text="{$1}"/>" needs to be in conflict to resolve one, and holds what was mirrored last.</source>
@@ -2360,19 +2612,19 @@
       </trans-unit>
       <trans-unit id="The month of a recurrence goes with the unit year." xml:space="preserve">
         <source>The month of a recurrence goes with the unit year.</source>
-        <note>src/plugin/projects/recurrence.utilities.ts:98</note>
+        <note>src/recurrence/recurrence.utilities.ts:98</note>
       </trans-unit>
       <trans-unit id="The name abbreviation {$1} is already used by another recipient." xml:space="preserve">
         <source>The name abbreviation <x id="$1" equiv-text="{$1}"/> is already used by another recipient.</source>
-        <note>src/plugin/invoicing/services/invoice-number.service.ts:449</note>
+        <note>src/plugin/invoicing/services/invoice-number.service.ts:495</note>
       </trans-unit>
       <trans-unit id="The name of a backup needs to be one segment of a path: not empty, &#x22;.&#x22; or &#x22;..&#x22;, and without a slash." xml:space="preserve">
         <source>The name of a backup needs to be one segment of a path: not empty, "." or "..", and without a slash.</source>
-        <note>src/backup/backup.service.ts:1153</note>
+        <note>src/backup/backup.service.ts:1151</note>
       </trans-unit>
       <trans-unit id="The name of a backup needs to be other than {$1}." xml:space="preserve">
         <source>The name of a backup needs to be other than <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/backup/backup.service.ts:1158</note>
+        <note>src/backup/backup.service.ts:1156</note>
       </trans-unit>
       <trans-unit id="The name of a service account needs to be lowercase letters, digits and hyphens between them." xml:space="preserve">
         <source>The name of a service account needs to be lowercase letters, digits and hyphens between them.</source>
@@ -2412,7 +2664,7 @@
       </trans-unit>
       <trans-unit id="The offset needs to be a whole number of at least 0." xml:space="preserve">
         <source>The offset needs to be a whole number of at least 0.</source>
-        <note>src/websocket/services/websocket.service.ts:503</note>
+        <note>src/websocket/services/websocket.service.ts:506</note>
       </trans-unit>
       <trans-unit id="The operation refers in a circle to resources the request creates." xml:space="preserve">
         <source>The operation refers in a circle to resources the request creates.</source>
@@ -2428,7 +2680,7 @@
       </trans-unit>
       <trans-unit id="The params of a request need to be an object." xml:space="preserve">
         <source>The params of a request need to be an object.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:459</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:455</note>
       </trans-unit>
       <trans-unit id="The parent of a {$1} needs to be a row that is not below it." xml:space="preserve">
         <source>The parent of a <x id="$1" equiv-text="{$1}"/> needs to be a row that is not below it.</source>
@@ -2474,21 +2726,33 @@
         <source>The path the document that could not be read would have in the export.</source>
         <note>src/plugin/bookkeeping/services/export/bookkeeping-export.service.ts:985</note>
       </trans-unit>
+      <trans-unit id="The payee has the name of the recipient of the invoice." xml:space="preserve">
+        <source>The payee has the name of the recipient of the invoice.</source>
+        <note>src/plugin/bank/services/bank-match.service.ts:935</note>
+      </trans-unit>
       <trans-unit id="The payee has the name of the supplier of the expense." xml:space="preserve">
         <source>The payee has the name of the supplier of the expense.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:907</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:932</note>
       </trans-unit>
       <trans-unit id="The payer has the name of the recipient of the invoice." xml:space="preserve">
         <source>The payer has the name of the recipient of the invoice.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:908</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:936</note>
       </trans-unit>
       <trans-unit id="The payer names the invoice number." xml:space="preserve">
         <source>The payer names the invoice number.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:897</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:922</note>
       </trans-unit>
       <trans-unit id="The payment names the document number of the expense." xml:space="preserve">
         <source>The payment names the document number of the expense.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:900</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:925</note>
+      </trans-unit>
+      <trans-unit id="The payment names the invoice number." xml:space="preserve">
+        <source>The payment names the invoice number.</source>
+        <note>src/plugin/bank/services/bank-match.service.ts:922</note>
+      </trans-unit>
+      <trans-unit id="The pdfs of the issued invoices are mirrored through it." xml:space="preserve">
+        <source>The pdfs of the issued invoices are mirrored through it.</source>
+        <note>src/plugin/invoicing/services/invoice-mirror-usage-finder.service.ts:25</note>
       </trans-unit>
       <trans-unit id="The permission '{$1}' is not declared at the level of the role." xml:space="preserve">
         <source>The permission '<x id="$1" equiv-text="{$1}"/>' is not declared at the level of the role.</source>
@@ -2496,7 +2760,7 @@
       </trans-unit>
       <trans-unit id="The permission '{$1}' is not declared." xml:space="preserve">
         <source>The permission '<x id="$1" equiv-text="{$1}"/>' is not declared.</source>
-        <note>src/auth/auth.service.ts:1522, src/auth/service-account/service-account.controller.ts:300</note>
+        <note>src/auth/auth.service.ts:1522, src/auth/service-account/service-account.controller.ts:317, src/auth/authorization-server/authorization-code/authorization-code.service.ts:321</note>
       </trans-unit>
       <trans-unit id="The place of the newest entry in its chain, or empty for a chain that is broken." xml:space="preserve">
         <source>The place of the newest entry in its chain, or empty for a chain that is broken.</source>
@@ -2512,23 +2776,23 @@
       </trans-unit>
       <trans-unit id="The position &#x22;{$1}&#x22; of the comparison of business assets states {$2} and needs to equal the result of the income statement, {$3}: check the positions the accounts of the equity are mapped to." xml:space="preserve">
         <source>The position "<x id="$1" equiv-text="{$1}"/>" of the comparison of business assets states <x id="$2" equiv-text="{$2}"/> and needs to equal the result of the income statement, <x id="$3" equiv-text="{$3}"/>: check the positions the accounts of the equity are mapped to.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:888</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:901</note>
       </trans-unit>
       <trans-unit id="The position &#x22;{$1}&#x22; states {$2} and needs to equal &#x22;{$3}&#x22; of the statements archived when the fiscal year was closed, {$4}: check the positions its accounts are mapped to." xml:space="preserve">
         <source>The position "<x id="$1" equiv-text="{$1}"/>" states <x id="$2" equiv-text="{$2}"/> and needs to equal "<x id="$3" equiv-text="{$3}"/>" of the statements archived when the fiscal year was closed, <x id="$4" equiv-text="{$4}"/>: check the positions its accounts are mapped to.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:908</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:921</note>
       </trans-unit>
       <trans-unit id="The position &#x22;{$1}&#x22; states {$2} and needs to equal the balance sheet profit the appropriation of profits ends with, {$3}." xml:space="preserve">
         <source>The position "<x id="$1" equiv-text="{$1}"/>" states <x id="$2" equiv-text="{$2}"/> and needs to equal the balance sheet profit the appropriation of profits ends with, <x id="$3" equiv-text="{$3}"/>.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:868</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:881</note>
       </trans-unit>
       <trans-unit id="The position &#x22;{$1}&#x22; states {$2} and needs to equal the result of the income statement, {$3}: map each account that appropriates the result to a position of the appropriation of profits." xml:space="preserve">
         <source>The position "<x id="$1" equiv-text="{$1}"/>" states <x id="$2" equiv-text="{$2}"/> and needs to equal the result of the income statement, <x id="$3" equiv-text="{$3}"/>: map each account that appropriates the result to a position of the appropriation of profits.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:876</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:889</note>
       </trans-unit>
       <trans-unit id="The position &#x22;{$1}&#x22; states {$2} and needs to equal the sum of the positions below it, {$3}." xml:space="preserve">
         <source>The position "<x id="$1" equiv-text="{$1}"/>" states <x id="$2" equiv-text="{$2}"/> and needs to equal the sum of the positions below it, <x id="$3" equiv-text="{$3}"/>.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:145</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:146</note>
       </trans-unit>
       <trans-unit id="The position of the balance sheet or the income statement the account is reported in." xml:space="preserve">
         <source>The position of the balance sheet or the income statement the account is reported in.</source>
@@ -2540,55 +2804,59 @@
       </trans-unit>
       <trans-unit id="The posting date {$1} needs to fall into a fiscal year, and none covers it." xml:space="preserve">
         <source>The posting date <x id="$1" equiv-text="{$1}"/> needs to fall into a fiscal year, and none covers it.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1104, src/plugin/bookkeeping/services/posting-rule.service.ts:535</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1123, src/plugin/bookkeeping/services/posting-rule.service.ts:582</note>
       </trans-unit>
       <trans-unit id="The posting date {$1} needs to fall into an open fiscal year, and the fiscal year from {$2} to {$3} is closed." xml:space="preserve">
         <source>The posting date <x id="$1" equiv-text="{$1}"/> needs to fall into an open fiscal year, and the fiscal year from <x id="$2" equiv-text="{$2}"/> to <x id="$3" equiv-text="{$3}"/> is closed.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1109</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1128</note>
       </trans-unit>
       <trans-unit id="The posting date needs to fall into an open fiscal year, and the fiscal year from {$1} to {$2} is closed." xml:space="preserve">
         <source>The posting date needs to fall into an open fiscal year, and the fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> is closed.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1083</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1102</note>
       </trans-unit>
       <trans-unit id="The posting rules need to be valid from a day of the fiscal year from {$1} to {$2}." xml:space="preserve">
         <source>The posting rules need to be valid from a day of the fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/>.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:152</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:158</note>
       </trans-unit>
       <trans-unit id="The posting rules need to name accounts of the books, and &#x22;{$1}&#x22; is none." xml:space="preserve">
         <source>The posting rules need to name accounts of the books, and "<x id="$1" equiv-text="{$1}"/>" is none.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:691</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:786</note>
       </trans-unit>
       <trans-unit id="The posting rules of the fiscal year from {$1} to {$2} need to name the legalReserveAccountId and the reserveAllocationAccountId of the legal reserve of § 5a (3) GmbHG." xml:space="preserve">
         <source>The posting rules of the fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> need to name the legalReserveAccountId and the reserveAllocationAccountId of the legal reserve of § 5a (3) GmbHG.</source>
-        <note>src/plugin/bookkeeping/services/conformance/ug/ug-conformance.service.ts:189</note>
+        <note>src/plugin/bookkeeping/services/conformance/ug/ug-conformance.service.ts:193</note>
       </trans-unit>
       <trans-unit id="The posting rules valid on {$1} need to name a payables account." xml:space="preserve">
         <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name a payables account.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:571</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:644</note>
       </trans-unit>
       <trans-unit id="The posting rules valid on {$1} need to name a payment difference account for {$2} %." xml:space="preserve">
         <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name a payment difference account for <x id="$2" equiv-text="{$2}"/> %.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:623</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:716</note>
+      </trans-unit>
+      <trans-unit id="The posting rules valid on {$1} need to name a purchase account for the VAT {$2} {$3} % of a self-billed invoice." xml:space="preserve">
+        <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name a purchase account for the VAT <x id="$2" equiv-text="{$2}"/> <x id="$3" equiv-text="{$3}"/> % of a self-billed invoice.</source>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:682</note>
       </trans-unit>
       <trans-unit id="The posting rules valid on {$1} need to name a receivables account." xml:space="preserve">
         <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name a receivables account.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:558</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:631</note>
       </trans-unit>
       <trans-unit id="The posting rules valid on {$1} need to name a revenue account for the VAT {$2} {$3} %." xml:space="preserve">
         <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name a revenue account for the VAT <x id="$2" equiv-text="{$2}"/> <x id="$3" equiv-text="{$3}"/> %.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:589</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:662</note>
       </trans-unit>
       <trans-unit id="The posting rules valid on {$1} need to name an input tax account for {$2} %." xml:space="preserve">
         <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name an input tax account for <x id="$2" equiv-text="{$2}"/> %.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:619</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:712</note>
       </trans-unit>
       <trans-unit id="The posting rules valid on {$1} need to name an output tax account for {$2} %." xml:space="preserve">
         <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name an output tax account for <x id="$2" equiv-text="{$2}"/> %.</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:616</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:709</note>
       </trans-unit>
       <trans-unit id="The posting rules valid on {$1} need to name the account of the bank account &#x22;{$2}&#x22;." xml:space="preserve">
         <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name the account of the bank account "<x id="$2" equiv-text="{$2}"/>".</source>
-        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:640</note>
+        <note>src/plugin/bookkeeping/services/posting-rule.service.ts:733</note>
       </trans-unit>
       <trans-unit id="The project is archived. Bring it back to change it." xml:space="preserve">
         <source>The project is archived. Bring it back to change it.</source>
@@ -2600,7 +2868,7 @@
       </trans-unit>
       <trans-unit id="The protocol version is not supported." xml:space="preserve">
         <source>The protocol version is not supported.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:475</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:471</note>
       </trans-unit>
       <trans-unit id="The provided two factor code is invalid." xml:space="preserve">
         <source>The provided two factor code is invalid.</source>
@@ -2638,45 +2906,65 @@
         <source>The public key of an api key needs to be an EC, Ed25519 or RSA key, PEM encoded or as a JSON Web Key.</source>
         <note>src/auth/strategies/api-key/api-key.service.ts:325</note>
       </trans-unit>
+      <trans-unit id="The redirect_uri needs to be one the metadata document of the client lists." xml:space="preserve">
+        <source>The redirect_uri needs to be one the metadata document of the client lists.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:453</note>
+      </trans-unit>
+      <trans-unit id="The refresh token is not valid, has expired or was used." xml:space="preserve">
+        <source>The refresh token is not valid, has expired or was used.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:264</note>
+      </trans-unit>
+      <trans-unit id="The refresh_token grant needs a refresh_token and a client_id." xml:space="preserve">
+        <source>The refresh_token grant needs a refresh_token and a client_id.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:260</note>
+      </trans-unit>
       <trans-unit id="The remittance information." xml:space="preserve">
         <source>The remittance information.</source>
         <note>src/plugin/bookkeeping/services/export/bookkeeping-export.service.ts:667</note>
       </trans-unit>
       <trans-unit id="The request authenticates its client in more than one way." xml:space="preserve">
         <source>The request authenticates its client in more than one way.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:473</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:635</note>
       </trans-unit>
       <trans-unit id="The request authenticates no caller." xml:space="preserve">
         <source>The request authenticates no caller.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:804</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:968</note>
       </trans-unit>
       <trans-unit id="The request authenticates no client." xml:space="preserve">
         <source>The request authenticates no client.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:261</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:314</note>
       </trans-unit>
       <trans-unit id="The request could not be handled right now, please try again." xml:space="preserve">
         <source>The request could not be handled right now, please try again.</source>
         <note>src/rate-limiting/stores/rate-limit-store-unavailable.error.ts:25</note>
       </trans-unit>
+      <trans-unit id="The request names no client_id." xml:space="preserve">
+        <source>The request names no client_id.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:378</note>
+      </trans-unit>
       <trans-unit id="The request names no grant_type." xml:space="preserve">
         <source>The request names no grant_type.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:252</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:303</note>
       </trans-unit>
       <trans-unit id="The request names no token." xml:space="preserve">
         <source>The request names no token.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:817</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:981</note>
       </trans-unit>
       <trans-unit id="The request names the tenant &#x22;{$1}&#x22; in its header and &#x22;{$2}&#x22; in its query." xml:space="preserve">
         <source>The request names the tenant "<x id="$1" equiv-text="{$1}"/>" in its header and "<x id="$2" equiv-text="{$2}"/>" in its query.</source>
         <note>src/tenancy/tenant.service.ts:223</note>
       </trans-unit>
+      <trans-unit id="The request needs a code_challenge made with the code_challenge_method S256." xml:space="preserve">
+        <source>The request needs a code_challenge made with the code_challenge_method S256.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:480</note>
+      </trans-unit>
       <trans-unit id="The request needs the capabilities of its client in its _meta." xml:space="preserve">
         <source>The request needs the capabilities of its client in its _meta.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:180</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:178</note>
       </trans-unit>
       <trans-unit id="The request needs the protocol version in its _meta." xml:space="preserve">
         <source>The request needs the protocol version in its _meta.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:161</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:159</note>
       </trans-unit>
       <trans-unit id="The resource changed since the version the request names." xml:space="preserve">
         <source>The resource changed since the version the request names.</source>
@@ -2692,11 +2980,15 @@
       </trans-unit>
       <trans-unit id="The resources {$1} cannot delete what they hold before a restore." xml:space="preserve">
         <source>The resources <x id="$1" equiv-text="{$1}"/> cannot delete what they hold before a restore.</source>
-        <note>src/backup/backup.service.ts:2003</note>
+        <note>src/backup/backup.service.ts:2001</note>
+      </trans-unit>
+      <trans-unit id="The response_type needs to be code." xml:space="preserve">
+        <source>The response_type needs to be code.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:472</note>
       </trans-unit>
       <trans-unit id="The result account needs to be an equity account of the books." xml:space="preserve">
         <source>The result account needs to be an equity account of the books.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1287</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1312</note>
       </trans-unit>
       <trans-unit id="The role '{$1}' does not exist." xml:space="preserve">
         <source>The role '<x id="$1" equiv-text="{$1}"/>' does not exist.</source>
@@ -2730,9 +3022,13 @@
         <source>The route at "<x id="$1" equiv-text="{$1}"/>" does not exist.</source>
         <note>src/error-handling/errors/unmatched-route.error.ts:14</note>
       </trans-unit>
+      <trans-unit id="The route is not turned on." xml:space="preserve">
+        <source>The route is not turned on.</source>
+        <note>src/plugin/bookkeeping/bookkeeping.controller.ts:997</note>
+      </trans-unit>
       <trans-unit id="The row {$1} of {$2} changed since the approval request was proposed. Propose the action again." xml:space="preserve">
         <source>The row <x id="$1" equiv-text="{$1}"/> of <x id="$2" equiv-text="{$2}"/> changed since the approval request was proposed. Propose the action again.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:285</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:284</note>
       </trans-unit>
       <trans-unit id="The row has no file &#x22;{$1}&#x22;." xml:space="preserve">
         <source>The row has no file "<x id="$1" equiv-text="{$1}"/>".</source>
@@ -2760,11 +3056,11 @@
       </trans-unit>
       <trans-unit id="The settings of the transport are kept while backups are stored on it: {$1}. Delete those first." xml:space="preserve">
         <source>The settings of the transport are kept while backups are stored on it: <x id="$1" equiv-text="{$1}"/>. Delete those first.</source>
-        <note>src/backup/backup.service.ts:3544</note>
+        <note>src/backup/backup.service.ts:3541</note>
       </trans-unit>
       <trans-unit id="The size classes of § 267 HGB need thresholds valid for a fiscal year starting on {$1}." xml:space="preserve">
         <source>The size classes of § 267 HGB need thresholds valid for a fiscal year starting on <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/plugin/bookkeeping/services/conformance/hgb/hgb-corporation-conformance.service.ts:294</note>
+        <note>src/plugin/bookkeeping/services/conformance/hgb/hgb-corporation-conformance.service.ts:337</note>
       </trans-unit>
       <trans-unit id="The sortOrder needs to be ascending or descending." xml:space="preserve">
         <source>The sortOrder needs to be ascending or descending.</source>
@@ -2772,7 +3068,7 @@
       </trans-unit>
       <trans-unit id="The source {$1} &#x22;{$2}&#x22; is posted already, and a source is posted once." xml:space="preserve">
         <source>The source <x id="$1" equiv-text="{$1}"/> "<x id="$2" equiv-text="{$2}"/>" is posted already, and a source is posted once.</source>
-        <note>src/plugin/bookkeeping/services/journal.service.ts:1026, src/plugin/bookkeeping/services/journal.service.ts:1057</note>
+        <note>src/plugin/bookkeeping/services/journal.service.ts:1045, src/plugin/bookkeeping/services/journal.service.ts:1076</note>
       </trans-unit>
       <trans-unit id="The source {$1} &#x22;{$2}&#x22; was posted by the entry {$3}, which is reversed, and a source is posted once." xml:space="preserve">
         <source>The source <x id="$1" equiv-text="{$1}"/> "<x id="$2" equiv-text="{$2}"/>" was posted by the entry <x id="$3" equiv-text="{$3}"/>, which is reversed, and a source is posted once.</source>
@@ -2788,7 +3084,7 @@
       </trans-unit>
       <trans-unit id="The statement &#x22;{$1}&#x22; needs to be in {$2}, the currency of the account {$3}." xml:space="preserve">
         <source>The statement "<x id="$1" equiv-text="{$1}"/>" needs to be in <x id="$2" equiv-text="{$2}"/>, the currency of the account <x id="$3" equiv-text="{$3}"/>.</source>
-        <note>src/plugin/bank/services/bank-statement.service.ts:294</note>
+        <note>src/plugin/bank/services/bank-statement.service.ts:295</note>
       </trans-unit>
       <trans-unit id="The statement &#x22;{$1}&#x22; needs to name the IBAN of its account." xml:space="preserve">
         <source>The statement "<x id="$1" equiv-text="{$1}"/>" needs to name the IBAN of its account.</source>
@@ -2796,39 +3092,43 @@
       </trans-unit>
       <trans-unit id="The statement &#x22;{$1}&#x22; of {$2} opens with {$3}, and needs to continue the statement &#x22;{$4}&#x22;, which closed with {$5} on {$6}." xml:space="preserve">
         <source>The statement "<x id="$1" equiv-text="{$1}"/>" of <x id="$2" equiv-text="{$2}"/> opens with <x id="$3" equiv-text="{$3}"/>, and needs to continue the statement "<x id="$4" equiv-text="{$4}"/>", which closed with <x id="$5" equiv-text="{$5}"/> on <x id="$6" equiv-text="{$6}"/>.</source>
-        <note>src/plugin/bank/services/bank-statement.service.ts:316</note>
+        <note>src/plugin/bank/services/bank-statement.service.ts:317</note>
       </trans-unit>
       <trans-unit id="The statement of changes in fixed assets names &#x22;{$1}&#x22;, which needs to be a position of the fixed assets that accounts are mapped to." xml:space="preserve">
         <source>The statement of changes in fixed assets names "<x id="$1" equiv-text="{$1}"/>", which needs to be a position of the fixed assets that accounts are mapped to.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:609</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:621</note>
       </trans-unit>
       <trans-unit id="The statement of changes in fixed assets of &#x22;{$1}&#x22; ends with a book value of {$2}, which needs to equal the {$3} of the balance sheet: enter the figures the books do not hold for the positions below it." xml:space="preserve">
         <source>The statement of changes in fixed assets of "<x id="$1" equiv-text="{$1}"/>" ends with a book value of <x id="$2" equiv-text="{$2}"/>, which needs to equal the <x id="$3" equiv-text="{$3}"/> of the balance sheet: enter the figures the books do not hold for the positions below it.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:677</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:689</note>
       </trans-unit>
       <trans-unit id="The statement of changes in fixed assets of &#x22;{$1}&#x22; ends with a book value of {$2}, which needs to equal the {$3} of the balance sheet: enter the figures the books do not hold, such as the depreciation of the year." xml:space="preserve">
         <source>The statement of changes in fixed assets of "<x id="$1" equiv-text="{$1}"/>" ends with a book value of <x id="$2" equiv-text="{$2}"/>, which needs to equal the <x id="$3" equiv-text="{$3}"/> of the balance sheet: enter the figures the books do not hold, such as the depreciation of the year.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:675</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:687</note>
       </trans-unit>
       <trans-unit id="The statement of changes in fixed assets of &#x22;{$1}&#x22; names the column {$2}, which the taxonomy does not have." xml:space="preserve">
         <source>The statement of changes in fixed assets of "<x id="$1" equiv-text="{$1}"/>" names the column <x id="$2" equiv-text="{$2}"/>, which the taxonomy does not have.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:616</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:628</note>
       </trans-unit>
       <trans-unit id="The statement of changes in fixed assets of &#x22;{$1}&#x22; needs its acquisition costs at the start of the year and the other figures the books do not hold." xml:space="preserve">
         <source>The statement of changes in fixed assets of "<x id="$1" equiv-text="{$1}"/>" needs its acquisition costs at the start of the year and the other figures the books do not hold.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:663</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:675</note>
       </trans-unit>
       <trans-unit id="The statement of changes in fixed assets of &#x22;{$1}&#x22; states {$2} as &#x22;{$3}&#x22;, which needs to equal the sum of the columns it adds up, {$4}." xml:space="preserve">
         <source>The statement of changes in fixed assets of "<x id="$1" equiv-text="{$1}"/>" states <x id="$2" equiv-text="{$2}"/> as "<x id="$3" equiv-text="{$3}"/>", which needs to equal the sum of the columns it adds up, <x id="$4" equiv-text="{$4}"/>.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:784</note>
+        <note>src/plugin/bookkeeping/e-bilanz/e-bilanz.utilities.ts:796</note>
       </trans-unit>
       <trans-unit id="The task a task is a part of needs to be another task of the same project, and not a part of it." xml:space="preserve">
         <source>The task a task is a part of needs to be another task of the same project, and not a part of it.</source>
-        <note>src/plugin/projects/services/task.service.ts:357</note>
+        <note>src/plugin/projects/services/task.service.ts:431</note>
       </trans-unit>
       <trans-unit id="The task to put it after needs to be another task of the same column." xml:space="preserve">
         <source>The task to put it after needs to be another task of the same column.</source>
-        <note>src/plugin/projects/project-position.utilities.ts:63</note>
+        <note>src/plugin/projects/project-position.utilities.ts:64</note>
+      </trans-unit>
+      <trans-unit id="The tax number {$1} needs to be in the 13 digit format of ELSTER, such as 5340057495554." xml:space="preserve">
+        <source>The tax number <x id="$1" equiv-text="{$1}"/> needs to be in the 13 digit format of ELSTER, such as 5340057495554.</source>
+        <note>src/utilities/german-tax-number.utilities.ts:45</note>
       </trans-unit>
       <trans-unit id="The taxonomy {$1} of the E-Bilanz applies to fiscal years starting on {$2} or later, and the fiscal year starts on {$3}." xml:space="preserve">
         <source>The taxonomy <x id="$1" equiv-text="{$1}"/> of the E-Bilanz applies to fiscal years starting on <x id="$2" equiv-text="{$2}"/> or later, and the fiscal year starts on <x id="$3" equiv-text="{$3}"/>.</source>
@@ -2856,7 +3156,7 @@
       </trans-unit>
       <trans-unit id="The tenant {$1} has no transport of its own to back up to. Add one with createTenantBackupTransport." xml:space="preserve">
         <source>The tenant <x id="$1" equiv-text="{$1}"/> has no transport of its own to back up to. Add one with createTenantBackupTransport.</source>
-        <note>src/backup/backup.service.ts:1104</note>
+        <note>src/backup/backup.service.ts:1102</note>
       </trans-unit>
       <trans-unit id="The tenant has a site of the domain '{$1}' already." xml:space="preserve">
         <source>The tenant has a site of the domain '<x id="$1" equiv-text="{$1}"/>' already.</source>
@@ -2864,15 +3164,19 @@
       </trans-unit>
       <trans-unit id="The tenant keeps no books, as it has no bookkeeping settings." xml:space="preserve">
         <source>The tenant keeps no books, as it has no bookkeeping settings.</source>
-        <note>src/plugin/bookkeeping/bookkeeping.controller.ts:196, src/plugin/bookkeeping/services/export/bookkeeping-export.service.ts:167</note>
+        <note>src/plugin/bookkeeping/bookkeeping.controller.ts:211, src/plugin/bookkeeping/services/export/bookkeeping-export.service.ts:167</note>
       </trans-unit>
       <trans-unit id="The tenant of a backup needs to be a uuid." xml:space="preserve">
         <source>The tenant of a backup needs to be a uuid.</source>
-        <note>src/backup/backup.service.ts:857, src/backup/backup.service.ts:1086</note>
+        <note>src/backup/backup.service.ts:855, src/backup/backup.service.ts:1084</note>
       </trans-unit>
       <trans-unit id="The tenant of an export needs to be a uuid." xml:space="preserve">
         <source>The tenant of an export needs to be a uuid.</source>
-        <note>src/backup/backup.service.ts:3384</note>
+        <note>src/backup/backup.service.ts:3382</note>
+      </trans-unit>
+      <trans-unit id="The text needs to be written without &#x22;{$1}&#x22; (U+{$2}), which Windows-1252 does not have." xml:space="preserve">
+        <source>The text needs to be written without "<x id="$1" equiv-text="{$1}"/>" (U+<x id="$2" equiv-text="{$2}"/>), which Windows-1252 does not have.</source>
+        <note>src/utilities/windows-1252.utilities.ts:76</note>
       </trans-unit>
       <trans-unit id="The ticket is invalid or has expired." xml:space="preserve">
         <source>The ticket is invalid or has expired.</source>
@@ -2880,19 +3184,19 @@
       </trans-unit>
       <trans-unit id="The token was not issued to the client." xml:space="preserve">
         <source>The token was not issued to the client.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:830</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:994</note>
       </trans-unit>
       <trans-unit id="The tokens of the client are bound to a DPoP key, which the request carries no proof of." xml:space="preserve">
         <source>The tokens of the client are bound to a DPoP key, which the request carries no proof of.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:358</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:479</note>
       </trans-unit>
       <trans-unit id="The tool &#x22;{$1}&#x22; does not exist." xml:space="preserve">
         <source>The tool "<x id="$1" equiv-text="{$1}"/>" does not exist.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:325</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:323</note>
       </trans-unit>
       <trans-unit id="The tool failed." xml:space="preserve">
         <source>The tool failed.</source>
-        <note>src/plugin/mcp/services/mcp.service.ts:349</note>
+        <note>src/plugin/mcp/services/mcp.service.ts:347</note>
       </trans-unit>
       <trans-unit id="The total after tax." xml:space="preserve">
         <source>The total after tax.</source>
@@ -2920,7 +3224,7 @@
       </trans-unit>
       <trans-unit id="The transaction is money paid, and a match needs money received." xml:space="preserve">
         <source>The transaction is money paid, and a match needs money received.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:1075</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:1110</note>
       </trans-unit>
       <trans-unit id="The transaction is money received, and a match of an expense needs money paid." xml:space="preserve">
         <source>The transaction is money received, and a match of an expense needs money paid.</source>
@@ -2928,31 +3232,31 @@
       </trans-unit>
       <trans-unit id="The transmission stopped before it had a result, such as when the application was restarted. The E-Bilanz may have reached the tax administration: check it in ELSTER." xml:space="preserve">
         <source>The transmission stopped before it had a result, such as when the application was restarted. The E-Bilanz may have reached the tax administration: check it in ELSTER.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:691</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:738</note>
       </trans-unit>
       <trans-unit id="The transmitter did not answer in time. The E-Bilanz may have reached the tax administration: check it in ELSTER." xml:space="preserve">
         <source>The transmitter did not answer in time. The E-Bilanz may have reached the tax administration: check it in ELSTER.</source>
-        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:880</note>
+        <note>src/plugin/bookkeeping/e-bilanz/services/e-bilanz.service.ts:927</note>
       </trans-unit>
       <trans-unit id="The transport {$1} could not be written to: {$2}" xml:space="preserve">
         <source>The transport <x id="$1" equiv-text="{$1}"/> could not be written to: <x id="$2" equiv-text="{$2}"/></source>
-        <note>src/backup/backup.service.ts:3631</note>
+        <note>src/backup/backup.service.ts:3628</note>
       </trans-unit>
       <trans-unit id="The transport is stored on by backups: {$1}. Delete those first." xml:space="preserve">
         <source>The transport is stored on by backups: <x id="$1" equiv-text="{$1}"/>. Delete those first.</source>
-        <note>src/backup/backup.service.ts:3583</note>
+        <note>src/backup/backup.service.ts:3580</note>
       </trans-unit>
       <trans-unit id="The until needs to be a day of the fiscal year from {$1} to {$2}." xml:space="preserve">
         <source>The until needs to be a day of the fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/>.</source>
-        <note>src/plugin/bookkeeping/services/bookkeeping-report.service.ts:213</note>
+        <note>src/plugin/bookkeeping/services/bookkeeping-report.service.ts:214</note>
       </trans-unit>
       <trans-unit id="The until needs to be on or after the from, {$1}." xml:space="preserve">
         <source>The until needs to be on or after the from, <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/plugin/bookkeeping/services/bookkeeping-report.service.ts:756, src/plugin/bookkeeping/services/journal.service.ts:457, src/plugin/bank/services/bank-match.service.ts:491</note>
+        <note>src/plugin/bookkeeping/services/bookkeeping-report.service.ts:802, src/plugin/bookkeeping/services/journal.service.ts:458, src/plugin/bank/services/bank-match.service.ts:496</note>
       </trans-unit>
       <trans-unit id="The until of a recurrence needs to be on or after its startsOn." xml:space="preserve">
         <source>The until of a recurrence needs to be on or after its startsOn.</source>
-        <note>src/plugin/projects/recurrence.utilities.ts:85</note>
+        <note>src/recurrence/recurrence.utilities.ts:85</note>
       </trans-unit>
       <trans-unit id="The url of a Nextcloud connection needs to be below /remote.php/dav/ of the server, such as https://cloud.example.com/remote.php/dav/." xml:space="preserve">
         <source>The url of a Nextcloud connection needs to be below /remote.php/dav/ of the server, such as https://cloud.example.com/remote.php/dav/.</source>
@@ -3010,6 +3314,10 @@
         <source>The user of the WebDAV connection needs to be allowed to read the folder at <x id="$1" equiv-text="{$1}"/>.</source>
         <note>src/web-dav/tenant-web-dav-connection.service.ts:284</note>
       </trans-unit>
+      <trans-unit id="The user the grant acts as is gone or deactivated." xml:space="preserve">
+        <source>The user the grant acts as is gone or deactivated.</source>
+        <note>src/auth/authorization-server/authorization-server.service.ts:356</note>
+      </trans-unit>
       <trans-unit id="The userName {$1} is taken." xml:space="preserve">
         <source>The userName <x id="$1" equiv-text="{$1}"/> is taken.</source>
         <note>src/auth/scim/scim.service.ts:1179</note>
@@ -3032,19 +3340,19 @@
       </trans-unit>
       <trans-unit id="The WebDAV server cannot be reached." xml:space="preserve">
         <source>The WebDAV server cannot be reached.</source>
-        <note>src/file-mirror/file-mirror.controller.ts:152</note>
+        <note>src/web-dav/web-dav-route-error.utilities.ts:35</note>
       </trans-unit>
       <trans-unit id="The WebDAV server has nothing at the path." xml:space="preserve">
         <source>The WebDAV server has nothing at the path.</source>
-        <note>src/file-mirror/file-mirror.controller.ts:142</note>
+        <note>src/web-dav/web-dav-route-error.utilities.ts:25</note>
       </trans-unit>
       <trans-unit id="The WebDAV server refused the request with {$1}." xml:space="preserve">
         <source>The WebDAV server refused the request with <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/file-mirror/file-mirror.controller.ts:155</note>
+        <note>src/web-dav/web-dav-route-error.utilities.ts:38</note>
       </trans-unit>
       <trans-unit id="The WebDAV server refused the user of the connection access to the path." xml:space="preserve">
         <source>The WebDAV server refused the user of the connection access to the path.</source>
-        <note>src/file-mirror/file-mirror.controller.ts:145</note>
+        <note>src/web-dav/web-dav-route-error.utilities.ts:28</note>
       </trans-unit>
       <trans-unit id="The WebDAV server refused the username or the password." xml:space="preserve">
         <source>The WebDAV server refused the username or the password.</source>
@@ -3052,11 +3360,11 @@
       </trans-unit>
       <trans-unit id="The weekdays of a recurrence need to be at least one, and go with the unit week." xml:space="preserve">
         <source>The weekdays of a recurrence need to be at least one, and go with the unit week.</source>
-        <note>src/plugin/projects/recurrence.utilities.ts:89</note>
+        <note>src/recurrence/recurrence.utilities.ts:89</note>
       </trans-unit>
       <trans-unit id="The year needs to be a whole number, such as 2026." xml:space="preserve">
         <source>The year needs to be a whole number, such as 2026.</source>
-        <note>src/plugin/bookkeeping/services/bookkeeping-report.service.ts:281</note>
+        <note>src/plugin/bookkeeping/services/bookkeeping-report.service.ts:286</note>
       </trans-unit>
       <trans-unit id="There is no group {$1}." xml:space="preserve">
         <source>There is no group <x id="$1" equiv-text="{$1}"/>.</source>
@@ -3108,11 +3416,11 @@
       </trans-unit>
       <trans-unit id="This application does not match bank transactions with invoices." xml:space="preserve">
         <source>This application does not match bank transactions with invoices.</source>
-        <note>src/plugin/bank/bank-match.approval-action.ts:79</note>
+        <note>src/plugin/bank/bank-match.approval-action.ts:83</note>
       </trans-unit>
       <trans-unit id="This application does not match bank transactions with the target {$1}." xml:space="preserve">
         <source>This application does not match bank transactions with the target <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/plugin/bank/services/bank-match.service.ts:1107</note>
+        <note>src/plugin/bank/services/bank-match.service.ts:1154</note>
       </trans-unit>
       <trans-unit id="This application. A request names the version in the version header, and logs in with the credentials of a security scheme." xml:space="preserve">
         <source>This application. A request names the version in the version header, and logs in with the credentials of a security scheme.</source>
@@ -3152,7 +3460,7 @@
       </trans-unit>
       <trans-unit id="This phone number was sent too many codes today." xml:space="preserve">
         <source>This phone number was sent too many codes today.</source>
-        <note>src/auth/2fa/methods/code/sms.two-factor-method.ts:79</note>
+        <note>src/auth/2fa/methods/code/sms.two-factor-method.ts:72</note>
       </trans-unit>
       <trans-unit id="This request carries a session, but not its csrf token." xml:space="preserve">
         <source>This request carries a session, but not its csrf token.</source>
@@ -3196,11 +3504,19 @@
       </trans-unit>
       <trans-unit id="Tokens are issued for the client_credentials grant only." xml:space="preserve">
         <source>Tokens are issued for the client_credentials grant only.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:257</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:309</note>
+      </trans-unit>
+      <trans-unit id="Tokens are issued for the client_credentials, authorization_code and refresh_token grants only." xml:space="preserve">
+        <source>Tokens are issued for the client_credentials, authorization_code and refresh_token grants only.</source>
+        <note>src/auth/authorization-server/authorization-server.service.ts:310</note>
       </trans-unit>
       <trans-unit id="Tokens are not issued for {$1}." xml:space="preserve">
         <source>Tokens are not issued for <x id="$1" equiv-text="{$1}"/>.</source>
-        <note>src/auth/authorization-server/authorization-server.service.ts:766</note>
+        <note>src/auth/authorization-server/authorization-server.service.ts:930, src/auth/authorization-server/authorization-code/authorization-code.service.ts:506</note>
+      </trans-unit>
+      <trans-unit id="Tokens are not issued for the authorization code grant." xml:space="preserve">
+        <source>Tokens are not issued for the authorization code grant.</source>
+        <note>src/auth/authorization-server/authorization-code/authorization-code.service.ts:305</note>
       </trans-unit>
       <trans-unit id="Too many fields, at most {$1} are accepted." xml:space="preserve">
         <source>Too many fields, at most <x id="$1" equiv-text="{$1}"/> are accepted.</source>
@@ -3224,7 +3540,15 @@
       </trans-unit>
       <trans-unit id="Total" xml:space="preserve">
         <source>Total</source>
-        <note>src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:193, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:252, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:287, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:347</note>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:64, src/plugin/invoicing/models/invoice-default-texts.model.ts:72, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:193, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:252, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:287, src/plugin/bookkeeping/services/bookkeeping-report-pdf.service.ts:347</note>
+      </trans-unit>
+      <trans-unit id="Total (excl. tax)" xml:space="preserve">
+        <source>Total (excl. tax)</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:65</note>
+      </trans-unit>
+      <trans-unit id="Total (incl. tax)" xml:space="preserve">
+        <source>Total (incl. tax)</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:66</note>
       </trans-unit>
       <trans-unit id="Trade payables" xml:space="preserve">
         <source>Trade payables</source>
@@ -3281,6 +3605,14 @@
       <trans-unit id="Validation failed for websocket request" xml:space="preserve">
         <source>Validation failed for websocket request</source>
         <note>src/error-handling/errors/validation.error.ts:19</note>
+      </trans-unit>
+      <trans-unit id="VAT" xml:space="preserve">
+        <source>VAT</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:67</note>
+      </trans-unit>
+      <trans-unit id="VAT ID of the supplier:" xml:space="preserve">
+        <source>VAT ID of the supplier:</source>
+        <note>src/plugin/invoicing/models/invoice-default-texts.model.ts:56</note>
       </trans-unit>
       <trans-unit id="Verify your email address" xml:space="preserve">
         <source>Verify your email address</source>
@@ -3396,7 +3728,7 @@
       </trans-unit>
       <trans-unit id="Without a codeChallenge the user is logged in on the redirect back from the provider, which only a strategy whose login goes out with the response can do, such as cookies. Send a codeChallenge to have the login handed over by code." xml:space="preserve">
         <source>Without a codeChallenge the user is logged in on the redirect back from the provider, which only a strategy whose login goes out with the response can do, such as cookies. Send a codeChallenge to have the login handed over by code.</source>
-        <note>src/auth/auth-controller/auth-controller.model.ts:1362</note>
+        <note>src/auth/auth-controller/auth-controller.model.ts:1366</note>
       </trans-unit>
       <trans-unit id="Work in progress" xml:space="preserve">
         <source>Work in progress</source>
@@ -3408,7 +3740,7 @@
       </trans-unit>
       <trans-unit id="You cannot approve an approval request you proposed." xml:space="preserve">
         <source>You cannot approve an approval request you proposed.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:168</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:167</note>
       </trans-unit>
       <trans-unit id="You cannot be logged in when accessing this route." xml:space="preserve">
         <source>You cannot be logged in when accessing this route.</source>
@@ -3420,11 +3752,11 @@
       </trans-unit>
       <trans-unit id="You do not have permission to access this route." xml:space="preserve">
         <source>You do not have permission to access this route.</source>
-        <note>src/plugin/invoicing/invoicing.controller.ts:262, src/plugin/bookkeeping/bookkeeping.controller.ts:1099, src/plugin/bookkeeping/e-bilanz/e-bilanz.controller.ts:429, src/plugin/analytics/analytics.controller.ts:308, src/backup/tenant/tenant-backup-transport.controller.ts:156, src/auth/auth.service.ts:1630, src/auth/auth.service.ts:1695, src/auth/auth.service.ts:1713, src/auth/auth.service.ts:1732, src/auth/auth.service.ts:2048</note>
+        <note>src/plugin/invoicing/invoicing.controller.ts:292, src/plugin/bookkeeping/bookkeeping.controller.ts:1172, src/plugin/bookkeeping/e-bilanz/e-bilanz.controller.ts:429, src/plugin/analytics/analytics.controller.ts:308, src/backup/tenant/tenant-backup-transport.controller.ts:156, src/auth/auth.service.ts:1630, src/auth/auth.service.ts:1695, src/auth/auth.service.ts:1713, src/auth/auth.service.ts:1732, src/auth/auth.service.ts:2048</note>
       </trans-unit>
       <trans-unit id="You do not have permission to decide this approval request." xml:space="preserve">
         <source>You do not have permission to decide this approval request.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:164, src/plugin/approval/services/approval-request.service.ts:184</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:162, src/plugin/approval/services/approval-request.service.ts:183</note>
       </trans-unit>
       <trans-unit id="You do not have permission to manage this role." xml:space="preserve">
         <source>You do not have permission to manage this role.</source>
@@ -3432,7 +3764,7 @@
       </trans-unit>
       <trans-unit id="You do not have permission to propose this action." xml:space="preserve">
         <source>You do not have permission to propose this action.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:414</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:413</note>
       </trans-unit>
       <trans-unit id="You have no passkey to present." xml:space="preserve">
         <source>You have no passkey to present.</source>
@@ -3444,7 +3776,7 @@
       </trans-unit>
       <trans-unit id="You need to be logged in to propose or decide an approval request." xml:space="preserve">
         <source>You need to be logged in to propose or decide an approval request.</source>
-        <note>src/plugin/approval/services/approval-request.service.ts:397</note>
+        <note>src/plugin/approval/services/approval-request.service.ts:396</note>
       </trans-unit>
       <trans-unit id="You need to provide a second factor to access this route." xml:space="preserve">
         <source>You need to provide a second factor to access this route.</source>
@@ -3468,7 +3800,7 @@
       </trans-unit>
       <trans-unit id="Your verification code is {$1}. It is valid for {$2} minutes." xml:space="preserve">
         <source>Your verification code is <x id="$1" equiv-text="{$1}"/>. It is valid for <x id="$2" equiv-text="{$2}"/> minutes.</source>
-        <note>src/auth/2fa/methods/code/email.two-factor-method.ts:43, src/auth/2fa/methods/code/sms.two-factor-method.ts:96</note>
+        <note>src/auth/2fa/methods/code/email.two-factor-method.ts:43, src/auth/2fa/methods/code/sms.two-factor-method.ts:89</note>
       </trans-unit>
     </body>
   </file>

@@ -67,6 +67,7 @@ import { BankStatement } from './models/bank-statement.model';
 import { BankTransactionState } from './models/bank-transaction-state.model';
 import { BankTransaction } from './models/bank-transaction.model';
 import { ZibriBankPermissions } from './models/zibri-bank-permissions.model';
+import { BankMatchService } from './services/bank-match.service';
 
 // matching the payments of a statement with the invoices of a tenant, as an application does: the statement uploaded,
 // the suggestions read and decided through the routes of the approval requests, and the state of an invoice read from
@@ -338,6 +339,31 @@ async function issueInvoice(tenantId: string, number: string): Promise<Invoice> 
     }));
 }
 
+/**
+ * Issues the self-billed invoice of the hosting the statement pays 20.00 for, which the company issued for what it
+ * buys of Hosting Inc.
+ * @param team - The tenant, whose invoices it is added to.
+ * @returns The invoice, `2026-HOSTIN-0001`.
+ */
+async function issueSelfBilledInvoice(team: Team): Promise<Invoice> {
+    const invoice: Invoice = await runInTenant(team.admin.tenantId, async () => await inject<Repository<Invoice, OmitStrict<Invoice, 'id' | 'tenantId'>>>(repositoryTokenFor(Invoice)).create({
+        number: '2026-HOSTIN-0001',
+        currency: 'EUR',
+        // 16.00 and 4.00 of VAT, for a total that is the 20.00 paid exactly
+        items: [{ ...itemOf(16), vat: { categoryCode: 'S', rate: 25 } }],
+        date: new Date(Date.UTC(2026, 10, 1)),
+        performanceDate: new Date(Date.UTC(2026, 9, 31)),
+        dueDate: new Date(Date.UTC(2026, 10, 15)),
+        customerAddressData: { ...siemens, companyName: 'Hosting Inc', vatNumber: 'DE987654321', iban: 'DE12500105170648489890' },
+        textBeforeItems: [],
+        textAfterItems: [],
+        issuedAt: new Date(),
+        selfBilled: true
+    }));
+    team.invoices.set(invoice.number, invoice);
+    return invoice;
+}
+
 function invoiceOf(team: Team, number: string): Invoice {
     const invoice: Invoice | undefined = team.invoices.get(number);
     if (invoice == undefined) {
@@ -606,6 +632,46 @@ describe('matching bank transactions with invoices', () => {
         expect(await findPaymentState(team, '2026-SIEMEN-0002')).toEqual(['PARTLY_PAID', '50.00', '9.50']);
     });
 
+    it('suggests the self-billed invoice money paid pays, and matches no invoice with money of the other direction', async () => {
+        const team: Team = await createTeam(['2026-MUSTER-0001']);
+        await issueSelfBilledInvoice(team);
+
+        await importStatement(team);
+
+        const paid: string = await findTransactionId(team, '-20');
+        const pending: MatchRequest[] = await findRequests(team, ApprovalRequestStatus.PENDING);
+        // the 20.00 paid to Hosting Inc, by its amount and its payee, and the self-billed invoice for no money received
+        expect(describeRequests(team, pending)).toEqual([['2026-HOSTIN-0001', '20', 0.4], ['2026-MUSTER-0001', '119', 0.4]]);
+        const hosting: MatchRequest = findRequest(team, pending, '2026-HOSTIN-0001', '20');
+        expect(hosting.input.transactionId).toBe(paid);
+        expect(hosting.input.reasons).toEqual([BankMatchReason.AMOUNT, BankMatchReason.COUNTERPARTY_NAME]);
+        expect(hosting.reason).toBe('The amount is what of the invoice is open. The payee has the name of the recipient of the invoice.');
+        expect(await findPaymentState(team, '2026-HOSTIN-0001')).toEqual(['OPEN', '0.00', '20.00']);
+
+        expect((await decide(team, hosting, 'approve')).body.request.status).toBe(ApprovalRequestStatus.APPROVED);
+        // what the company owes its customer, paid
+        expect(await findPaymentState(team, '2026-HOSTIN-0001')).toEqual(['PAID', '20.00', '0.00']);
+
+        // a person matching money received with the self-billed invoice, and money paid with an invoice
+        const garden: string = await findTransactionId(team, '119');
+        const wrongWays: [string, string, string][] = [
+            [garden, '2026-HOSTIN-0001', 'The invoice 2026-HOSTIN-0001 is self-billed, and a match of it needs money paid.'],
+            [paid, '2026-MUSTER-0001', 'The transaction is money paid, and a match needs money received.']
+        ];
+        for (const [transactionId, number, error] of wrongWays) {
+            const proposed: Answer<ApprovalRequestDetailsModel> = await call('/approval-requests', team.clerk, {
+                method: 'POST',
+                body: JSON.stringify({
+                    action: 'bank.match',
+                    input: { transactionId, targetType: 'INVOICE', targetId: invoiceOf(team, number).id, amount: '1' },
+                    reason: 'Matched by hand'
+                })
+            });
+            const decided: Answer<ApprovalRequestDetailsModel> = await decide(team, proposed.body.request, 'approve');
+            expect([decided.body.request.status, decided.body.decision?.error]).toEqual([ApprovalRequestStatus.FAILED, error]);
+        }
+    });
+
     it('approves nothing on its own without a confidence configured', () => {
         const action: BankMatchApprovalAction = new BankMatchApprovalAction({
             store: 'bank-statements',
@@ -614,6 +680,17 @@ describe('matching bank transactions with invoices', () => {
         });
 
         expect(action.policies).toEqual([]);
+    });
+
+    it('lets the proposer of a match approve it only when the matching options say so, such as for a company of one person', () => {
+        const resolveAction: (proposerMayApprove: boolean | undefined) => BankMatchApprovalAction = proposerMayApprove => new BankMatchApprovalAction({
+            store: 'bank-statements',
+            retention: { years: 8 },
+            matching: { paymentDifferenceTolerance: 0, proposerMayApprove }
+        });
+
+        expect([resolveAction(undefined), resolveAction(false), resolveAction(true)].map(a => a.proposerMayApprove))
+            .toEqual([false, false, true]);
     });
 
     it('reverses a match once, which opens the invoice again', async () => {
@@ -718,5 +795,20 @@ describe('the routes of the transactions and their suggestions', () => {
         expect(JSON.stringify(status.body)).toContain('OPEN');
         expect(time.body.message).toBe('The from needs to be a day without a time, such as 2026-03-31.');
         expect(before.body.message).toBe('The until needs to be on or after the from, 2026-11-03.');
+    });
+});
+
+/**
+ * A match service overriding `findTransactions` as one of 3.3 did, which `npm run typecheck` compiles.
+ */
+class BankMatchServiceOf33 extends BankMatchService {
+    protected override async findTransactions(transactionIds: string[] | undefined, withPaid: boolean): Promise<BankTransaction[]> {
+        return await super.findTransactions(transactionIds, withPaid);
+    }
+}
+
+describe('a match service of 3.3', () => {
+    it('still compiles, overriding findTransactions with withPaid and passing it on', () => {
+        expect(BankMatchServiceOf33.prototype).toBeInstanceOf(BankMatchService);
     });
 });

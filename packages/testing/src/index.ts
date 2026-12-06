@@ -69,3 +69,4 @@ export * from './test-providers';
 export * from './recording.email-transport';
 export * from './recording.sms-service';
 export * from './unconfigured.email-transport';
+export * from './web-dav/in-process-web-dav-server.model';

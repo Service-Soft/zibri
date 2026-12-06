@@ -44,9 +44,9 @@ export class CiiTradeTax {
     categoryCode!: string;
 
     /**
-     * The rate, in percent.
+     * The rate, in percent. None for a category without a rate, such as `O`.
      */
     @XmlElement('RateApplicablePercent')
-    @Property.string()
-    rateApplicablePercent!: string;
+    @Property.string({ required: false })
+    rateApplicablePercent?: string;
 }

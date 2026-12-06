@@ -14,6 +14,7 @@ keywords: [e-bilanz, ebilanz, § 5b estg, elster, eric, xbrl, hgb taxonomy, taxo
 | `ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS` | DI token | The tokens of the plugin: its options, the versions of the taxonomy, their adapters, the service and the file store |
 | `E_BILANZ_TRANSMITTER_DI_VARIANT`, `EBilanzTransmitterInterface` | constant, interface | The variant of the one transmitter that sends the E-Bilanz, and what it implements. None is registered for you |
 | `E_BILANZ_EXPORTER_DI_VARIANT`, `EBilanzExporterInterface` | constant, interface | The variant of the exporters writing the E-Bilanz as a file to file by hand, and what each implements. None is registered for you |
+| `EBilanzMultiFileExporterInterface`, `EBilanzExportFile` | interface, type | An exporter writing the E-Bilanz as several files, downloaded as one zip archive, and one file of it: its `name` and `data`. Provided with `E_BILANZ_EXPORTER_DI_VARIANT` as well |
 | `XbrlEBilanzExporter` | class | Writes the E-Bilanz as the XBRL instance document of its version of the taxonomy, named `xbrl`. Registered by you with `E_BILANZ_EXPORTER_DI_VARIANT` |
 | `EBilanzServiceInterface`, `EBilanzService` | interface, class | Prepares, exports and sends the E-Bilanz, keeps its records and the certificate. Replaceable through `ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.E_BILANZ_SERVICE` |
 | `GermanBookkeepingCompany`, `GermanCompanyAddress`, `GermanCompanyShareholder`, `EBilanzSender` | class, class, class, class | The company the E-Bilanz states: the `BookkeepingCompany` with its legal form, tax number, tax office, address, business, tax advisor, sender and shareholders. Registered by you as the company model of the bookkeeping settings. Required |
@@ -103,7 +104,7 @@ curl -X PATCH https://api.example.com/bookkeeping/settings \
     -d '{
         "company": {
             "name": "Acme Software GmbH", "seat": "Berlin", "registerCourt": "Amtsgericht Charlottenburg", "registerNumber": "HRB 123456 B",
-            "legalStatus": "GmbH", "taxNumber": "1121081508150", "taxOfficeNumber": "1121",
+            "taxNumber": "1121081508150", "taxOfficeNumber": "1121",
             "address": { "street": "Hauptstraße", "houseNumber": "1", "postalCode": "10115", "city": "Berlin", "country": "DE" },
             "business": "Software development", "taxAdvisor": false
         }
@@ -112,7 +113,7 @@ curl -X PATCH https://api.example.com/bookkeeping/settings \
 
 | Property | What it is |
 |---|---|
-| `legalStatus` | The legal form as the GCD module names it, such as `GmbH` or `UG`. Required |
+| `legalStatus` | Deprecated and ignored, removed in 4.0. The E-Bilanz of a fiscal year states the legal form of the history of the [bookkeeping settings](./bookkeeping-plugin.md#starting-the-books) on its last day, so that one filed after a change of the legal form states the one of its year, in the field `genInfo.company.id.legalStatus` |
 | `taxNumber` | The tax number in the 13 digit format of ELSTER. Required |
 | `taxOfficeNumber` | The 4 digit number of the tax office (Bundesfinanzamtsnummer). Required |
 | `economicId` | The economic identification number (W-IdNr.), `DE` and 9 digits, a `-` and 5 digits. None by default |
@@ -267,6 +268,28 @@ export const eBilanzExporter: DiProvider<JsonEBilanzExporter> = {
 };
 ```
 
+### Exporting several files
+A program filing the E-Bilanz may read it from several files, such as a configuration and the values. An exporter implementing `EBilanzMultiFileExporterInterface` answers them from `resolveFiles`, and the download is one zip archive of them, named after the fiscal year. A `name` with a `/` puts its file into a folder of the archive. Provide it with `E_BILANZ_EXPORTER_DI_VARIANT` like any other:
+
+```ts
+// src/e-bilanz/ini-csv.e-bilanz-exporter.ts
+import { Windows1252Utilities } from 'zibri';
+import { EBilanzContent, EBilanzExportFile, EBilanzMultiFileExporterInterface } from 'zibri/plugin/bookkeeping';
+
+export class IniCsvEBilanzExporter implements EBilanzMultiFileExporterInterface {
+    readonly name: string = 'ini-csv';
+
+    resolveFiles(eBilanz: EBilanzContent): EBilanzExportFile[] {
+        return [
+            { name: 'e-bilanz.ini', data: Windows1252Utilities.encode(`[Allgemein]\nTaxonomie=${eBilanz.taxonomyVersion}\n`) },
+            { name: 'e-bilanz.csv', data: Windows1252Utilities.encode('Konto;Betrag\n') }
+        ];
+    }
+}
+```
+
+`Windows1252Utilities.encode` writes the files a Windows program reads, refusing a character Windows-1252 has no byte for with a `409` that names it.
+
 ### Downloading the XBRL
 XBRL is the format the tax administration takes the E-Bilanz in: an instance document stating each value as a fact of a concept of the taxonomy, for a period (its context) and in a unit. `XbrlEBilanzExporter` writes it for the version the E-Bilanz is stated in. Register it with `E_BILANZ_EXPORTER_DI_VARIANT`:
 
@@ -303,6 +326,9 @@ curl https://api.example.com/e-bilanz/fiscal-years/1e7d5c4b-3a21-4f20-9b6a-8d4e3
     -H 'x-tenant-id: 6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f' \
     -F 'protocol=@transmission-protocol-2026.pdf'
 ```
+
+### Recording an E-Bilanz filed elsewhere
+Books taken over from another program hold fiscal years whose E-Bilanz was filed before, such as by a tax advisor. `recordFiledElsewhere(fiscalYearId, protocol, actingUserId, transaction)` of `ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.E_BILANZ_SERVICE` records it, with the transmission protocol or `undefined` for none at hand, as an archived `EBilanzFiling` of the kind `filed-elsewhere`. Given the transaction that closes the fiscal year, such as of an import, the closing and the record are written both or neither. The fiscal year counts as filed: its obligation is fulfilled, nothing prepares it as an original, so nothing sends it, and a preparation [corrects it](#correcting-a-filed-fiscal-year), naming the record in `correctsFilingId`. A fiscal year that is open, or that has a record of its E-Bilanz already, is refused with a `409`: an E-Bilanz prepared here and filed with another program is recorded as filed by hand, as above.
 
 ## Sending the E-Bilanz
 A transmitter sends the E-Bilanz to the tax administration, such as through ERiC with a manufacturer id of your own. None is registered for you: provide one `EBilanzTransmitterInterface` with `E_BILANZ_TRANSMITTER_DI_VARIANT`. It gets the content prepared and the ELSTER certificate of the tenant, and answers whether the transmission was accepted, the id ERiC gave it (its TransferTicket), its protocol and the messages of the tax administration:
@@ -368,7 +394,7 @@ A frontend polls `GET /fiscal-years/:id` after sending, every few seconds, until
 A transmitter that answers after its timeout has its answer recorded all the same, and the transmission takes its status. A running transmission holds a [lease](../glossary.md#lease) on its fiscal year, which its instance renews. A transmission without a result whose instance stopped holds none, and is recorded as `unknown` the next time the records are read. One still running on another instance is left alone.
 
 ### Telling what was not sent
-A transmitter throws `EBilanzNotSentError` when it knows nothing reached the tax administration, such as when the certificate could not be read or the program sending it never started. The transmission is `failed` with `mayHaveBeenSent` false, and can be sent again. Any other error records it as one that may have been sent. Pass what failed as the `cause` of the error: the record keeps its `paragraphs`, and those of each cause below it.
+A transmitter throws `EBilanzNotSentError` when it knows nothing reached the tax administration, such as when the certificate could not be read or the program sending it never started. The transmission is `failed` with `mayHaveBeenSent` false, and can be sent again. Any other error records it as one that may have been sent. Pass what failed as the `cause` of the error: the record keeps its `paragraphs`, and those of each cause below it. A diagnosis of several paragraphs, such as what went wrong and what to do about it, is passed as an array, `new EBilanzNotSentError(['The certificate could not be opened.', 'Check its PIN.'])`, and kept as passed. A message of one string is split into its lines.
 
 The `signal` of `EBilanzTransmissionOptions` aborts once the transmission took longer than `transmissionTimeoutInMs` of `ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.OPTIONS_INPUT`, 30 minutes by default. A transmitter stops what it runs there.
 
@@ -421,7 +447,7 @@ The record of the preparation names the filing it corrects in `correctsFilingId`
 `GET /fiscal-years/:id` answers an `EBilanzState`: the content of the latest preparation, what the E-Bilanz needs as the books state it now with what that preparation took, every record, each transmission with where it stands, whether the latest preparation is current, whether it is filed, its `deadline`, whether a transmitter and a certificate are there and, if not, `transmitterUnavailableReason` saying what enables them, and the exporters. A frontend disables sending with that reason.
 
 ## Knowing the deadline
-`EBilanzConformanceService` applies to a `GmbH`, `UG`, `AG`, `KGaA` or `SE`, which keep balance sheets by their legal form. A fiscal year of another company keeping them names the conformance `e-bilanz` in its `conformances`. Once a fiscal year is closed, `GET /fiscal-years/:id/obligations` of the [bookkeeping controller](./bookkeeping-plugin.md#listing-the-books) answers its E-Bilanz with its `dueOn` and `fulfilledAt`, set once it is transmitted or recorded as filed by hand. The E-Bilanz is filed with the tax return of the calendar year the fiscal year ends in:
+`EBilanzConformanceService` applies to a `GmbH`, `UG`, `AG`, `KGaA` or `SE`, which keep balance sheets by their legal form. A fiscal year of another company keeping them names the conformance `e-bilanz` in its `conformances`. Once a fiscal year is closed, `GET /fiscal-years/:id/obligations` of the [bookkeeping controller](./bookkeeping-plugin.md#listing-the-books) answers its E-Bilanz with its `dueOn` and `fulfilledAt`, set once it is transmitted, or recorded as filed by hand or elsewhere. The E-Bilanz is filed with the tax return of the calendar year the fiscal year ends in:
 
 | Company | Deadline |
 |---|---|

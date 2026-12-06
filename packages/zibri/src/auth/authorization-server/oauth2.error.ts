@@ -53,7 +53,10 @@ export class OAuth2Error extends CustomBodyHttpError {
             case OAuth2ErrorCode.INVALID_TARGET:
             case OAuth2ErrorCode.UNSUPPORTED_TOKEN_TYPE:
             case OAuth2ErrorCode.INVALID_DPOP_PROOF:
-            case OAuth2ErrorCode.USE_DPOP_NONCE: {
+            case OAuth2ErrorCode.USE_DPOP_NONCE:
+            case OAuth2ErrorCode.INVALID_GRANT:
+            case OAuth2ErrorCode.ACCESS_DENIED:
+            case OAuth2ErrorCode.UNSUPPORTED_RESPONSE_TYPE: {
                 return HttpStatus.BAD_REQUEST;
             }
         }

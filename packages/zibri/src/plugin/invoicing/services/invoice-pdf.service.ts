@@ -1,17 +1,22 @@
 import { Inject } from '../../../di/decorators/inject.decorator';
 import { Injectable } from '../../../di/decorators/injectable.decorator';
 import { ZIBRI_DI_TOKENS } from '../../../di/default/zibri-di-tokens.default';
+import { inject } from '../../../di/inject.function';
 import { PdfContentDefinition, PdfColumnDefinition, PdfDocument, PdfDocumentDefinition, PdfUtilities, PdfTableCellDefinition, PdfContentSize, PdfPageSize } from '../../../document/pdf.utilities';
 import { InternalError } from '../../../error-handling/internal-error.model';
 import { type LocalizeServiceInterface } from '../../../localization/localize-service.interface';
 import { LocaleCode } from '../../../localization/models/locale-code.model';
 import { Timezone } from '../../../localization/models/timezone.model';
+import { runInLocale } from '../../../localization/run-in-locale.function';
+import { type TranslationToken } from '../../../localization/translate.function';
 import { BigNumber } from '../../../utilities/number.utilities';
 import { optionalPeer } from '../../../utilities/optional-peer.function';
 import { ZIBRI_INVOICING_PLUGIN_DI_TOKENS } from '../invoicing.tokens';
 import { CompanyInfo } from '../models/company-info.model';
+import { INVOICE_DEFAULT_TEXTS, type InvoiceTextKey } from '../models/invoice-default-texts.model';
 import { InvoiceType } from '../models/invoice-type.enum';
 import { Invoice } from '../models/invoice.model';
+import { type InvoicingOptionsInput } from '../models/invoicing-options-input.model';
 import { type InvoicingOptions } from '../models/invoicing-options.model';
 import { Vat } from '../models/vat.model';
 import { type CompanyInfoServiceInterface } from './company-info-service.interface';
@@ -60,6 +65,9 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
             pageSize ?? this.options.pageSize
         );
         const doc: PdfDocument = await PdfUtilities.resolve(documentDefinition);
+        if (conformance != undefined) {
+            await this.getConformanceService(conformance).updateDocument(doc);
+        }
         return doc;
     }
 
@@ -79,45 +87,65 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
         timezone: Timezone,
         pageSize: PdfPageSize = this.options.pageSize
     ): Promise<PdfDocumentDefinition> {
-        await validateInvoiceTotal(invoice, this.invoiceCalcService, this.localizeService);
-        const taxGroups: Vat[] = await this.getTaxGroups(invoice);
-        // the company of the invoice's own tenant, whichever tenant asks for its pdf
-        const company: CompanyInfo = await this.companyInfoService.resolveCompanyInfo(invoice.tenantId);
-        const res: PdfDocumentDefinition = {
-            info: {
-                producer: company.fullName
-            },
-            pageSize,
-            pageMargins: [40, 40, 40, 70],
-            defaultStyle: { font: this.options.font },
-            attachments: [],
-            version: '1.7',
-            subset: 'PDF/A-3',
-            images: this.options.images,
-            header: this.getHeader(company),
-            content: [
-                this.getLetterhead(invoice, company),
-                {
-                    // the defaults for options written out whole for 3.2, which have none
-                    text: invoice.type === InvoiceType.CREDIT_NOTE
-                        ? this.options.creditNoteHeadline ?? 'Credit note'
-                        : this.options.headline,
-                    fontSize: this.options.headlineFontSize,
-                    margin: [0, 10, 0, 10],
-                    bold: true
+        // the texts of the plugin in the locale of the invoice, whichever locale the request asking for it is in
+        return await runInLocale(locale, async () => {
+            await validateInvoiceTotal(invoice, this.invoiceCalcService, this.localizeService);
+            const taxGroups: Vat[] = await this.getTaxGroups(invoice);
+            // the company of the invoice's own tenant, whichever tenant asks for its pdf
+            const company: CompanyInfo = await this.companyInfoService.resolveCompanyInfo(invoice.tenantId);
+            const res: PdfDocumentDefinition = {
+                info: {
+                    producer: company.fullName
                 },
-                await this.getNumberAndDates(invoice, locale, timezone),
-                ...this.getContentFromParagraphs(invoice.textBeforeItems),
-                await this.getInvoiceItemsTable(invoice, taxGroups, locale),
-                await this.getTotalTable(invoice, taxGroups, locale),
-                ...this.getContentFromParagraphs(invoice.textAfterItems)
-            ],
-            footer: this.getFooter(company)
-        };
-        if (conformance != undefined) {
-            await this.getConformanceService(conformance).updateDocumentDefinition(invoice, res, timezone);
+                pageSize,
+                pageMargins: [40, 40, 40, 70],
+                defaultStyle: { font: this.options.font },
+                attachments: [],
+                version: '1.7',
+                subset: 'PDF/A-3',
+                images: this.options.images,
+                header: this.getHeader(company),
+                content: [
+                    this.getLetterhead(invoice, company),
+                    {
+                        text: this.getHeadline(invoice),
+                        fontSize: this.options.headlineFontSize,
+                        margin: [0, 10, 0, 10],
+                        bold: true
+                    },
+                    await this.getNumberAndDates(invoice, locale, timezone),
+                    ...this.getContentFromParagraphs(invoice.textBeforeItems),
+                    await this.getInvoiceItemsTable(invoice, taxGroups, locale),
+                    await this.getTotalTable(invoice, taxGroups, locale),
+                    ...this.getContentFromParagraphs(invoice.textAfterItems)
+                ],
+                footer: this.getFooter(company)
+            };
+            if (conformance != undefined) {
+                await this.getConformanceService(conformance).updateDocumentDefinition(invoice, res, timezone);
+            }
+            return res;
+        });
+    }
+
+    /**
+     * Resolves a text of the invoicing options to print: the one the application set, or the one of the plugin in the
+     * locale the pdf is rendered in.
+     * @param key - The text.
+     * @returns The text.
+     */
+    protected resolveText(key: InvoiceTextKey): string {
+        const value: string | undefined = this.options[key];
+        const fallback: TranslationToken = INVOICE_DEFAULT_TEXTS[key];
+        // the default is the English text of the plugin, which an application can set as well, and is then printed as
+        // set. Read when used, as a class of your own extending this calls the constructor with the parameters it has
+        const input: InvoicingOptionsInput = inject(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.OPTIONS_INPUT);
+        if (value != undefined && (value !== fallback.source || input[key] != undefined)) {
+            return value;
         }
-        return res;
+        // the locale runInLocale runs the rendering in
+        const locale: LocaleCode = this.localizeService.resolveSupportedLocale(inject(ZIBRI_DI_TOKENS.CURRENT_REQUEST_CONTEXT));
+        return fallback.getValue(locale);
     }
 
     /**
@@ -172,9 +200,9 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
             const totalBeforeTax: BigNumber = await this.invoiceCalcService.getTotalBeforeTax(invoice);
             return [
                 [
-                    this.options.totalLabel,
+                    this.resolveText('totalLabel'),
                     this.localizeService.formatPrice(
-                        totalBeforeTax,
+                        this.getPrintedAmount(invoice, totalBeforeTax),
                         { currency: invoice.currency, locale }
                     )
                 ]
@@ -183,9 +211,9 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
         const totalBeforeTax: BigNumber = await this.invoiceCalcService.getTotalBeforeTax(invoice);
         const res: PdfTableCellDefinition[][] = [
             [
-                this.options.totalBeforeTaxLabel,
+                this.resolveText('totalBeforeTaxLabel'),
                 this.localizeService.formatPrice(
-                    totalBeforeTax,
+                    this.getPrintedAmount(invoice, totalBeforeTax),
                     { currency: invoice.currency, locale }
                 )
             ]
@@ -193,9 +221,9 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
         for (const group of taxGroups) {
             const totalTaxOfGroup: BigNumber = await this.invoiceCalcService.getTotalTaxForTaxGroup(invoice, group, true);
             res.push([
-                `${this.localizeService.formatPercent(group.rate, { locale })} ${this.options.taxLabel}`,
+                `${this.localizeService.formatPercent(group.rate, { locale })} ${this.resolveText('taxLabel')}`,
                 this.localizeService.formatPrice(
-                    totalTaxOfGroup,
+                    this.getPrintedAmount(invoice, totalTaxOfGroup),
                     { currency: invoice.currency, locale }
                 )
             ]);
@@ -203,9 +231,9 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
 
         const totalAfterTax: BigNumber = await this.invoiceCalcService.getTotalAfterTax(invoice);
         res.push([
-            this.options.totalAfterTaxLabel,
+            this.resolveText('totalAfterTaxLabel'),
             this.localizeService.formatPrice(
-                totalAfterTax,
+                this.getPrintedAmount(invoice, totalAfterTax),
                 { currency: invoice.currency, locale }
             )
         ]);
@@ -250,12 +278,12 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
                     item.name,
                     amount,
                     this.localizeService.formatPrice(
-                        item.price,
+                        this.getPrintedAmount(invoice, new BigNumber(item.price)),
                         { currency: invoice.currency, locale }
                     ),
                     item.vat.rate ? this.localizeService.formatPercent(item.vat.rate, { locale }) : '-',
                     this.localizeService.formatPrice(
-                        totalPricePreTax.toNumber(),
+                        this.getPrintedAmount(invoice, totalPricePreTax).toNumber(),
                         { currency: invoice.currency, locale }
                     )
                 ]);
@@ -265,10 +293,10 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
                     item.name,
                     amount,
                     this.localizeService.formatPrice(
-                        item.price, { currency: invoice.currency, locale }
+                        this.getPrintedAmount(invoice, new BigNumber(item.price)), { currency: invoice.currency, locale }
                     ),
                     this.localizeService.formatPrice(
-                        totalPricePreTax.toNumber(),
+                        this.getPrintedAmount(invoice, totalPricePreTax).toNumber(),
                         { currency: invoice.currency, locale }
                     )
                 ]);
@@ -285,26 +313,26 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
     protected getInvoiceItemsHeaders(taxGroups: Vat[]): PdfTableCellDefinition[] {
         const headers: PdfTableCellDefinition[] = [
             {
-                text: this.options.itemNameLabel,
+                text: this.resolveText('itemNameLabel'),
                 bold: true
             },
             {
-                text: this.options.itemAmountLabel,
+                text: this.resolveText('itemAmountLabel'),
                 bold: true
             },
             {
-                text: this.options.itemSinglePriceLabel,
+                text: this.resolveText('itemSinglePriceLabel'),
                 bold: true
             }
         ];
         if (taxGroups.length) {
             headers.push({
-                text: this.options.taxLabel,
+                text: this.resolveText('taxLabel'),
                 bold: true
             });
         }
         headers.push({
-            text: this.options.itemTotalPriceLabel,
+            text: this.resolveText('itemTotalPriceLabel'),
             bold: true
         });
         return headers;
@@ -332,27 +360,23 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
      * @returns The content containing the invoice number and the date, performance date and due date.
      */
     protected getNumberAndDates(invoice: Invoice, locale: LocaleCode, timezone: Timezone): PdfContentDefinition {
-        const numberLabel: string = invoice.type === InvoiceType.CREDIT_NOTE
-            // the defaults for options written out whole for 3.2, which have none
-            ? this.options.creditNoteNumberLabel ?? 'Credit note no.'
-            : this.options.invoiceNumberLabel;
         const invoiceNumberColumn: PdfColumnDefinition = [
             {
-                text: `${numberLabel}: ${invoice.number}`,
+                text: `${this.getNumberLabel(invoice)}: ${invoice.number}`,
                 alignment: 'left'
             },
             ...(invoice.precedingInvoices ?? []).map((reference): PdfContentDefinition => {
                 const date: string = this.localizeService.formatDate(reference.date, 'date', { locale, timezone });
                 return {
-                    text: `${this.options.precedingInvoiceLabel ?? 'Preceding invoice'}: ${reference.number}, ${date}`,
+                    text: `${this.resolveText('precedingInvoiceLabel')}: ${reference.number}, ${date}`,
                     alignment: 'left'
                 };
             }),
-            {
-                text: this.options.invoiceNumberNotice,
-                fontSize: 8,
-                italics: true
-            }
+            ...this.getSupplierTaxIds(invoice),
+            // a credit note is paid back rather than paid, so neither the notice nor a due date is printed on it
+            ...this.isCreditNote(invoice)
+                ? []
+                : [{ text: this.resolveText('invoiceNumberNotice'), fontSize: 8, italics: true }]
         ];
         const invoiceDate: string = this.localizeService.formatDate(
             invoice.date,
@@ -361,29 +385,38 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
         );
         const dateColumn: PdfColumnDefinition = [
             {
-                text: `${this.options.dateLabel}: ${invoiceDate}`,
+                text: `${this.resolveText('dateLabel')}: ${invoiceDate}`,
                 alignment: 'right'
             }
         ];
-        if (this.options.showPerformanceDate) {
+        // a period is stated whenever there is one, as it is what the invoice is for: the Leistungszeitraum § 14 UStG asks
+        if (invoice.performancePeriod != undefined) {
+            const start: string = this.localizeService.formatDate(invoice.performancePeriod.start, 'date', { locale, timezone });
+            const end: string = this.localizeService.formatDate(invoice.performancePeriod.end, 'date', { locale, timezone });
+            dateColumn.push({
+                text: `${this.resolveText('performancePeriodLabel')}: ${start} – ${end}`,
+                alignment: 'right'
+            });
+        }
+        else if (this.options.showPerformanceDate) {
             const performanceDate: string = this.localizeService.formatDate(
                 invoice.performanceDate,
                 'date',
                 { locale, timezone }
             );
             dateColumn.push({
-                text: `${this.options.performanceDateLabel}: ${performanceDate}`,
+                text: `${this.resolveText('performanceDateLabel')}: ${performanceDate}`,
                 alignment: 'right'
             });
         }
-        if (this.options.showDueDate) {
+        if (this.options.showDueDate && !this.isCreditNote(invoice)) {
             const dueDate: string = this.localizeService.formatDate(
                 invoice.dueDate,
                 'date',
                 { locale, timezone }
             );
             dateColumn.push({
-                text: `${this.options.dueDateLabel}: ${dueDate}`,
+                text: `${this.resolveText('dueDateLabel')}: ${dueDate}`,
                 alignment: 'right'
             });
         }
@@ -393,6 +426,75 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
                 dateColumn
             ]
         };
+    }
+
+    /**
+     * Gets an amount as the pdf prints it: negative on a credit note, which takes back what its invoice billed, and as it
+     * is on an invoice. The credit note itself keeps its amounts positive.
+     * @param invoice - The invoice or credit note.
+     * @param amount - The amount.
+     * @returns The amount to print.
+     */
+    protected getPrintedAmount(invoice: Invoice, amount: BigNumber): BigNumber {
+        // a zero stays one, rather than printed as -0
+        return this.isCreditNote(invoice) && !amount.isZero() ? amount.negated() : amount;
+    }
+
+    private isCreditNote(invoice: Invoice): boolean {
+        return invoice.type === InvoiceType.CREDIT_NOTE;
+    }
+
+    /**
+     * Gets the headline of the invoice, by its type and whether it is self-billed.
+     * @param invoice - The invoice.
+     * @returns The headline.
+     */
+    protected getHeadline(invoice: Invoice): string {
+        // the defaults for options written out whole for an earlier release, which have none
+        if (invoice.type === InvoiceType.CREDIT_NOTE) {
+            return invoice.selfBilled === true
+                ? this.resolveText('selfBilledCreditNoteHeadline')
+                : this.resolveText('creditNoteHeadline');
+        }
+        return invoice.selfBilled === true ? this.resolveText('selfBilledHeadline') : this.resolveText('headline');
+    }
+
+    /**
+     * Gets the label of the invoice's number, by its type and whether it is self-billed.
+     * @param invoice - The invoice.
+     * @returns The label.
+     */
+    protected getNumberLabel(invoice: Invoice): string {
+        // the defaults for options written out whole for an earlier release, which have none
+        if (invoice.type === InvoiceType.CREDIT_NOTE) {
+            return this.resolveText('creditNoteNumberLabel');
+        }
+        return invoice.selfBilled === true
+            ? this.resolveText('selfBilledNumberLabel')
+            : this.resolveText('invoiceNumberLabel');
+    }
+
+    /**
+     * Gets the tax number and VAT number of the supplier of a self-billed invoice: the customer, whose numbers it
+     * states as an invoice states those of its issuer.
+     * @param invoice - The invoice.
+     * @returns A line for each number the customer has, none for an invoice that is not self-billed.
+     */
+    protected getSupplierTaxIds(invoice: Invoice): PdfContentDefinition[] {
+        if (invoice.selfBilled !== true) {
+            return [];
+        }
+        const res: PdfContentDefinition[] = [];
+        // the defaults for options written out whole for an earlier release, which have none
+        if (invoice.customerAddressData.taxNumber) {
+            const label: string = this.resolveText('supplierTaxNumberLabel');
+            res.push({ text: `${label} ${invoice.customerAddressData.taxNumber}`, alignment: 'left' });
+        }
+        if (invoice.customerAddressData.vatNumber) {
+            const label: string = this.resolveText('supplierVatNumberLabel');
+            res.push({ text: `${label} ${invoice.customerAddressData.vatNumber}`, alignment: 'left' });
+        }
+        return res;
     }
 
     /**
@@ -472,8 +574,8 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
                 text: `${company.address.postcode} ${company.address.city}`,
                 margin: [0, 0, 0, 10]
             },
-            `${this.options.phoneLabel}: ${company.phone}`,
-            `${this.options.emailLabel}: ${company.email}`
+            `${this.resolveText('phoneLabel')}: ${company.phone}`,
+            `${this.resolveText('emailLabel')}: ${company.email}`
         ];
     }
 
@@ -536,7 +638,7 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
     protected getFirstFooterColumn(company: CompanyInfo): PdfColumnDefinition {
         const res: PdfColumnDefinition = [
             {
-                text: this.options.bankDetailsLabel,
+                text: this.resolveText('bankDetailsLabel'),
                 bold: true
             }
         ];
@@ -544,10 +646,10 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
             res.push(company.bankName);
         }
         if (company.iban) {
-            res.push(`${this.options.ibanLabel} ${company.iban}`);
+            res.push(`${this.resolveText('ibanLabel')} ${company.iban}`);
         }
         if (company.bic) {
-            res.push(`${this.options.bicLabel} ${company.bic}`);
+            res.push(`${this.resolveText('bicLabel')} ${company.bic}`);
         }
         return res;
     }
@@ -565,13 +667,13 @@ export class InvoicePdfService implements InvoicePdfServiceInterface<Invoice> {
             }
         ];
         if (company.taxNumber) {
-            res.push(`${this.options.taxNumberLabel} ${company.taxNumber}`);
+            res.push(`${this.resolveText('taxNumberLabel')} ${company.taxNumber}`);
         }
         if (company.taxOffice) {
             res.push(company.taxOffice);
         }
         if (company.ceo) {
-            res.push(`${this.options.ceoLabel} ${company.ceo}`);
+            res.push(`${this.resolveText('ceoLabel')} ${company.ceo}`);
         }
         return res;
     }

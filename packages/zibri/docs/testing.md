@@ -44,6 +44,8 @@ It peer depends on `zibri`, so the framework under test is the copy your applica
 | `startFakeLdapDirectory` | function | Starts a directory inside the test, speaking LDAP over TLS |
 | `FakeLdapDirectory` | class | The running directory: its entries, and the binds and searches it was asked for |
 | `FakeLdapDirectoryOptions`, `FakeLdapEntry`, `FakeLdapBind`, `FakeLdapSearch` | type | Its entries, and what it was asked |
+| `InProcessWebDavServer` | class | A WebDAV server inside the test, at `remote.php/dav/` like a Nextcloud: its `files`, `shares` and `requests`, `createFolder` for a calendar, and `down` for a server that is unavailable. See [writing to a WebDAV server](#writing-to-a-webdav-server) |
+| `InProcessWebDavFile`, `InProcessWebDavShare`, `InProcessWebDavTrashed`, `InProcessWebDavRequest` | type | What it stores and was asked |
 | `TestBrowser` | class | Plays the browser: keeps cookies, follows no redirect on its own |
 | `startPageBrowser` | function | Launches a real Chromium that opens the pages of a test server, see [testing a page in a browser](#testing-a-page-in-a-browser) |
 | `PageBrowser` | class | The running browser: `open`, `findPageErrors` and `close` |
@@ -850,6 +852,56 @@ A bind in the clear is refused, a bind with a name and no password succeeds with
 | `stop()` | Stops the directory |
 | `password` | An option of an entry: the password a bind as it takes |
 | `lockedWith` | An option of an entry: refuses every bind as it, with `invalidCredentials`, `unwillingToPerform` or `constraintViolation` |
+
+## Writing to a WebDAV server
+`InProcessWebDavServer` is a WebDAV server inside the test, below `remote.php/dav/` like a Nextcloud, for what your application writes through a [WebDAV connection](./endpoints/web-dav.md): the [calendar sync](./endpoints/calendar-sync.md), the file mirror and the backups. It listens on `127.0.0.1` over plain http, which a connection of a [tenant](./glossary.md#tenant) reaches only with `allowPrivateNetworks`:
+
+```ts
+// src/__testing__/app.test.ts
+import { afterAll, beforeAll } from '@jest/globals';
+import { defineProvider, ZIBRI_DI_TOKENS } from 'zibri';
+import { InProcessWebDavServer, StartedTestServer, startTestServer } from 'zibri-testing';
+
+import { testApplicationOptions } from './test-application-options';
+
+const nextcloud: InProcessWebDavServer = new InProcessWebDavServer('ada', 'an app password');
+let testServer: StartedTestServer;
+
+beforeAll(async () => {
+    await nextcloud.start();
+    testServer = await startTestServer({
+        application: testApplicationOptions,
+        providers: [
+            ...testApplicationOptions.providers ?? [],
+            defineProvider({
+                token: ZIBRI_DI_TOKENS.WEB_DAV_TENANT_CONNECTION_OPTIONS,
+                useValue: { allowedHosts: ['127.0.0.1'], allowPrivateNetworks: true }
+            })
+        ]
+    });
+    await testServer.start();
+});
+
+afterAll(async () => {
+    await testServer.shutdown();
+    await nextcloud.stop();
+});
+```
+
+Add the connection with the `url`, `username` and `password` of its `connection`, like a user does over `POST /web-dav-connections`, which reaches the folder first. A calendar is a folder, which `createFolder('calendars/ada/projects')` creates, and an event a file in it, which `files` holds by its path below `remote.php/dav/`.
+
+| Member | What it does |
+|---|---|
+| `connection` | The url, username and password of the user |
+| `files`, `shares`, `trashBin` | What it stores, by path, id and the name in the trash bin |
+| `requests` | Every request, in the order it came in |
+| `createFolder(path)` | Creates a folder with the folders above it, like a calendar |
+| `findFilePaths(folder)`, `findFolderPaths(folder)` | The paths of the files and folders below a folder |
+| `edit`, `move`, `addShare`, `deleteShare` | What a user does in the folder, a calendar app or Nextcloud |
+| `down` | Answers every request with a `503`, as a server that is unavailable |
+| `interruptedPuts`, `refusedMoves`, `lockedMoves` | How many of the next puts and moves fail, as a connection that breaks or a storage that refuses |
+| `namesEtagOnPut` | Whether a put is answered with the ETag of what it wrote. `true` |
+| `start()`, `stop()` | Listens on a free port of localhost, and stops |
 
 ## Testing across several instances
 Some behavior exists only with more than one replica: a cron job firing on each of them, an event

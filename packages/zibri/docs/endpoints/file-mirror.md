@@ -57,56 +57,7 @@ Each path is one file, which the newest call writes. Mirroring the same content 
 `findMirroredFiles` finds what was mirrored of a row, a `MirroredFile` per connection and path.
 
 ## Mirroring an invoice once it is issued
-The invoicing plugin hands every invoice a write issues to each [posting](../plugins/invoicing-plugin.md#booking-issued-invoices), in the transaction of the write. A posting of yours mirrors its pdf into the folder of the customer:
-
-```ts
-// src/services/invoice-mirror.posting.ts
-import { FileMirrorServiceInterface, inject, Injectable, PdfDocument, Repository, repositoryTokenFor, RepositoryTransaction, TenantWebDavConnection, WebDavConnectionKind, ZIBRI_DI_TOKENS } from 'zibri';
-import { Invoice, InvoicePdfServiceInterface, InvoicePostingInterface, ZIBRI_INVOICING_PLUGIN_DI_TOKENS } from 'zibri/plugin/invoicing';
-
-@Injectable()
-export class InvoiceMirrorPosting implements InvoicePostingInterface {
-    async postIssuedInvoices(invoices: Invoice[], transaction: RepositoryTransaction): Promise<void> {
-        const pdfService: InvoicePdfServiceInterface<Invoice> = inject(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.INVOICE_PDF_SERVICE);
-        const mirror: FileMirrorServiceInterface = inject(ZIBRI_DI_TOKENS.FILE_MIRROR_SERVICE);
-        const connections: Repository<TenantWebDavConnection> = inject(repositoryTokenFor(TenantWebDavConnection));
-        for (const invoice of invoices) {
-            await inject(ZIBRI_DI_TOKENS.TENANT_SERVICE).runAs(invoice.tenantId, async () => {
-                const nextcloud: TenantWebDavConnection | undefined = await connections.findOne({ where: { kind: WebDavConnectionKind.NEXTCLOUD }, required: false });
-                if (nextcloud == undefined) {
-                    return;
-                }
-                const document: PdfDocument = await pdfService.generateInvoicePdf(invoice, 'de', 'Europe/Berlin', undefined, undefined);
-                document.end();
-                const customer: string = `${invoice.customerAddressData.firstName} ${invoice.customerAddressData.lastName}`;
-                await mirror.mirrorFile({
-                    connectionId: nextcloud.id,
-                    path: `files/accounting/Customers/${customer}/Invoices/${invoice.number}.pdf`, // the folders of your own
-                    content: Buffer.concat(await document.toArray()),
-                    contentType: 'application/pdf',
-                    source: { type: 'invoice', id: invoice.id }
-                }, transaction);
-            });
-        }
-    }
-}
-```
-
-```ts
-// src/providers.ts
-import { defineProvider, InjectionToken } from 'zibri';
-import { INVOICE_POSTING_DI_VARIANT, InvoicePostingInterface } from 'zibri/plugin/invoicing';
-
-import { InvoiceMirrorPosting } from './services/invoice-mirror.posting';
-
-defineProvider({
-    token: new InjectionToken<InvoicePostingInterface>('invoice-mirror-posting'),
-    useClass: InvoiceMirrorPosting,
-    variants: [INVOICE_POSTING_DI_VARIANT]
-})
-```
-
-What a posting throws refuses the write, so a pdf that cannot be rendered keeps the invoice from being issued. The file is written once the invoice is.
+The [invoicing plugin](../plugins/invoicing-plugin.md#mirroring-issued-invoices) mirrors the pdf of each invoice a tenant issues into the folders the tenant chose, in the transaction of the issue. A posting of your own mirrors other files of an invoice the same way, see [booking issued invoices](../plugins/invoicing-plugin.md#booking-issued-invoices).
 
 ## Handling a file somebody changed
 A file is created under `If-None-Match: *`, and written again under `If-Match` of the ETag written last. A file somebody changed in the folder has another ETag, and is left as it is. On a Nextcloud, which names the same ETag for a change in the second of the write before, each file is written with the checksum of what it holds, and a file holding another checksum or none is changed as well. Its `MirroredFile` keeps the version written last and records the conflict, `CHANGED`, with `conflictAt`, and a warning is logged:

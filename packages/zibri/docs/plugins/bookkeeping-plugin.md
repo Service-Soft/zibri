@@ -11,7 +11,7 @@ keywords: [accounting, double entry, double-entry bookkeeping, ledger, journal, 
 | `ZibriBookkeepingPlugin` | class | The plugin for keeping the books |
 | `BookkeepingController` | class | The routes of the settings, accounts, fiscal years, posting rules, entries, expenses, reports and the export, below the path of your controller extending it |
 | `ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS` | DI token | The tokens of the plugin, see [choosing what a tenant without books does](#choosing-what-a-tenant-without-books-does), [the company model](#the-company-model), [posting a source your own way](#posting-a-source-your-own-way) and [holding the books to a law](#holding-the-books-to-a-law) |
-| `BookkeepingPluginOptionsInput`, `BookkeepingPluginOptions` | type, type | `tenantsWithoutBooks` and its `resolveSettingsOf`, the `retention` of the journal, and the `receiptStore` and `receiptRetention` of the receipts, via `ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.OPTIONS_INPUT`. Required |
+| `BookkeepingPluginOptionsInput`, `BookkeepingPluginOptions` | type, type | `tenantsWithoutBooks` and its `resolveSettingsOf`, the `retention` of the journal, the `receiptStore` and `receiptRetention` of the receipts, and the `legalFormsWithoutConformance`, via `ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.OPTIONS_INPUT`. Required |
 | `TenantsWithoutBooks`, `TenantsWithoutBooksOptions`, `ResolveTenantBookkeepingSettings` | type, type, type | `'post-nothing'`, `'refuse'` or `'never'`: what a tenant without bookkeeping settings does, with the function `'never'` takes, see [choosing what a tenant without books does](#choosing-what-a-tenant-without-books-does) |
 | `JournalServiceInterface`, `JournalService` | interface, class | Keeps the settings, posts and reverses entries, adds, changes and closes fiscal years, and checks the books. Replaceable through `ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.JOURNAL_SERVICE` |
 | `BookkeepingReportServiceInterface`, `BookkeepingReportService` | interface, class | Answers the journal, the ledger, the trial balance, the balance sheet, the income statement and the revenue, see [reading the reports](#reading-the-reports). Replaceable through `ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.REPORT_SERVICE` |
@@ -25,10 +25,11 @@ keywords: [accounting, double entry, double-entry bookkeeping, ledger, journal, 
 | `BookkeepingExportFile`, `BookkeepingExportTable`, `BookkeepingExportDocument` | type, type, type | A file of an export: a table with its columns and rows, or a document from the archive |
 | `BookkeepingExportColumn`, `BookkeepingExportColumnType`, `BookkeepingExportForeignKey`, `BookkeepingExportValue` | type, enum, type, type | A column of a table, `NUMBER`, `TEXT` or `DAY`, a column holding the ids of another table, and a value of a row |
 | `BookkeepingConformanceServiceInterface`, `BookkeepingConformance` | interface, type | A service holding the books to the rules of a law, and its name, see [holding the books to a law](#holding-the-books-to-a-law) |
-| `HgbCorporationConformanceService` | class | The HGB for a GmbH, UG, AG, KGaA or SE: its company and register in the settings, its size class, the forms of its statements, and the note below the balance sheet of a micro corporation. Registered for you |
+| `HgbCorporationConformanceService` | class | The HGB for a GmbH, UG, AG, KGaA, SE or GmbH & Co. KG: its company and register in the settings, its size class, the forms of its statements, and the note below the balance sheet of a micro corporation. Registered for you |
 | `UgConformanceService`, `UgLegalReserve` | class, type | The legal reserve of a UG, § 5a (3) GmbHG, on the accounts its posting rules name, and what it resolves to. Registered for you |
+| `UstgSmallBusinessConformanceService` | class | A small business of § 19 UStG, which deducts no input tax, for the fiscal years naming it. Registered for you |
 | `HgbSizeClass`, `HGB_SIZE_CLASS_THRESHOLDS`, `HgbSizeClassThresholds`, `HgbSizeThreshold` | enum, constant, type, type | The size classes of § 267 and § 267a HGB, their thresholds by the fiscal years they apply to, and the limits of one class |
-| `HGB_BALANCE_SHEET`, `HGB_SMALL_BALANCE_SHEET`, `HGB_MICRO_BALANCE_SHEET`, `HGB_INCOME_STATEMENT`, `HGB_MICRO_INCOME_STATEMENT`, `HGB_STATEMENT_STRUCTURES` | constant | The forms of the statements of the HGB, see [mapping accounts to the statements](#mapping-accounts-to-the-statements), and all of them, which `ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.STATEMENT_STRUCTURES` holds by default |
+| `HGB_BALANCE_SHEET`, `HGB_SMALL_BALANCE_SHEET`, `HGB_MICRO_BALANCE_SHEET`, `HGB_PARTNERSHIP_BALANCE_SHEET`, `HGB_SMALL_PARTNERSHIP_BALANCE_SHEET`, `HGB_PARTNERSHIP_EQUITY`, `HGB_INCOME_STATEMENT`, `HGB_MICRO_INCOME_STATEMENT`, `HGB_STATEMENT_STRUCTURES` | constant | The forms of the statements of the HGB, see [mapping accounts to the statements](#mapping-accounts-to-the-statements), and all of them, which `ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.STATEMENT_STRUCTURES` holds by default |
 | `BookkeepingStatementStructure`, `BookkeepingStatementPositionDefinition`, `BookkeepingBalanceSide` | type, type, type | The form of a statement as data, a position of it, and `'debit'` or `'credit'`, the side whose balance counts positive |
 | `BookkeepingStatement`, `BookkeepingStatementPosition`, `BookkeepingAccountAmount`, `BookkeepingStatementType` | class, class, class, enum | A statement of a fiscal year in one form, a position of it with its amount, what one account adds to a report, and `BALANCE_SHEET` or `INCOME_STATEMENT` |
 | `BookkeepingJournalReport`, `BookkeepingLedgerReport`, `BookkeepingLedgerLine` | class, class, class | The journal of a range, the ledger of an account, and a line of the ledger with the balance after it |
@@ -46,11 +47,12 @@ keywords: [accounting, double entry, double-entry bookkeeping, ledger, journal, 
 | `ExpenseBankMatcher`, `AccountBankMatcher` | class, class | The matchers of expenses and of accounts, which the bank plugin asks for suggestions. Registered for you |
 | `BookkeepingSettings`, `BookkeepingSettingsCreateData` | entity, type | The settings of the books of a tenant, one row at most: its `currency`, the history of its `legalForms` and its `company`. And what creates them. Stored by `ZibriBookkeepingPlugin` |
 | `NewBookkeepingSettings`, `BookkeepingSettingsChange` | class, class | What `POST /settings` takes, and what `PATCH /settings` takes: a `currency`, a `legalForm` to append and a `company` to replace, each unchanged when absent |
+| `GERMAN_CORPORATION_LEGAL_FORMS`, `GERMAN_CORPORATION_AND_CO_LEGAL_FORMS` | constant, constant | The legal forms of a German corporation, `GmbH`, `UG`, `AG`, `KGaA` and `SE`, and those of a corporation & co., a partnership held to its rules, `GmbH & Co. KG`, as `HgbCorporationConformanceService` applies to them. Also exported by `zibri-contract`, for a frontend |
 | `BookkeepingLegalForm` | class | A legal form of the tenant from a day on: `legalForm` and `validFrom`, as the `legalForms` of `POST /settings` and the `legalForm` of `PATCH /settings` take it |
 | `BookkeepingAccount`, `BookkeepingAccountCreateData` | entity, type | An account of the books: its `number`, `name`, `type`, `statementPosition`, `creditStatementPosition` and `closedAt`. And what creates one. Stored by `ZibriBookkeepingPlugin` |
 | `BookkeepingAccountType` | enum | `ASSET`, `LIABILITY`, `EQUITY`, `REVENUE` and `EXPENSE`: what an account holds |
 | `skr03ChartOfAccounts`, `skr04ChartOfAccounts`, `ChartOfAccounts` | constant, constant, type | The SKR 03 and the SKR 04 as data, as valid for 2026, each account mapped to the full HGB statements, and the shape of a chart: its `id`, `name` and `accounts`, see [seeding a chart of accounts](#seeding-a-chart-of-accounts) |
-| `FiscalYear`, `FiscalYearCreateData` | entity, type | A fiscal year of the books: its `start` and `end`, `closedAt`, the `conformances` it names, its `averageEmployees`, `balanceSheetNote`, `founded` and `previousSizeClass`, and the `lastSequence` of its entries. And what creates one. Stored by `ZibriBookkeepingPlugin` |
+| `FiscalYear`, `FiscalYearCreateData` | entity, type | A fiscal year of the books: its `start` and `end`, `closedAt`, the `conformances` and `additionalConformances` it names, its `averageEmployees`, `balanceSheetNote`, `founded` and `previousSizeClass`, and the `lastSequence` of its entries. And what creates one. Stored by `ZibriBookkeepingPlugin` |
 | `FiscalYearChange`, `FiscalYearEntrySourceType` | class, enum | What `PATCH /fiscal-years/:id` takes, and the `sourceType` of the entries closing and opening a fiscal year |
 | `JournalEntry` | entity | A posted entry: its fiscal year, `sequence`, document and posting day, text, who posted it, the entry it reverses and what created it. Archived by `ZibriBookkeepingPlugin` |
 | `JournalEntryLine` | entity | A line of an entry: the account, the `debit` or the `credit`, and its `role`. Archived by `ZibriBookkeepingPlugin` |
@@ -70,9 +72,10 @@ keywords: [accounting, double entry, double-entry bookkeeping, ledger, journal, 
 | `BookkeepingVerification`, `BookkeepingVerificationProblem` | class, class | What checking the books of a tenant found, and each problem, naming its entry or line |
 | `PostingRuleSet`, `PostingRuleSetCreateData` | entity, type | The posting `rules` of a fiscal year from the day `validFrom`. And what creates one. Stored by `ZibriBookkeepingPlugin` |
 | `PostingRules`, `NewPostingRuleSet` | class, class | The accounts the postings are booked on, as `PUT /posting-rule-sets/:id` takes them, and what `POST /posting-rule-sets` takes |
-| `PostingRuleRevenueAccount`, `PostingRuleTaxAccount`, `PostingRuleBankAccount` | class, class, class | A rule of the revenue of a VAT category and rate, of an account per VAT rate, and of the account of a bank account |
+| `PostingRuleVatCategoryAccount`, `PostingRuleRevenueAccount`, `PostingRulePurchaseAccount`, `PostingRuleTaxAccount`, `PostingRuleBankAccount` | class, class, class, class, class | A rule of an account per VAT category and rate, the one of the revenue of an invoice and the one of the purchase of a self-billed invoice, of an account per VAT rate, and of the account of a bank account |
 | `PostingSource`, `PostingSourceType` | type, enum | What `postFor` posts, and its kind as the `sourceType` of the entry: `invoicing.invoice`, `invoicing.credit-note`, `bookkeeping.expense` or `bank.match` |
 | `Expense`, `ExpenseCreateData` | entity, type | An invoice received or a receipt: its supplier, document, totals per VAT rate, account and receipt, when it was recorded and what posted it. And what creates one. Stored by `ZibriBookkeepingPlugin` |
+| `ExpenseDetails` | class | An expense as the routes of `/bookkeeping/expenses` answer it, with `correctedByExpenseId`, the id of the expense that corrects it, or null |
 | `ExpenseData`, `ExpenseSupplier`, `ExpenseTaxTotal` | class, class, class | What `POST /expenses` takes, who issued the document, and the amounts of one VAT rate |
 | `ExpenseFilter` | type | Which expenses `findExpenses` answers: those a `search` finds by their document number or the name of their supplier |
 | `ExpenseReceipt`, `ExpenseReceiptUpload`, `ExpenseReceiptFile` | entity, class, type | The document of an expense with its file, what `POST /expense-receipts` takes, and what `createReceipt` takes. Archived by `ZibriBookkeepingPlugin` |
@@ -83,6 +86,8 @@ keywords: [accounting, double entry, double-entry bookkeeping, ledger, journal, 
 | `JournalEntryUtilities` | class | The lines of entries: what a valid entry holds, and the lines of a reversal, a closing and an opening |
 | `BookedJournalEntryLine`, `ClosingJournalEntryLine` | type, type | A line as it is booked, its `accountId`, `debit` and `credit`, and a line of a closing entry, which has its `role` as well |
 | `ZIBRI_BOOKKEEPING_PERMISSIONS`, `ZibriBookkeepingPermissions` | constant, constant | The tenant permissions of the routes, to spread into yours, and the same by name |
+| `provideBookkeepingMcpTools`, `BOOKKEEPING_MCP_TOOLS`, `findBookkeepingAccountsTool`, `findExpensesTool`, `findJournalEntriesTool`, `getFiscalYearReportsTool`, `getRevenueTool` | function, constant, constant, constant, constant, constant, constant | Provides the MCP tools of the plugin, and the tools, see [working with an AI assistant](#working-with-an-ai-assistant) |
+| `AssistantExpense`, `FindBookkeepingAccountsInput`, `FoundBookkeepingAccounts`, `FindExpensesInput`, `FoundExpenses`, `FindJournalEntriesInput`, `FiscalYearReportsInput`, `FiscalYearReports`, `RevenueInput` | class | What the MCP tools take and answer |
 | `ZIBRI_BOOKKEEPING_PLATFORM_PERMISSIONS`, `ZibriBookkeepingPlatformPermissions` | constant, constant | The platform permissions of the routes, for the books of every tenant, and the same by name |
 
 `zibri-contract` has the models of the routes for your frontend, such as `JournalEntryDetailsModel`, `NewJournalEntryModel`, `PostingRuleSetModel`, `ExpenseModel`, `BookkeepingStatementModel` and `BookkeepingStatementFormChoicesModel`, `JournalEntryQueryModel` for the query of `GET /entries` and `JournalEntryPageModel` for its answer, `BookkeepingAccountQueryModel` for the query of `GET /accounts`, `ExpenseQueryModel` for the query of `GET /expenses`, `BookkeepingAccountType`, `BookkeepingStatementType` and the permissions.
@@ -192,6 +197,11 @@ curl https://api.example.com/bookkeeping/settings \
 
 `createSettings` of the journal service does the same from your own code. Creating them a second time is refused with a `409`. Every amount of the books is in their currency, with its minor units, such as 2 decimals for EUR. The conformances of each legal form of the history check the settings: a corporation names the `name`, `seat`, `registerCourt` and `registerNumber` of its company, § 264 (1a) HGB, and settings without them are refused with a `400`. A company of another legal form names what it has, or none.
 
+A legal form is known when a registered [conformance](#writing-a-conformance-of-your-own) applies to it, as those registered by default do to `GmbH`, `UG`, `AG`, `KGaA`, `SE` and `GmbH & Co. KG`, or when `legalFormsWithoutConformance` of the options names it as one without rules of its own. `legalFormsWithoutConformance` names `e.K.`, `GbR`, `OHG`, `KG`, `PartG` and `PartG mbB` by default. A list of your own replaces it. Settings with a legal form that is not known are stored, and a warning naming the legal form is logged.
+
+> [!WARNING]
+> The books of a legal form that is not known are kept to no rules of a legal form. A mistyped one, such as `UG (haftungsbeschränkt)` for `UG`, leaves out the legal reserve of a UG and the forms of the statements of a corporation.
+
 `PATCH /settings` changes the settings, and `updateSettings` of the journal service does the same from your own code. A property the change leaves out stays as it is:
 
 | Property | What it does |
@@ -276,10 +286,23 @@ The balance sheet and the income statement are made of positions, such as the tr
 | `HGB_BALANCE_SHEET` | `hgb.balance-sheet` | The full balance sheet of a corporation, § 266 (2) and (3) HGB |
 | `HGB_SMALL_BALANCE_SHEET` | `hgb.balance-sheet.small` | The shortened balance sheet of a small corporation, § 266 (1) sentence 3 HGB: the positions with letters and Roman numerals |
 | `HGB_MICRO_BALANCE_SHEET` | `hgb.balance-sheet.micro` | The shortened balance sheet of a micro corporation (Kleinstkapitalgesellschaft), § 266 (1) sentence 4 HGB: the positions with letters |
+| `HGB_PARTNERSHIP_BALANCE_SHEET` | `hgb.balance-sheet.partnership` | The full balance sheet of a partnership without a natural person liable without limit, such as a GmbH & Co. KG, § 264c (2) HGB: that of a corporation, with the equity of `HGB_PARTNERSHIP_EQUITY` |
+| `HGB_SMALL_PARTNERSHIP_BALANCE_SHEET` | `hgb.balance-sheet.partnership.small` | The shortened balance sheet of a small one: that of a small corporation, with the equity of `HGB_PARTNERSHIP_EQUITY` |
 | `HGB_INCOME_STATEMENT` | `hgb.income-statement` | The full income statement by the nature of expense method (Gesamtkostenverfahren), § 275 (2) HGB |
 | `HGB_MICRO_INCOME_STATEMENT` | `hgb.income-statement.micro` | The shortened income statement of a micro corporation, § 275 (5) HGB |
 
 Accounts are mapped to the positions of the full forms alone, to those without positions below them. Each position of a shortened form adds up positions of the full one, so one mapping serves every form, and the E-Bilanz maps the same positions.
+
+The equity of a partnership, `HGB_PARTNERSHIP_EQUITY`, adds up the equity of the full balance sheet as § 264c (2) HGB names it:
+
+| Id | Position | Adds up |
+|---|---|---|
+| `equity-and-liabilities.A.I` | Kapitalanteile | `equity-and-liabilities.A.I` |
+| `equity-and-liabilities.A.II` | Rücklagen | `equity-and-liabilities.A.II` and `equity-and-liabilities.A.III` |
+| `equity-and-liabilities.A.III` | Gewinnvortrag/Verlustvortrag | `equity-and-liabilities.A.IV` |
+| `equity-and-liabilities.A.IV` | Jahresüberschuss/Jahresfehlbetrag | `equity-and-liabilities.A.V` |
+
+So the capital accounts of the partners are mapped to `equity-and-liabilities.A.I`, and their reserves to `equity-and-liabilities.A.II` or one of `equity-and-liabilities.A.III`.
 
 The id of a position of the full balance sheet is its side followed by its numbering in § 266 HGB: `assets` for the assets (Aktiva) and `equity-and-liabilities` for the equity and liabilities (Passiva), then the letter, the Roman numeral and the number, each after a dot. The id of a position of the full income statement is `income-statement` followed by its number in § 275 (2) HGB, and a letter for the parts of a number. The ids are stable: a chart of accounts maps to them.
 
@@ -619,7 +642,7 @@ export async function resolveAnnualStatements(fiscalYearId: string): Promise<Boo
 }
 ```
 
-A statement without a `form` is in the form the [conformances](#holding-the-books-to-a-law) of its fiscal year resolve, such as the shortened forms of a micro corporation, or the full form when none does. `resolveStatementForms` answers which. `resolveStatementFormChoices`, and `GET /fiscal-years/:id/statement-forms`, answer that form as `applies` beside every form the statement can be shown in, each structure of its type with its `id` and its `name` in the locale of the request, for a frontend to choose from:
+A statement without a `form` is in the form the [conformances](#holding-the-books-to-a-law) of its fiscal year resolve, such as the shortened forms of a micro corporation, or the full form when none does. `resolveStatementForms` answers which. `resolveStatementFormChoices`, and `GET /fiscal-years/:id/statement-forms`, answer that form as `applies` beside every form the statement can be shown in, each structure of its type the conformances offer with its `id` and its `name` in the locale of the request, for a frontend to choose from. A form named that is not offered is refused with a `400`, but a full form, which every other rolls up from:
 
 ```json
 {
@@ -700,6 +723,7 @@ Invoices, credit notes, expenses and bank matches are posted by the posting rule
 | `receivablesAccountId` | The account the total of an invoice is posted on. Needed to post invoices |
 | `payablesAccountId` | The account the total of an expense is posted on. Needed to post expenses |
 | `revenueAccounts` | The revenue account of each VAT `categoryCode` and `rate` of the items of an invoice, such as `S` and `19`, or `E` and `0` for items exempt from VAT |
+| `purchaseAccounts` | The purchase account of each VAT `categoryCode` and `rate` of the items of a self-billed invoice, see [issuing a self-billed invoice](./invoicing-plugin.md#issuing-a-self-billed-invoice). Needed to post self-billed invoices |
 | `outputTaxAccounts` | The account of the VAT of an invoice of each `rate` |
 | `inputTaxAccounts` | The account of the VAT of an expense of each `rate` |
 | `paymentDifferenceAccounts` | The account of what of an invoice a payment leaves open within the tolerance of the bank matching, of each `rate`, see [posting bank matches](#posting-bank-matches) |
@@ -744,6 +768,14 @@ An invoice is posted once it is issued: when it is created with an `issuedAt` or
 
 The amounts are those of the [invoice calc service](./invoicing-plugin.md#calculating-the-amounts), and the entry has the number of the invoice as its `documentReference` and `invoicing.invoice` as its `sourceType`. An invoice of a VAT category without tax, such as of a small business exempt from VAT, posts the receivables against the revenue alone.
 
+A self-billed invoice is a purchase of the company, and posts as an expense does:
+
+| Line | Amount |
+|---|---|
+| Debit the purchase account of each VAT category and rate, of `purchaseAccounts` | The total before tax of its items |
+| Debit the input tax account of each rate | The tax of its items |
+| Credit `payablesAccountId` | The total after tax |
+
 A credit note crediting all of its invoice posts the mirror of the entry of the invoice, as an entry of its own with the credit note as its `sourceType` `invoicing.credit-note`, so the invoice is undone on the same accounts even once the rules changed. A partial credit note posts the mirror of what its own items post as an invoice. Neither is a reversal: [reversing an entry](#reversing-an-entry) corrects a wrong booking, and a credit note is a document of its own.
 
 What the posting refuses, such as an invoice of a day without a fiscal year, refuses the write, so the invoice is not issued. An invoice issued in a transaction that is rolled back posts nothing. A write issuing an invoice without a transaction runs in one of its own, so a write that fails after the posting posts nothing either, see [booking issued invoices](./invoicing-plugin.md#booking-issued-invoices).
@@ -757,7 +789,7 @@ curl https://api.example.com/bookkeeping/expense-receipts \
     -F 'file=@invoice-office-supplies-r-77.pdf'
 ```
 
-The receipt is an [archived document](../data/archive.md), kept unchanged in the store `receipts` for 8 years from the end of the year it was uploaded in, which § 147 AO asks of the documents behind the books. An expense without a receipt, such as a bank fee whose document is the statement, names none. `POST /expenses` enters the expense as a draft, naming its receipt:
+The receipt is an [archived document](../data/archive.md), kept unchanged in the store `receipts` for 8 years from the end of the year it was uploaded in, which § 147 AO asks of the documents behind the books. `GET /expense-receipts/:id/file` downloads it again, read from the archive, so a file whose bytes changed in one store is served from a copy. It answers `404` unless your controller turns it on with `protected override readonly expenseReceiptFileRoute: boolean = true;`. An expense without a receipt, such as a bank fee whose document is the statement, names none. `POST /expenses` enters the expense as a draft, naming its receipt:
 
 ```bash
 curl https://api.example.com/bookkeeping/expenses \
@@ -783,7 +815,7 @@ A draft is changed with `PUT /expenses/:id` and deleted with `DELETE /expenses/:
 | Debit the input tax account of each rate | The tax of the rate |
 | Credit `payablesAccountId` | The total |
 
-The expense keeps the entry as its `postedEntryId`, and the entry has `bookkeeping.expense` as its `sourceType`. A recorded expense is not changed or deleted, through any write of a repository. `POST /expenses/:id/correction` corrects it: a new expense referencing it in `correctsExpenseId` is recorded, and the entry of the one it corrects is reversed on the day of the new document. An expense is corrected once. `createExpense`, `updateExpense`, `recordExpense`, `correctExpense` and `createReceipt` of the expense service do the same from your own code:
+The expense keeps the entry as its `postedEntryId`, and the entry has `bookkeeping.expense` as its `sourceType`. A recorded expense is not changed or deleted, through any write of a repository. `POST /expenses/:id/correction` corrects it: a new expense referencing it in `correctsExpenseId` is recorded, and the entry of the one it corrects is reversed on the day of the new document. An expense is corrected once, and every route answering an expense names the expense that corrects it in `correctedByExpenseId`, or null, so a frontend offers no second correction. `createExpense`, `updateExpense`, `recordExpense`, `correctExpense` and `createReceipt` of the expense service do the same from your own code:
 
 ```ts
 // src/services/record-rent.function.ts
@@ -815,6 +847,7 @@ With the [bank plugin](./bank-plugin.md#matching-transactions-with-invoices) mat
 |---|---|
 | A payment of an invoice | Debit the account of the bank account, credit the receivables |
 | A payment of an expense | Debit the payables, credit the account of the bank account |
+| A payment of a self-billed invoice | Debit the payables, credit the account of the bank account. A difference within the tolerance goes off its payment difference account and the input tax, the mirror of one of an invoice |
 | An account, of money received | Debit the account of the bank account, credit the account |
 | An account, of money paid | Debit the account, credit the account of the bank account |
 
@@ -910,14 +943,15 @@ export class AppPostingRuleService extends PostingRuleService {
 ```
 
 ## Holding the books to a law
-The plugin knows double-entry bookkeeping and no law. What a law adds, such as the reserve a German UG puts aside from its profit, is a conformance service. Two are registered for you:
+The plugin knows double-entry bookkeeping and no law. What a law adds, such as the reserve a German UG puts aside from its profit, is a conformance service. Three are registered for you:
 
 | Conformance | `name` | Applies to | What it does |
 |---|---|---|---|
-| `HgbCorporationConformanceService` | `hgb-corporation` | A German corporation (Kapitalgesellschaft): `GmbH`, `UG`, `AG`, `KGaA` and `SE` | Refuses settings without the company and its register, resolves the size class of § 267 and § 267a HGB and from it the forms of the statements, refuses to close a fiscal year without its `averageEmployees`, and adds the `balanceSheetNote` below the balance sheet of a micro corporation |
+| `HgbCorporationConformanceService` | `hgb-corporation` | A German corporation (Kapitalgesellschaft): `GmbH`, `UG`, `AG`, `KGaA` and `SE`, and a `GmbH & Co. KG`, which § 264a HGB holds to the same rules | Refuses settings without the company and its register, resolves the size class of § 267 and § 267a HGB and from it the forms of the statements, refuses to close a fiscal year without its `averageEmployees`, and adds the `balanceSheetNote` below the balance sheet of a micro corporation |
 | `UgConformanceService` | `ug-legal-reserve` | A `UG` | Refuses posting rules without the accounts of the legal reserve of § 5a (3) GmbHG, proposes its entry at closing, and refuses the closing until it is posted |
+| `UstgSmallBusinessConformanceService` | `ustg-small-business` | No legal form: a fiscal year names it | Deducts no input tax, see [a small business of § 19 UStG](#a-small-business-of--19-ustg) |
 
-A conformance applies to a fiscal year by the legal form the tenant has on its last day, the balance sheet date: a UG that became a GmbH in June is closed as a GmbH, without a legal reserve. A fiscal year that names `conformances` applies those instead, and none for an empty list. A name that is not registered is refused with a `409`.
+A conformance applies to a fiscal year by the legal form the tenant has on its last day, the balance sheet date: a UG that became a GmbH in June is closed as a GmbH, without a legal reserve. A fiscal year that names `conformances` applies those instead, and none for an empty list. One that names `additionalConformances` applies those as well, beside those of its legal form or of its `conformances`. Both are named when the fiscal year is added, and a name that is not registered is refused with a `409`. A fiscal year that names neither goes on with those of the fiscal year before it, as the one its closing creates does, and `null` names none.
 
 ### The size class of a corporation
 `HgbCorporationConformanceService` classifies a corporation on the balance sheet date of a fiscal year by three figures: the balance sheet total of its full balance sheet, the revenue of its full income statement (`income-statement.1`), and the `averageEmployees` of the fiscal year. It is of a size class when it exceeds at most one of its limits, which `HGB_SIZE_CLASS_THRESHOLDS` holds for the fiscal years starting after 2023-12-31:
@@ -928,6 +962,8 @@ A conformance applies to a fiscal year by the legal form the tenant has on its l
 | `SMALL`, § 267 (1) HGB | 7,500,000 € | 15,000,000 € | 50 | `hgb.balance-sheet.small` | `hgb.income-statement` |
 | `MEDIUM`, § 267 (2) HGB | 25,000,000 € | 50,000,000 € | 250 | `hgb.balance-sheet` | `hgb.income-statement` |
 | `LARGE`, § 267 (3) HGB | | | | `hgb.balance-sheet` | `hgb.income-statement` |
+
+A `GmbH & Co. KG` takes `hgb.balance-sheet.partnership.small` where a small corporation takes `hgb.balance-sheet.small`, and `hgb.balance-sheet.partnership` where a medium or large one takes `hgb.balance-sheet`. A micro one takes `hgb.balance-sheet.micro`, whose equity is one position. `corporationAndCoLegalForms` of the service names the legal forms that do. A partnership is not offered the balance sheets of a corporation stating its equity, `hgb.balance-sheet` and `hgb.balance-sheet.small`, and a corporation not those of a partnership.
 
 The size class changes only once a limit is crossed on two consecutive balance sheet dates, § 267 (4) HGB, so a micro corporation above its limits in one year stays one. `resolveSizeClass` of the service answers the size class of a fiscal year. A fiscal year whose size class is needed without its `averageEmployees` is refused with a `409`, as is the default form of its statements and its closing: a form named in the request is answered without it.
 
@@ -943,8 +979,19 @@ A UG puts a quarter of its net income for the year, less a loss carried forward 
 
 The posting rules of a fiscal year of a UG name both accounts, see [setting the posting rules](#setting-the-posting-rules): a rule set without them is refused with a `409`, and so is appending the legal form `UG` while an open fiscal year it applies to has such a rule set. `resolveLegalReserve` of the service answers the net income, the loss carried forward, the reserve and what is posted of it. The E-Bilanz of such a year states its balance sheet profit and the allocation in the appropriation of profits, see [appropriating the result](./e-bilanz.md#appropriating-the-result).
 
+### A small business of § 19 UStG
+A small business (Kleinunternehmer) charges no VAT and deducts none of the VAT it pays, § 19 (1) sentence 4 UStG: what it pays is a cost. Whether a company is one depends on its revenue, not its legal form, so `UstgSmallBusinessConformanceService` applies to a fiscal year that names it, beside the conformances of its legal form:
+
+```bash
+curl -X POST https://api.example.com/bookkeeping/fiscal-years \
+  -H 'Content-Type: application/json' \
+  -d '{ "start": "2026-01-01", "additionalConformances": ["ustg-small-business"] }'
+```
+
+The input tax of such a year is posted with what it was paid for: an expense of 100 € and 19 € VAT posts 119 € on its account against the payables, and a [self-billed invoice](./invoicing-plugin.md#issuing-a-self-billed-invoice) its total on the purchase account. Its posting rules need no `inputTaxAccounts`. Its invoices state no VAT, which the invoicing plugin leaves to them, so they post no output tax.
+
 ### Writing a conformance of your own
-Each conformance has a `name`, says with `isApplicable` whether it applies to a legal form, proposes entries at closing with `resolveClosingProposals`, and validates the closing with `validateClosing`. It may resolve the forms of the statements with `resolveStatementForms`, update the pdf of a statement with `updateReportDefinition`, validate the settings of a legal form it applies to with `validateSettings`, the posting rules of a fiscal year it applies to with `validatePostingRules`, and say what it asks of a closed fiscal year with `resolveObligations`, such as [filing the E-Bilanz](./e-bilanz.md#knowing-the-deadline), which `GET /fiscal-years/:id/obligations` and `resolveObligations` of the journal service answer:
+Each conformance has a `name`, says with `isApplicable` whether it applies to a legal form, proposes entries at closing with `resolveClosingProposals`, and validates the closing with `validateClosing`. It may say with `isInputTaxDeductible` that the input tax of a fiscal year is not deducted, which it is unless a conformance applying says so, resolve the forms of the statements with `resolveStatementForms`, say with `isStatementFormOffered` whether a form is offered for them, which it is when every conformance applying offers it, update the pdf of a statement with `updateReportDefinition`, validate the settings of a legal form it applies to with `validateSettings`, the posting rules of a fiscal year it applies to with `validatePostingRules`, and say what it asks of a closed fiscal year with `resolveObligations`, such as [filing the E-Bilanz](./e-bilanz.md#knowing-the-deadline), which `GET /fiscal-years/:id/obligations` and `resolveObligations` of the journal service answer:
 
 ```ts
 // src/services/clearing.conformance-service.ts
@@ -971,19 +1018,24 @@ export class ClearingConformanceService implements BookkeepingConformanceService
 }
 ```
 
-List the conformance services under `ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.BOOKKEEPING_CONFORMANCE_SERVICES`, which holds the two of the HGB by default. A list of your own replaces them, so name them in it as well:
+List the conformance services under `ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.BOOKKEEPING_CONFORMANCE_SERVICES`, which holds the two of the HGB and the one of § 19 UStG by default. A list of your own replaces them, so name them in it as well:
 
 ```ts
 // src/providers.ts
 import { DiProvider, inject } from 'zibri';
-import { HgbCorporationConformanceService, UgConformanceService, ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS } from 'zibri/plugin/bookkeeping';
+import { HgbCorporationConformanceService, UgConformanceService, UstgSmallBusinessConformanceService, ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS } from 'zibri/plugin/bookkeeping';
 
 import { ClearingConformanceService } from './services/clearing.conformance-service';
 
 export const providers: DiProvider<unknown>[] = [
     {
         token: ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.BOOKKEEPING_CONFORMANCE_SERVICES,
-        useFactory: () => [inject(HgbCorporationConformanceService), inject(UgConformanceService), new ClearingConformanceService()]
+        useFactory: () => [
+            inject(HgbCorporationConformanceService),
+            inject(UgConformanceService),
+            inject(UstgSmallBusinessConformanceService),
+            new ClearingConformanceService()
+        ]
     }
 ];
 ```
@@ -1039,6 +1091,7 @@ export const bookkeepingRetention: DiProvider<BookkeepingPluginOptionsInput> = d
 | `retention` | How long each entry and its lines, and each statement archived at a closing, are kept, in whole `years`, `months` and `days`, counted from the end of the calendar year the fiscal year ends in. 10 years by default |
 | `receiptStore` | The name of the [file store](../data/files.md#registering-a-file-store) the receipts of expenses are kept in, which `ExpenseReceipt` reads through `ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.RECEIPT_FILE_STORE`. `'receipts'` by default |
 | `receiptRetention` | How long each receipt and its file are kept, counted from the end of the year it was uploaded in. 8 years by default |
+| `legalFormsWithoutConformance` | The legal forms without rules of their own that the bookkeeping settings name, besides those a conformance applies to, see [starting the books](#starting-the-books). `['e.K.', 'GbR', 'OHG', 'KG', 'PartG', 'PartG mbB']` by default |
 
 [Pruning the archive](../data/archive.md#pruning-the-archive) deletes the entries, lines and receipts whose retention ended.
 
@@ -1275,8 +1328,32 @@ Each route takes a permission of `ZIBRI_BOOKKEEPING_PLATFORM_PERMISSIONS` beside
 | `POST /expenses/:id/recording` | Records a draft, which posts it | `bookkeeping.expenses.manage` |
 | `POST /expenses/:id/correction` | Corrects a recorded expense by a new one | `bookkeeping.expenses.manage` |
 | `POST /expense-receipts` | Keeps the document of an expense, taken as a multipart body | `bookkeeping.expenses.manage` |
+| `GET /expense-receipts/:id/file` | The file of a receipt, as a download under its name, read from the archive, with `expenseReceiptFileRoute` | `bookkeeping.read` |
 
 Every route answers the books of the tenant of the request alone, and an entry, fiscal year, rule set, rule or expense of another tenant answers `404`. A page holds at most 100 rows.
+
+## Working with an AI assistant
+The plugin has [MCP tools](./mcp-plugin.md) for an AI assistant calling as a service account, which only read, so an assistant never posts, records or closes anything:
+
+| Tool | What it does | Permission |
+|---|---|---|
+| `bookkeeping.accounts.find` | Finds the accounts by the start of their number or a part of their name, open or closed | `bookkeeping.read` |
+| `bookkeeping.expenses.find` | Finds the expenses by a part of their document number or the name of their supplier. 50 a page | `bookkeeping.read` |
+| `bookkeeping.entries.find` | Finds the entries with their lines, posted on the days of a range or with a line on an account, as `GET /entries`. 50 a page | `bookkeeping.read` |
+| `bookkeeping.reports.get` | Reads the trial balance, the balance sheet and the income statement of the fiscal year holding a day, the current day by default | `bookkeeping.read` |
+| `bookkeeping.revenue.get` | Reads the revenue of a calendar year | `bookkeeping.read` |
+
+What a tool answers is sent to the provider of the model, so an expense is answered as an `AssistantExpense`: its document number and days, its totals, its account, whether it is recorded, and the name of its supplier, without the address or VAT id. The statements are in the form that applies to the fiscal year, so a fiscal year of a corporation without its `averageEmployees` is answered with the error saying so, see [the size class of a corporation](#the-size-class-of-a-corporation).
+
+Provide the tools with `provideBookkeepingMcpTools`, beside `ZibriMcpPlugin`:
+
+```ts
+// src/mcp-tools.providers.ts
+import { DiProvider } from 'zibri';
+import { provideBookkeepingMcpTools } from 'zibri/plugin/bookkeeping';
+
+export const mcpToolProviders: DiProvider<unknown>[] = [...provideBookkeepingMcpTools()];
+```
 
 ## Requirements
 | Package | Used for |
@@ -1307,3 +1384,4 @@ How large each table grows, and what deletes its rows, is in [framework tables](
 - [Filing the E-Bilanz](./e-bilanz.md) — the balance sheet and income statement of each closed fiscal year for the tax administration
 - [Tenancy](../data/tenancy.md) — the tenant whose books they are
 - [Observing writes](../data/write-observers.md) — how recorded expenses are kept unchanged, and tenants created with their books
+- [Serving AI assistants over MCP](./mcp-plugin.md) — the endpoint the tools of an AI assistant are called at

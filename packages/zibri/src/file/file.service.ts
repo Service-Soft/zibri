@@ -23,10 +23,8 @@ import { BadRequestError } from '../error-handling/errors/bad-request.error';
 import { ConflictError } from '../error-handling/errors/conflict.error';
 import { InternalError } from '../error-handling/internal-error.model';
 import { OnAppInit } from '../global/on-app-init.interface';
-import { MimeType } from '../http/mime-type.enum';
 import { $ts } from '../localization/translate.function';
 import { type LoggerInterface } from '../logging/logger.interface';
-import { resolveStructuredBodyMetadata } from '../routing/resolve-body-metadata.function';
 import { TenantServiceInterface } from '../tenancy/tenant-service.interface';
 import { type FsPath, FsUtilities } from '../utilities/fs.utilities';
 import { JsonUtilities } from '../utilities/json.utilities';
@@ -34,7 +32,7 @@ import { Ms } from '../utilities/ms';
 import { PromiseUtilities } from '../utilities/promise.utilities';
 import { UUIDUtilities } from '../utilities/uuid.utilities';
 import { validateEntitiesRegistered } from '../utilities/validate-entities-registered.function';
-import { ValidationServiceInterface } from '../validation/validation-service.interface';
+import { ValidationUtilities } from '../validation/validation.utilities';
 import { FileCleanupCronJob } from './file-cleanup.cron-job';
 import { FileHashMismatchError } from './file-hash-mismatch.error';
 import { FileRecord, FileRecordCreateData } from './file-record.model';
@@ -220,8 +218,8 @@ export class FileService implements FileServiceInterface, OnAppInit {
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
-    async read(id: string): Promise<Buffer> {
-        const file: FileRecord = await this.recordRepository.findById(id);
+    async read(id: string, transaction?: RepositoryTransaction): Promise<Buffer> {
+        const file: FileRecord = await this.recordRepository.findById(id, { transaction });
         const store: FileStoreInterface = await this.resolveStoreOfFile(file);
         // no larger than it was stored: bytes that have grown since are refused while they arrive
         const content: Buffer = await buffer(await store.get(file.key, file.size));
@@ -324,8 +322,7 @@ export class FileService implements FileServiceInterface, OnAppInit {
     // eslint-disable-next-line jsdoc/require-jsdoc
     async createTenantFileStore(tenantId: string, data: TenantFileStoreCreateData): Promise<TenantFileStore> {
         this.validateTenantStoresDeclared();
-        await this.validateTenantStore(data);
-        const { secret, ...settings } = data;
+        const { secret, ...settings } = await this.resolveValidTenantStore(data);
         const created: TenantFileStore = await this.tenantService.runAs(tenantId, async () => {
             const row: TenantFileStore = await this.tenantStoreRepository.create({
                 ...settings,
@@ -587,27 +584,28 @@ export class FileService implements FileServiceInterface, OnAppInit {
     }
 
     /**
-     * Validates what a tenant configures as a file store: of a kind the application lists, its settings and its
-     * secret as the models of the kind describe them, and as the kind checks them beyond.
+     * Resolves what a tenant configures as a file store, validated: of a kind the application lists, its settings and
+     * its secret read as the models of the kind describe them, and as the kind checks them beyond.
      * @param data - What the tenant configures.
+     * @returns What it configures, its settings and its secret read as their models.
      * @throws {BadRequestError} When it is not.
      */
-    private async validateTenantStore(data: TenantFileStoreCreateData): Promise<void> {
+    private async resolveValidTenantStore(data: TenantFileStoreCreateData): Promise<TenantFileStoreCreateData> {
         const options: TenantFileStoreOptions = inject(ZIBRI_DI_TOKENS.FILE_TENANT_STORE_OPTIONS);
         const kind: AnyTenantFileStoreKind | undefined = options.kinds.find(k => k.name === data.kind);
         if (kind == undefined) {
             throw new BadRequestError($ts`A file store needs to be one of ${options.kinds.map(k => k.name).join(', ')}.`);
         }
         // read the way a json body of the model is, since it is what a tenant sends as one
-        const validation: ValidationServiceInterface = inject(ZIBRI_DI_TOKENS.VALIDATION_SERVICE);
-        await validation.validateBody(
-            data.settings,
-            resolveStructuredBodyMetadata({ type: MimeType.JSON, modelClass: kind.settingsModel }, 0)
+        const settings: Record<string, unknown> = await ValidationUtilities.resolveValidated<Record<string, unknown>>(
+            kind.settingsModel,
+            data.settings
         );
-        await validation.validateBody(
-            data.secret,
-            resolveStructuredBodyMetadata({ type: MimeType.JSON, modelClass: kind.secretModel }, 0)
+        const secret: Record<string, unknown> = await ValidationUtilities.resolveValidated<Record<string, unknown>>(
+            kind.secretModel,
+            data.secret
         );
-        kind.validateSettings?.(data.settings, data.secret, { allowPrivateNetworks: options.allowPrivateNetworks });
+        kind.validateSettings?.(settings, secret, { allowPrivateNetworks: options.allowPrivateNetworks });
+        return { ...data, settings, secret };
     }
 }

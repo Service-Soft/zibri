@@ -26,6 +26,7 @@ Zibri exposes hooks that run at specific points while the app boots up and shuts
 | `ShutdownSignal` | type | The signal that started a shutdown: `SIGTERM`, `SIGINT` or `SIGHUP` |
 | `SHUTDOWN_SIGNALS` | constant | The signals the app shuts down on, as a list |
 | `HttpServerLimits` | type | How long a request may take to arrive and to be handled, how many headers it may carry and how large its body may be, via `ZIBRI_DI_TOKENS.HTTP_SERVER_LIMITS` |
+| `HttpServerLimitsInput` | type | The limits an application changes, each body size on its own, via `ZIBRI_DI_TOKENS.HTTP_SERVER_LIMITS_INPUT` |
 | `BodySizeLimits` | type | The most a body may weigh, for each kind of body |
 
 ## Implementing a lifecycle hook
@@ -128,7 +129,19 @@ In the `catch`, pick another port, or exit with a code your orchestrator underst
 Once the port is bound, the server keeps an error handler of its own. An error it raises later, such as a connection it cannot accept because the process ran out of file descriptors, is logged at `error` level, and the instance carries on serving the connections it already has.
 
 ## How long a request may take
-Four timeouts bound one request. Three of them bound the client sending it, and the fourth bounds your own code. Two more limits bound its headers:
+Four timeouts bound one request. Three of them bound the client sending it, and the fourth bounds your own code. Two more limits bound its headers. Change the ones you need through `HTTP_SERVER_LIMITS_INPUT`, and every limit you leave out keeps its default, each body size on its own:
+
+```ts
+// src/providers.ts
+import { defineProvider, HttpServerLimitsInput, ZIBRI_DI_TOKENS } from 'zibri';
+
+defineProvider({
+    token: ZIBRI_DI_TOKENS.HTTP_SERVER_LIMITS_INPUT,
+    useFactory: (): HttpServerLimitsInput => ({ maxBodySizes: { json: '1mb' } })
+})
+```
+
+These are the defaults. Providing `HTTP_SERVER_LIMITS` itself replaces all of them, so it needs every limit:
 
 ```ts
 // src/providers.ts

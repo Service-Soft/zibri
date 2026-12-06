@@ -12,6 +12,12 @@ export class AuthorizationServerMetadata {
     issuer!: string;
 
     /**
+     * Where a client sends a person to be granted access, when the authorization code grant is turned on.
+     */
+    @Property.string({ required: false })
+    authorization_endpoint?: string;
+
+    /**
      * Where a client asks for a token.
      */
     @Property.string()
@@ -36,7 +42,7 @@ export class AuthorizationServerMetadata {
     jwks_uri?: string;
 
     /**
-     * The response types of an authorization endpoint, of which there is none.
+     * The response types of the authorization endpoint: `code`, or none without the authorization code grant.
      */
     @Property.array({ items: { type: 'string' } })
     response_types_supported!: string[];
@@ -52,6 +58,26 @@ export class AuthorizationServerMetadata {
      */
     @Property.array({ items: { type: 'string' } })
     token_endpoint_auth_methods_supported!: string[];
+
+    /**
+     * How a PKCE challenge may be made (RFC 7636): `S256`, when the authorization code grant is turned on.
+     */
+    @Property.array({ items: { type: 'string' }, required: false })
+    code_challenge_methods_supported?: string[];
+
+    /**
+     * Whether a client names itself by the url of its metadata document (draft-ietf-oauth-client-id-metadata-document),
+     * when the authorization code grant is turned on.
+     */
+    @Property.boolean({ required: false })
+    client_id_metadata_document_supported?: boolean;
+
+    /**
+     * Whether the answers of the authorization endpoint name the issuer (RFC 9207), when the authorization code grant
+     * is turned on.
+     */
+    @Property.boolean({ required: false })
+    authorization_response_iss_parameter_supported?: boolean;
 
     /**
      * What a jwt a client signs to authenticate may be signed with.

@@ -1,12 +1,10 @@
 /* eslint-disable jsdoc/require-jsdoc */
 import { createRequire } from 'node:module';
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
 // XBRL Deutschland publishes each version of the HGB taxonomy on a page of its own below /taxonomien/, which links
 // the official zip. The page names are written by hand and follow no pattern, the zips do
 const indexUrls = ['https://de.xbrl.org/taxonomien/', 'https://de.xbrl.org/'];
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export function parseTaxonomyPages(html) {
     return [...new Set([...html.matchAll(/href="(https:\/\/de\.xbrl\.org\/taxonomien\/[^"#?]+\/)"/g)].map(m => m[1]))];
@@ -40,6 +38,20 @@ export function findTaxonomyProblems(published, shipped, today) {
     return problems;
 }
 
+// the entry point an application imports the taxonomies from, resolved through the exports of the package as an
+// application resolves it, so that a build that no longer exports them there fails here by name
+export const SHIPPED_TAXONOMIES_ENTRY = 'zibri/plugin/bookkeeping';
+
+// what the package ships, from its build
+export function readShippedTaxonomies() {
+    const require = createRequire(import.meta.url);
+    const { E_BILANZ_TAXONOMIES } = require(SHIPPED_TAXONOMIES_ENTRY);
+    if (!Array.isArray(E_BILANZ_TAXONOMIES) || !E_BILANZ_TAXONOMIES.length) {
+        throw new Error(`${SHIPPED_TAXONOMIES_ENTRY} exports no E_BILANZ_TAXONOMIES: it moved, and this check needs to follow.`);
+    }
+    return E_BILANZ_TAXONOMIES.map(t => ({ version: t.version, mandatoryFrom: t.mandatoryFrom.toISOString().slice(0, 10) }));
+}
+
 async function fetchText(url) {
     const response = await fetch(url);
     if (!response.ok) {
@@ -49,10 +61,7 @@ async function fetchText(url) {
 }
 
 async function main() {
-    // what the package ships, from its build, as an application reads it
-    const require = createRequire(import.meta.url);
-    const { E_BILANZ_TAXONOMIES } = require(path.join(repoRoot, 'packages', 'zibri', 'dist', 'cjs', 'index.js'));
-    const shipped = E_BILANZ_TAXONOMIES.map(t => ({ version: t.version, mandatoryFrom: t.mandatoryFrom.toISOString().slice(0, 10) }));
+    const shipped = readShippedTaxonomies();
     // a site that cannot be read fails the check rather than passing it: nobody would notice a check that never runs
     const pages = [...new Set((await Promise.all(indexUrls.map(fetchText))).flatMap(parseTaxonomyPages))];
     const published = (await Promise.all(pages.map(fetchText))).flatMap(parsePublishedVersions);

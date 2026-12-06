@@ -9,6 +9,7 @@ import { Inject } from '../../../di/decorators/inject.decorator';
 import { Injectable } from '../../../di/decorators/injectable.decorator';
 import { ZIBRI_DI_TOKENS } from '../../../di/default/zibri-di-tokens.default';
 import { inject } from '../../../di/inject.function';
+import { BadRequestError } from '../../../error-handling/errors/bad-request.error';
 import { ConflictError } from '../../../error-handling/errors/conflict.error';
 import { OnAppInit } from '../../../global/on-app-init.interface';
 import { getZonedDate } from '../../../localization/get-zoned-date.function';
@@ -20,9 +21,11 @@ import { PromiseUtilities } from '../../../utilities/promise.utilities';
 import { validateEntitiesRegistered } from '../../../utilities/validate-entities-registered.function';
 import { ZIBRI_INVOICING_PLUGIN_DI_TOKENS } from '../invoicing.tokens';
 import { CompanyInfo } from '../models/company-info.model';
+import { type ImportedInvoiceNumber } from '../models/imported-invoice-number.model';
 import { InvoiceAddress } from '../models/invoice-address.model';
 import { InvoiceNumberToken } from '../models/invoice-number-token.type';
 import { InvoiceRecipientAbbreviation } from '../models/invoice-recipient-abbreviation.model';
+import { InvoiceType } from '../models/invoice-type.enum';
 import { Invoice } from '../models/invoice.model';
 import { type InvoicingOptions } from '../models/invoicing-options.model';
 import { NumberInvoices } from '../models/number-invoices.model';
@@ -207,6 +210,49 @@ export class InvoiceNumberService implements InvoiceNumberServiceInterface<Invoi
         const result: string = `${before}${String(counter).padStart(this.options.creditNoteNumberOfDigits ?? 1, '0')}${after}`;
         await this.validateInvoiceNumber(result);
         return result;
+    }
+
+    // eslint-disable-next-line jsdoc/require-jsdoc
+    async recordImportedNumber(invoice: ImportedInvoiceNumber, transaction: RepositoryTransaction): Promise<void> {
+        const context: NumberingContext = await this.resolveContext();
+        const format: string = invoice.type === InvoiceType.CREDIT_NOTE
+            ? context.company.creditNoteNumberFormat ?? InvoiceNumberFormatUtilities.getCreditNoteFormat(this.options)
+            : this.resolveInvoiceFormat(context);
+        const values: Partial<Record<InvoiceNumberToken, string>> | undefined
+            = InvoiceNumberFormatUtilities.findValues(format, invoice.number);
+        // a number of another format, such as one of the program that issued it, is one no counter draws
+        if (values?.counter == undefined) {
+            return;
+        }
+        const [before, after] = InvoiceNumberFormatUtilities.resolveParts(format, values);
+        const scope: string = `${before}{counter}${after}`;
+        const [year, recipientId] = this.getCounterKey(scope, Number(values.year), invoice.recipientId ?? '', values.recipient);
+        if (recipientId === '') {
+            // the counter of the default format is the one of its recipient, which numbers drawn for them
+            // read: kept under no recipient, the next one drawn for them would be this number again
+            throw new BadRequestError(
+                $ts`The invoice ${invoice.number} needs the id of its recipient, whose invoice numbers it continues.`
+            );
+        }
+        if (recipientId === scope) {
+            FrameworkColumnUtilities.validatePresent(`Numbering invoices in the format "${format}"`, NumberInvoices, 'scope');
+        }
+        const counter: number = Number(values.counter);
+        // read and written in the transaction of the import rather than raised in one upsert, which has
+        // no maximum: a number drawn by another transaction in between is refused as one that exists, as
+        // validateInvoiceNumber checks every number drawn
+        const held: NumberInvoices | undefined = await this.numberInvoicesRepository.findOne(
+            { where: { year, recipientId }, transaction, required: false }
+        );
+        if (held != undefined && held.number >= counter) {
+            return;
+        }
+        await this.numberInvoicesRepository.upsert(
+            { year, recipientId },
+            { scope, year, recipientId, number: counter },
+            { number: { set: counter } },
+            { transaction }
+        );
     }
 
     /**

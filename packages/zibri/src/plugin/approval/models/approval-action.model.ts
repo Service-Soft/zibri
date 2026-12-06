@@ -30,6 +30,11 @@ export type ApprovalAction<Input extends object = object, Result = unknown> = {
      */
     readonly require2fa?: boolean,
     /**
+     * Whether a user may approve a request they proposed themselves. False by default, as the second pair of eyes is
+     * the point of a request: true for a company of one person, who has no second pair.
+     */
+    readonly proposerMayApprove?: boolean,
+    /**
      * How long a request waits for a decision. The `expiresInMs` of the plugin options by default, 7 days.
      */
     readonly expiresInMs?: number,

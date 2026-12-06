@@ -1,5 +1,6 @@
 /* eslint-disable sonar/no-duplicate-string -- the due dates are the data of each case */
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { InProcessWebDavServer } from 'zibri-testing';
 
 import { JwtUser } from '../../__testing__/mocks/entities/jwt-user.entity';
 import { Roles } from '../../__testing__/mocks/entities/roles.enum';
@@ -8,7 +9,6 @@ import { DefaultTestServerMembershipRepository } from '../../__testing__/test-se
 import { defaultTestServerProviders, rolesAndPermissionsProviders } from '../../__testing__/test-server/providers';
 import { StartedTestServer, startTestServer } from '../../__testing__/test-server/start-test-server.function';
 import { waitUntil } from '../../__testing__/wait-until.function';
-import { InProcessWebDavServer } from '../../__testing__/web-dav/in-process-web-dav-server.model';
 import { type AuthServiceInterface } from '../../auth/auth-service.interface';
 import { type Permission } from '../../auth/roles/permission.type';
 import { type PlatformPermission } from '../../auth/roles/platform-permission.type';

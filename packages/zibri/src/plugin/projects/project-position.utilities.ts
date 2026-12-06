@@ -1,5 +1,6 @@
 import { Repository } from '../../data-source/repository/repository';
 import { type RepositoryTransaction } from '../../data-source/transaction/repository-transaction.type';
+import { type Transaction } from '../../data-source/transaction/transaction.model';
 import { repositoryTokenFor } from '../../di/decorators/inject-repository.decorator';
 import { ZIBRI_DI_TOKENS } from '../../di/default/zibri-di-tokens.default';
 import { inject } from '../../di/inject.function';
@@ -137,9 +138,29 @@ export abstract class ProjectPositionUtilities {
      * Runs the placing of a row among others while no other placing among the same rows runs, on any instance.
      * @param key - What the rows are, such as the column of the tasks.
      * @param work - The placing: reading the rows, and writing the row placed.
+     * @param transaction - The transaction the work writes in, when it ends after the work, such as the one of an
+     * approval request: the lease is then held until it ends, so the next placing reads the row placed once it is
+     * stored or rolled back.
      * @returns What the work answered.
      */
-    static async withPlacementLease<T>(key: string, work: () => Promise<T>): Promise<T> {
+    static async withPlacementLease<T>(key: string, work: () => Promise<T>, transaction?: Transaction): Promise<T> {
+        if (transaction != undefined) {
+            // eslint-disable-next-line typescript/require-await
+            const finished: Promise<void> = new Promise(resolve => transaction.afterFinish(async () => resolve()));
+            // answered once the work is done, while the lease waits for the transaction to end
+            return await new Promise<T>((resolve, reject) => {
+                this.withPlacementLease(key, async () => {
+                    try {
+                        resolve(await work());
+                    }
+                    catch (error) {
+                        reject(error);
+                        return;
+                    }
+                    await finished;
+                }).catch(reject);
+            });
+        }
         // two moves into one column at once would each read the same neighbors and write the same position. In turn,
         // the second reads what the first wrote, so no two rows share a position, and only one spreads them out again
         const res: LeasedPlacement<T> | undefined = await inject(ZIBRI_DI_TOKENS.LEASE_SERVICE).withLease(

@@ -1,8 +1,8 @@
 import { Readable } from 'node:stream';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { InProcessWebDavServer, InProcessWebDavShare } from 'zibri-testing';
 
-import { InProcessWebDavServer, InProcessWebDavShare } from '../../__testing__/web-dav/in-process-web-dav-server.model';
 import { WebDavTestServerUtilities } from '../../__testing__/web-dav/web-dav-test-server.utilities';
 import { ZIBRI_DI_TOKENS } from '../../di/default/zibri-di-tokens.default';
 import { inject } from '../../di/inject.function';

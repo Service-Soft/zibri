@@ -1,3 +1,4 @@
+/* eslint-disable stylistic/max-len */
 // What `zibri/plugin/projects` exports: the projects plugin.
 // eslint-disable-next-line eslintImport/no-unassigned-import
 import 'reflect-metadata';
@@ -7,7 +8,6 @@ export * from './projects.tokens';
 export * from './projects.controller';
 export * from './project-board.websocket-controller';
 export * from './project-position.utilities';
-export * from './recurrence.utilities';
 export * from './recurring-task.cron-job';
 
 export * from './services/recurring-task-service.interface';
@@ -51,6 +51,7 @@ export * from './models/project-column-change.model';
 export * from './models/project-column-move.model';
 export * from './models/new-task.model';
 export * from './models/task-change.model';
+export * from './models/approved-task-write.model';
 export * from './models/task-move.model';
 export * from './models/task-filter.model';
 export * from './models/new-task-label.model';
@@ -71,8 +72,6 @@ export * from './models/project-board-message-column.model';
 export * from './models/project-board-message-label.model';
 export * from './models/project-board-message-comment.model';
 export * from './models/task-placement-options.model';
-export * from './models/non-working-day-rule.model';
-export * from './models/recurrence-unit.model';
 export * from './models/task-recurrence.model';
 export * from './models/recurring-task.model';
 export * from './models/recurring-task-occurrence.model';
@@ -93,3 +92,25 @@ export * from './services/task-calendar-sync.service';
 export * from './services/project-calendar-usage-finder.service';
 export * from './task-calendar-sync.cron-job';
 export * from './task-calendar-sync.write-observer';
+export * from './mcp/proposed-task.model';
+export * from './mcp/proposed-task-change.model';
+export * from './mcp/proposed-task-move.model';
+export * from './mcp/proposed-task-comment.model';
+export * from './mcp/find-projects-input.model';
+export * from './mcp/found-projects.model';
+export * from './mcp/find-tasks-input.model';
+export * from './mcp/found-tasks.model';
+export * from './mcp/task-id-input.model';
+export * from './mcp/task-with-comments.model';
+export * from './mcp/shared-or-assigned.approval-policies';
+export * from './mcp/task.approval-actions';
+export * from './mcp/projects.mcp-tools';
+
+// TODO 4.0: remove these, what 3.3 exported here of the recurrences that `zibri` exports since
+export { /** @deprecated Import it from `zibri`. Removed here in 4.0. */ RecurrenceUtilities } from '../../recurrence/recurrence.utilities';
+export { /** @deprecated Import it from `zibri`. Removed here in 4.0. */ RECURRENCE_UNITS } from '../../recurrence/recurrence-unit.model';
+export { /** @deprecated Import it from `zibri`. Removed here in 4.0. */ type RecurrenceUnit } from '../../recurrence/recurrence-unit.model';
+export { /** @deprecated Import it from `zibri`. Removed here in 4.0. */ RECURRENCE_UNIT_VALUES } from '../../recurrence/recurrence-unit.model';
+export { /** @deprecated Import it from `zibri`. Removed here in 4.0. */ NON_WORKING_DAY_RULES } from '../../recurrence/non-working-day-rule.model';
+export { /** @deprecated Import it from `zibri`. Removed here in 4.0. */ type NonWorkingDayRule } from '../../recurrence/non-working-day-rule.model';
+export { /** @deprecated Import it from `zibri`. Removed here in 4.0. */ NON_WORKING_DAY_RULE_VALUES } from '../../recurrence/non-working-day-rule.model';

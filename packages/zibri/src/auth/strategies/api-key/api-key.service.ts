@@ -327,7 +327,8 @@ export class ApiKeyService implements ApiKeyServiceInterface {
                     );
                 }
             }
-            case ApiKeyAuthenticationMethod.TLS_CLIENT_AUTH: {
+            case ApiKeyAuthenticationMethod.TLS_CLIENT_AUTH:
+            case ApiKeyAuthenticationMethod.NONE: {
                 return { ...SECRET_COLUMNS, authenticationMethod: authentication.method };
             }
             case ApiKeyAuthenticationMethod.SELF_SIGNED_TLS_CLIENT_AUTH: {

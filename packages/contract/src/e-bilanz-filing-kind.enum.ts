@@ -17,5 +17,9 @@ export enum EBilanzFilingKind {
     /**
      * A person filed the E-Bilanz by hand, such as with another program, and uploaded its protocol.
      */
-    MANUAL_FILING = 'manual-filing'
+    MANUAL_FILING = 'manual-filing',
+    /**
+     * The E-Bilanz was filed before the books were kept here, such as by a tax advisor, so none was prepared here.
+     */
+    FILED_ELSEWHERE = 'filed-elsewhere'
 }

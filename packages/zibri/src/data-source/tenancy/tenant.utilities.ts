@@ -357,8 +357,10 @@ export abstract class TenantUtilities {
             }
             return;
         }
-        writable[ownership.property] ??= rowTenant;
-        if (writable[ownership.property] !== rowTenant) {
+        // null for a row of no tenant, which its repository keeps across tenants: left undefined, it was given the tenant
+        // a request acted in, so the changes of a user created there were refused as another tenant's than their change set
+        writable[ownership.property] ??= ownership.required ? rowTenant : rowTenant ?? null;
+        if ((writable[ownership.property] ?? undefined) !== rowTenant) {
             throw new ForbiddenError($ts`A ${target.name} needs to belong to the tenant of the row it is written with.`);
         }
     }

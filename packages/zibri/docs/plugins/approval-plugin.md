@@ -175,6 +175,7 @@ The application does not start with two actions of one name.
 | `describe` | What the action would do with an input: a `summary` and the `rows` it writes. Required |
 | `run` | Runs the action, once its request is approved. Required |
 | `require2fa` | Whether approving takes a [second factor](../glossary.md#second-factor) of the approver, see [approving and rejecting](#approving-and-rejecting). False by default |
+| `proposerMayApprove` | Whether the user who proposed a request may approve it, such as in a company of one person, who has no second pair of eyes. False by default |
 | `expiresInMs` | How long a request waits for a decision. The `expiresInMs` of the plugin, 7 days by default |
 | `policies` | The policies that approve a request without a person, see [approving automatically](#approving-automatically). None by default |
 
@@ -221,7 +222,7 @@ curl https://api.example.com/approval-requests/9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1
 
 Deciding takes `approval-requests.decide` and the `permission` of the action. Approving then:
 
-1. Refuses the user who proposed the request with a `403`, whatever their permissions.
+1. Refuses the user who proposed the request with a `403`, whatever their permissions, unless the action sets `proposerMayApprove`.
 2. Takes a second factor of the approver, where the action sets `require2fa`. A request without one is answered as a route guarded by `@Auth.require2fa()` answers it, see [two factor](../auth/two-factor.md#what-a-second-factor-is-for).
 3. Calls `describe` again, and refuses the request with a `409` when a row it was proposed against changed since, or is gone.
 4. Runs the action once, as the approver, and records the decision with its `result`.

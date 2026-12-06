@@ -1,4 +1,5 @@
 import { type PaginationResult } from '../../../data-source/models/pagination-result.model';
+import { type ApprovedTaskWrite } from '../models/approved-task-write.model';
 import { type NewTaskComment } from '../models/new-task-comment.model';
 import { type NewTask } from '../models/new-task.model';
 import { type TaskChange } from '../models/task-change.model';
@@ -32,24 +33,27 @@ export interface TaskServiceInterface {
      * Creates a task in a column of a project.
      * @param projectId - The id of the project.
      * @param task - The task.
+     * @param approved - The approval request that approved it, if one did: then the role of the caller is not checked.
      * @returns The task.
      */
-    createTask: (projectId: string, task: NewTask) => Promise<Task>,
+    createTask: (projectId: string, task: NewTask, approved?: ApprovedTaskWrite) => Promise<Task>,
     /**
      * Changes a task.
      * @param taskId - The id of the task.
      * @param change - What changes.
+     * @param approved - The approval request that approved it, if one did: then the role of the caller is not checked.
      * @returns The task.
      */
-    updateTask: (taskId: string, change: TaskChange) => Promise<Task>,
+    updateTask: (taskId: string, change: TaskChange, approved?: ApprovedTaskWrite) => Promise<Task>,
     /**
      * Moves a task into a column of its project, after a task of that column or first. Writes the task alone, unless
      * the positions of the column ran out of precision, which spreads them out again.
      * @param taskId - The id of the task.
      * @param move - Where to.
+     * @param approved - The approval request that approved it, if one did: then the role of the caller is not checked.
      * @returns The task.
      */
-    moveTask: (taskId: string, move: TaskMove) => Promise<Task>,
+    moveTask: (taskId: string, move: TaskMove, approved?: ApprovedTaskWrite) => Promise<Task>,
     /**
      * Deletes a task with its comments. The tasks that are a part of it are a part of nothing from then on.
      * @param taskId - The id of the task.
@@ -64,12 +68,13 @@ export interface TaskServiceInterface {
      */
     findComments: (taskId: string, page: number, limit: number) => Promise<TaskCommentPage>,
     /**
-     * Writes a comment on a task, as the caller.
+     * Writes a comment on a task, as the caller, or as the proposer of the approval request that approved it.
      * @param taskId - The id of the task.
      * @param comment - The comment.
+     * @param approved - The approval request that approved it, if one did: then the role of the caller is not checked.
      * @returns The comment.
      */
-    createComment: (taskId: string, comment: NewTaskComment) => Promise<TaskComment>,
+    createComment: (taskId: string, comment: NewTaskComment, approved?: ApprovedTaskWrite) => Promise<TaskComment>,
     /**
      * Changes the text of a comment of the caller's own.
      * @param commentId - The id of the comment.

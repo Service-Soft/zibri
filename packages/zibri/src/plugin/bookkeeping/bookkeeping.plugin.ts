@@ -46,6 +46,7 @@ import { BookkeepingReportPdfService } from './services/bookkeeping-report-pdf.s
 import { BookkeepingReportService } from './services/bookkeeping-report.service';
 import { HgbCorporationConformanceService } from './services/conformance/hgb/hgb-corporation-conformance.service';
 import { UgConformanceService } from './services/conformance/ug/ug-conformance.service';
+import { UstgSmallBusinessConformanceService } from './services/conformance/ustg/ustg-small-business-conformance.service';
 import { ExpenseService } from './services/expense.service';
 import { BookkeepingExportService } from './services/export/bookkeeping-export.service';
 import { GdpduBookkeepingExporter } from './services/export/gdpdu/gdpdu.bookkeeping-exporter';
@@ -97,6 +98,9 @@ export class ZibriBookkeepingPlugin extends ZibriPlugin {
                     retention: { years: 10 },
                     receiptStore: EXPENSE_RECEIPT_FILE_STORE_NAME,
                     receiptRetention: { years: 8 },
+                    // what the HGB asks nothing of beyond the books themselves. Not a GmbH & Co. KG, which § 264a HGB
+                    // holds to the rules of a corporation
+                    legalFormsWithoutConformance: ['e.K.', 'GbR', 'OHG', 'KG', 'PartG', 'PartG mbB'],
                     ...input
                 };
                 return res;
@@ -105,7 +109,11 @@ export class ZibriBookkeepingPlugin extends ZibriPlugin {
         JOURNAL_SERVICE: { useClass: JournalService },
         COMPANY_MODEL: { useValue: BookkeepingCompany },
         BOOKKEEPING_CONFORMANCE_SERVICES: {
-            useFactory: () => [inject(HgbCorporationConformanceService), inject(UgConformanceService)]
+            useFactory: () => [
+                inject(HgbCorporationConformanceService),
+                inject(UgConformanceService),
+                inject(UstgSmallBusinessConformanceService)
+            ]
         },
         STATEMENT_STRUCTURES: { useFactory: () => HGB_STATEMENT_STRUCTURES },
         REPORT_SERVICE: { useClass: BookkeepingReportService },

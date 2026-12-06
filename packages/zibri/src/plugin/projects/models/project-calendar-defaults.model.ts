@@ -1,7 +1,7 @@
 import { BaseEntity } from '../../../entity/base-entity.model';
 import { Entity } from '../../../entity/decorators/entity.decorator';
 import { Property } from '../../../entity/decorators/property.decorator';
-import { NON_WORKING_DAY_RULE_VALUES, type NonWorkingDayRule } from './non-working-day-rule.model';
+import { NON_WORKING_DAY_RULE_VALUES, type NonWorkingDayRule } from '../../../recurrence/non-working-day-rule.model';
 import { ProjectCalendarSync } from './project-calendar-sync.model';
 
 /**

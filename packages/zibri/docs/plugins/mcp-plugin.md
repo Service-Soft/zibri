@@ -68,7 +68,7 @@ export const baseApplicationOptions: OmitStrict<ZibriApplicationOptions, 'dataSo
 };
 ```
 
-Create a service account for the assistant, give it a [membership](../glossary.md#membership) in each tenant it works in, with a role carrying the permissions of its tools, and a key, see [service accounts](../auth/api-keys.md#service-accounts). Your administrators do it through the routes of the [`ServiceAccountController`](../auth/api-keys.md#letting-administrators-manage-service-accounts). The client sends the key in the `x-api-key` header, and the tenant in the tenant header, unless the key is bound to one.
+Create a service account for the assistant, give it a [membership](../glossary.md#membership) in each tenant it works in, with a role carrying the permissions of its tools, and a key, see [service accounts](../auth/api-keys.md#service-accounts). Your administrators do it through the routes of the [`ServiceAccountController`](../auth/api-keys.md#letting-administrators-manage-service-accounts). The client sends the key in the `x-api-key` header, and the tenant in the tenant header, unless the key is bound to one. A client that connects only through OAuth, such as a remote connector of a hosted assistant, gets its token from your authorization server instead, through a person who grants it the service account, see [letting a person grant a client access](../auth/authorization-server.md#letting-a-person-grant-a-client-access).
 
 | Option | What it is |
 |---|---|

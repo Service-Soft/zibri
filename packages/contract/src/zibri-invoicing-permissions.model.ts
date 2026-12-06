@@ -2,11 +2,12 @@ import { DefinedPermissions, definePermissions, DefinedPlatformPermissions, defi
 
 /**
  * The tenant permissions the routes of the invoicing plugin of Zibri check, in the tenant a request acts in: reading the
- * invoices and credit notes of that tenant, and their documents. Spread them into the tenant permissions of the
- * application.
+ * invoices and credit notes of that tenant, and their documents, writing them through the routes of the
+ * `InvoiceDraftsController`, and choosing where the invoice mirror writes their pdfs. Spread them into the tenant
+ * permissions of the application.
  */
 // eslint-disable-next-line typescript/typedef
-export const ZIBRI_INVOICING_PERMISSIONS = ['invoicing.invoices.read'] as const;
+export const ZIBRI_INVOICING_PERMISSIONS = ['invoicing.invoices.read', 'invoicing.invoices.write', 'invoicing.mirror.manage'] as const;
 
 /**
  * The platform permissions the routes of the invoicing plugin of Zibri check: the same as

@@ -1,5 +1,6 @@
 import { ZibriApplication } from '../application/application';
 import { Repository } from '../data-source/repository/repository';
+import { type RepositoryTransaction } from '../data-source/transaction/repository-transaction.type';
 import { repositoryTokenFor } from '../di/decorators/inject-repository.decorator';
 import { Inject } from '../di/decorators/inject.decorator';
 import { Injectable } from '../di/decorators/injectable.decorator';
@@ -174,7 +175,7 @@ export class EmailService implements EmailServiceInterface, OnAppInit, OnAppShut
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
-    async queue(data: QueueEmailData): Promise<void> {
+    async queue(data: QueueEmailData, transaction?: RepositoryTransaction): Promise<void> {
         // a deactivated tenant sends nothing, and would send it all once it is reactivated
         const tenantService: TenantServiceInterface = inject(ZIBRI_DI_TOKENS.TENANT_SERVICE);
         await tenantService.validateNotDeactivated?.(tenantService.getActiveTenantId());
@@ -184,9 +185,21 @@ export class EmailService implements EmailServiceInterface, OnAppInit, OnAppShut
             persist: false,
             sender: this.config.defaultSender,
             ...data
+        }, { transaction });
+        if (transaction == undefined) {
+            await this.wakeUpService.wake(this.emailRepository.dataSource, WAKE_UP_TOPICS.EMAILS);
+            return;
+        }
+        // once it is committed: woken before, the instance sending the queue finds nothing yet, and waits out its pause
+        transaction.afterCommit(async () => {
+            try {
+                await this.wakeUpService.wake(this.emailRepository.dataSource, WAKE_UP_TOPICS.EMAILS);
+            }
+            catch (error) {
+                // the mail is queued either way, and the next pass over the queue sends it
+                this.logger.error(new InternalError('Could not wake up the sending of the queued emails.', { cause: error }));
+            }
         });
-        // whichever instance sends the queue looks at its next pass, however long it found nothing
-        await this.wakeUpService.wake(this.emailRepository.dataSource, WAKE_UP_TOPICS.EMAILS);
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc

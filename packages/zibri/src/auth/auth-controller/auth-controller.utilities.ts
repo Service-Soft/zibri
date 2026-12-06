@@ -6,11 +6,9 @@ import { ZIBRI_DI_TOKENS } from '../../di/default/zibri-di-tokens.default';
 import { inject } from '../../di/inject.function';
 import { BadRequestError } from '../../error-handling/errors/bad-request.error';
 import { InternalError } from '../../error-handling/internal-error.model';
-import { MimeType } from '../../http/mime-type.enum';
 import { $ts } from '../../localization/translate.function';
-import { JsonBodyMetadata, XmlBodyMetadata } from '../../routing/decorators/body-metadata.model';
-import { resolveStructuredBodyMetadata } from '../../routing/resolve-body-metadata.function';
 import { Newable } from '../../types/newable.type';
+import { ValidationUtilities } from '../../validation/validation.utilities';
 import { type AuthServiceInterface } from '../auth-service.interface';
 import { isAuthControllerAuthenticator } from '../authenticators/auth-controller-authenticator.interface';
 import { isFederatedAuthenticator } from '../authenticators/federated/federated-authenticator.interface';
@@ -120,15 +118,15 @@ export abstract class AuthControllerUtilities {
     }
 
     /**
-     * Checks a body the way a json body of the given model is checked. A route whose body may be one of
-     * several models checks it again against the one the request names.
+     * Resolves a body as the given model, read and checked the way a json body of it is. A route whose body may be one
+     * of several models reads it again as the one the request names.
      * @param body - The body.
      * @param model - The model.
+     * @returns The body read as the model.
      * @throws When the body is not one of the model.
      */
-    static async validateBody(body: unknown, model: Newable<unknown>): Promise<void> {
-        const metadata: JsonBodyMetadata | XmlBodyMetadata = resolveStructuredBodyMetadata({ type: MimeType.JSON, modelClass: model }, 0);
-        await inject(ZIBRI_DI_TOKENS.VALIDATION_SERVICE).validateBody(body, metadata);
+    static async resolveBody<T>(body: unknown, model: Newable<T>): Promise<T> {
+        return await ValidationUtilities.resolveValidated(model, body);
     }
 
     /**

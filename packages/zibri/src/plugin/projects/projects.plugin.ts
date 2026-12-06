@@ -16,7 +16,10 @@ import { Newable } from '../../types/newable.type';
 import { validateEntitiesRegistered } from '../../utilities/validate-entities-registered.function';
 import { validateTokensRegistered } from '../../utilities/validate-tokens-registered.function';
 import { TenantWebDavConnection } from '../../web-dav/tenant-web-dav-connection.model';
+import { ApprovalRequestUtilities } from '../approval/approval-request.utilities';
+import { ApprovalRequest } from '../approval/models/approval-request.model';
 import { ZibriPlugin } from '../plugin.model';
+import { TASK_ACTION_NAMES } from './mcp/task.approval-actions';
 import { ProjectCalendarDefaults } from './models/project-calendar-defaults.model';
 import { ProjectColumn } from './models/project-column.model';
 import { Project } from './models/project.model';
@@ -112,11 +115,33 @@ export class ZibriProjectsPlugin extends ZibriPlugin {
         if (elsewhere != undefined) {
             throw new InternalError(`${this.constructor.name} needs ${elsewhere.name} in the data source of Project.`);
         }
+        this.validateTaskActions(app, projects);
         if (!options.guestRoles.length) {
             throw new InternalError(`${this.constructor.name} needs at least one of the guestRoles an invitation by email gives.`);
         }
         if (options.invitationExpiresInMs != undefined && options.invitationExpiresInMs <= 0) {
             throw new InternalError(`${this.constructor.name} needs an invitationExpiresInMs above 0, or undefined.`);
+        }
+    }
+
+    /**
+     * Validates what the approval actions of the tasks need, when they are provided, such as by
+     * `provideProjectsMcpTools`: the tasks in the data source of the approval requests, as an approved one writes in
+     * the transaction its decision is recorded in.
+     * @param app - The application.
+     * @param projects - The repository of the projects.
+     * @throws When the approval requests are elsewhere.
+     */
+    private validateTaskActions(app: ZibriApplication, projects: Repository<Project>): void {
+        const names: string[] = Object.values(TASK_ACTION_NAMES);
+        if (![...ApprovalRequestUtilities.resolveRegisteredActions().keys()].some(name => names.includes(name))) {
+            return;
+        }
+        validateEntitiesRegistered(this.constructor.name, app, ApprovalRequest);
+        if (inject<Repository<ApprovalRequest>>(repositoryTokenFor(ApprovalRequest)).dataSource !== projects.dataSource) {
+            throw new InternalError(
+                `${this.constructor.name} needs ApprovalRequest in the data source of Project, for its approval actions.`
+            );
         }
     }
 }

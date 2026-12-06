@@ -105,25 +105,7 @@ export function corsMiddleware(options: CorsOptions): RequestHandler {
         // resolved on the first request rather than here: the headers the framework needs are di
         // tokens so that they can be renamed, and nothing is registered yet while the application is
         // still being constructed. Every request is long after that.
-        allowedHeaders ??= [
-            KnownHeader.CONTENT_TYPE,
-            KnownHeader.AUTHORIZATION,
-            KnownHeader.DPOP,
-            inject(ZIBRI_DI_TOKENS.VERSION_HEADER),
-            inject(ZIBRI_DI_TOKENS.CSRF_TOKEN_HEADER),
-            inject(ZIBRI_DI_TOKENS.OTP_HEADER),
-            inject(ZIBRI_DI_TOKENS.PASSKEY_HEADER),
-            inject(ZIBRI_DI_TOKENS.EMAIL_CODE_HEADER),
-            inject(ZIBRI_DI_TOKENS.SMS_CODE_HEADER),
-            inject(ZIBRI_DI_TOKENS.RECOVERY_CODE_HEADER),
-            inject(ZIBRI_DI_TOKENS.LOGIN_TICKET_HEADER),
-            inject(ZIBRI_DI_TOKENS.API_KEY_HEADER),
-            KnownHeader.TRACEPARENT,
-            KnownHeader.TRACESTATE,
-            // the header a request names its tenant by, if the tenant service reads one
-            ...[inject(ZIBRI_DI_TOKENS.TENANT_SERVICE).getTenantHeader?.()].filter(header => header != undefined),
-            ...options.additionalAllowedHeaders ?? []
-        ].join(', ');
+        allowedHeaders ??= resolveCorsAllowedHeaders(options).join(', ');
         // a browser hides every response header a page did not ask to see, so headers the framework
         // answers *with* have to be listed as well. The csrf token is the one that matters: it is
         // reissued on the response whose session rotated, and a page that cannot read it goes on
@@ -175,6 +157,79 @@ export function corsMiddleware(options: CorsOptions): RequestHandler {
         next();
     };
 }
+
+/**
+ * The request headers a browser page of another origin may send: the ones the framework needs itself and the
+ * `additionalAllowedHeaders` of the options. Resolved through the di tokens of the headers, so only once the
+ * application is registered.
+ * @param options - The cors of the application.
+ * @returns The names of the headers.
+ */
+export function resolveCorsAllowedHeaders(options: CorsOptions): string[] {
+    return [
+        KnownHeader.CONTENT_TYPE,
+        KnownHeader.AUTHORIZATION,
+        KnownHeader.DPOP,
+        inject(ZIBRI_DI_TOKENS.VERSION_HEADER),
+        inject(ZIBRI_DI_TOKENS.CSRF_TOKEN_HEADER),
+        inject(ZIBRI_DI_TOKENS.OTP_HEADER),
+        inject(ZIBRI_DI_TOKENS.PASSKEY_HEADER),
+        inject(ZIBRI_DI_TOKENS.EMAIL_CODE_HEADER),
+        inject(ZIBRI_DI_TOKENS.SMS_CODE_HEADER),
+        inject(ZIBRI_DI_TOKENS.RECOVERY_CODE_HEADER),
+        inject(ZIBRI_DI_TOKENS.LOGIN_TICKET_HEADER),
+        inject(ZIBRI_DI_TOKENS.API_KEY_HEADER),
+        KnownHeader.TRACEPARENT,
+        KnownHeader.TRACESTATE,
+        // the header a request names its tenant by, if the tenant service reads one
+        ...[inject(ZIBRI_DI_TOKENS.TENANT_SERVICE).getTenantHeader?.()].filter(header => header != undefined),
+        ...options.additionalAllowedHeaders ?? []
+    ];
+}
+
+/**
+ * The cors of the socket.io server of the websockets, the same as the one of the routes: socket.io answers the requests
+ * of its path itself, before the middleware of the routes, and a connection starts with long polling, whose requests
+ * a browser checks like those of a route. A connection that is a websocket from the start is not checked by browsers.
+ * @param options - The cors of the application.
+ * @returns The `cors` option of the socket.io server.
+ */
+export function resolveSocketIoCors(options: CorsOptions): SocketIoCorsOptions {
+    return {
+        // a browser sends the origin lowercase, and the cors of socket.io compares it as it is
+        origin: options.origins === '*' ? '*' : options.origins.map(origin => origin.toLowerCase()),
+        methods: [HttpMethod.GET, HttpMethod.POST],
+        allowedHeaders: resolveCorsAllowedHeaders(options),
+        credentials: options.credentials === true,
+        maxAge: Math.floor((options.preflightMaxAgeInMs ?? DEFAULT_PREFLIGHT_MAX_AGE_IN_MS) / 1000)
+    };
+}
+
+/**
+ * The part of the `cors` option of a socket.io server zibri sets.
+ */
+export type SocketIoCorsOptions = {
+    /**
+     * The origins whose pages may connect.
+     */
+    origin: '*' | string[],
+    /**
+     * The methods of the long polling.
+     */
+    methods: HttpMethod[],
+    /**
+     * The request headers a page may send.
+     */
+    allowedHeaders: string[],
+    /**
+     * Whether a page may send the cookies of the api.
+     */
+    credentials: boolean,
+    /**
+     * How long a browser keeps the answer to a preflight, in seconds.
+     */
+    maxAge: number
+};
 
 /**
  * The origin to answer with, or undefined when this one may not read the response.

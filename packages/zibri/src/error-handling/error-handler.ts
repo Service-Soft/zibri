@@ -4,6 +4,7 @@ import { CheckConstraintViolationError } from '../data-source/check-constraint-v
 import { ZIBRI_DI_TOKENS } from '../di/default/zibri-di-tokens.default';
 import { inject } from '../di/inject.function';
 import { XmlWriterUtilities } from '../document/xml-writer.utilities';
+import { GlobalRegistry } from '../global/global-registry';
 import { type HttpRequest } from '../http/http-request.model';
 import { type HttpResponse } from '../http/http-response.model';
 import { HttpStatus } from '../http/http-status.enum';
@@ -43,6 +44,7 @@ export const errorHandler: GlobalErrorHandler = async (error: unknown, req: Http
     handleLogging(error, httpError);
     handleRateLimitHeaders(httpError, res);
     handleAllowHeader(httpError, res);
+    handleBearerChallenge(httpError, res);
 
     // the body depends on what the request accepts, so a cache in front of this has to keep them apart
     res.vary(KnownHeader.ACCEPT);
@@ -125,6 +127,20 @@ async function sendXml(res: HttpResponse, body: ErrorResponseBody): Promise<void
     }
     res.status(body.status).type(MimeType.XML)
         .send(xml);
+}
+
+/**
+ * Points a caller that is refused for want of credentials to where the application says how to get them (RFC 9728,
+ * 5.1), once it publishes that, such as for the clients of MCP. An error with a challenge of its own keeps it.
+ * @param error - The response being built.
+ * @param res - The response to set the header on.
+ */
+function handleBearerChallenge(error: HttpError, res: HttpResponse): void {
+    const url: string | undefined = GlobalRegistry.getAppData('protectedResourceMetadataUrl');
+    if (error.status !== HttpStatus.UNAUTHORIZED || url == undefined) {
+        return;
+    }
+    res.setHeader(KnownHeader.WWW_AUTHENTICATE, `Bearer resource_metadata="${url}"`);
 }
 
 /**

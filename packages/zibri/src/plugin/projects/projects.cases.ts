@@ -615,6 +615,23 @@ export function describeProjects(
                     = (await call<PageRow<TaskRow>>(member, 'GET', `/tasks?page=1&limit=10&projectId=${project.id}`)).body;
                 expect(listed.items.map(t => t.title)).toEqual(['Sooner', 'Later']);
             });
+
+            it('lists the open tasks, or the done ones, by the column they are in', async () => {
+                const project: ProjectRow = await createProject(member, 'Release');
+                const todo: ColumnRow = await createColumn(member, project.id, 'To do');
+                const done: ColumnRow = await createColumn(member, project.id, 'Done');
+                expect((await call(member, 'PATCH', `/columns/${done.id}`, { isDone: true })).status).toBe(200);
+                await createTask(member, project.id, todo.id, 'Write the notes');
+                await createTask(member, project.id, done.id, 'Tag the release');
+
+                // eslint-disable-next-line stylistic/max-len
+                const open: PageRow<TaskRow> = (await call<PageRow<TaskRow>>(member, 'GET', `/tasks?page=1&limit=10&projectId=${project.id}&done=false`)).body;
+                // eslint-disable-next-line stylistic/max-len
+                const finished: PageRow<TaskRow> = (await call<PageRow<TaskRow>>(member, 'GET', `/tasks?page=1&limit=10&projectId=${project.id}&done=true`)).body;
+
+                expect(open.items.map(t => t.title)).toEqual(['Write the notes']);
+                expect(finished.items.map(t => t.title)).toEqual(['Tag the release']);
+            });
         });
 
         describe('permissions and tenants', () => {

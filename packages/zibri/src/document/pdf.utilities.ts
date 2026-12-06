@@ -34,7 +34,18 @@ export type PdfAttachmentDefinition = {
      */
     options: PDFKit.Mixins.PDFAttachmentOptions
         & Required<Pick<PDFKit.Mixins.PDFAttachmentOptions, 'name'>>
+        & {
+            /**
+             * How the attachment relates to the pdf, which PDF/A-3 states for every attachment: `'Alternative'` for
+             * another rendering of its content, such as the xml of an electronic invoice. `'Unspecified'` when undefined.
+             */
+            relationship?: PdfAttachmentRelationship
+        }
 };
+/**
+ * How an attachment relates to the pdf it is attached to, as PDF/A-3 names it.
+ */
+export type PdfAttachmentRelationship = 'Source' | 'Data' | 'Alternative' | 'Supplement' | 'Unspecified';
 /**
  * Definition of an image to be embedded into the document.
  */

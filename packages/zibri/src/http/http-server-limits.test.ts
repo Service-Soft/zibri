@@ -10,6 +10,7 @@ import { defaultTestServerEntities, defaultTestServerRepositories } from '../__t
 import { defaultTestServerProviders } from '../__testing__/test-server/providers';
 import { StartedTestServer, startTestServer } from '../__testing__/test-server/start-test-server.function';
 import { ZIBRI_DI_TOKENS } from '../di/default/zibri-di-tokens.default';
+import { inject } from '../di/inject.function';
 import { defineProvider, DiProvider } from '../di/models/di-provider.model';
 import { Property } from '../entity/decorators/property.decorator';
 import { Body } from '../routing/decorators/body.decorator';
@@ -183,6 +184,47 @@ describe('the headers a request may carry, as the application limits them', () =
         expect(await resolveNoteStatus(`${baseUrl}/limits/notes`, 500)).toBe(HttpStatus.OK);
         expect(await resolveNoteStatus(`${baseUrl}/limits/notes`, 2000)).toBe(HttpStatus.CONTENT_TOO_LARGE);
         expect(await resolveNoteStatus(`${baseUrl}/limits/long-notes`, 2000)).toBe(HttpStatus.OK);
+    });
+});
+
+describe('the limits an application changes through the input, the rest at their defaults', () => {
+    let server: StartedTestServer | undefined;
+    let baseUrl: string;
+
+    beforeAll(async () => {
+        const providers: DiProvider<unknown>[] = [
+            ...defaultTestServerProviders,
+            defineProvider({
+                token: ZIBRI_DI_TOKENS.HTTP_SERVER_LIMITS_INPUT,
+                useValue: { maxHeaderCount: 10, maxBodySizes: { json: '1kb' } }
+            })
+        ];
+        server = await startTestServer({ controllers: [LimitsController], dataSources: [dataSourceClass], providers });
+        baseUrl = await server.start();
+    }, TestTimeouts.inMemory.start);
+
+    afterAll(async () => {
+        await server?.shutdown();
+    }, TestTimeouts.inMemory.shutdown);
+
+    it('takes the limits it names', async () => {
+        expect(await resolveStatus(baseUrl, headersOf(10))).toBe(HttpStatus.OK);
+        expect(await resolveStatus(baseUrl, headersOf(11))).toBe(HttpStatus.REQUEST_HEADER_FIELDS_TOO_LARGE);
+        expect(await resolveNoteStatus(`${baseUrl}/limits/notes`, 2000)).toBe(HttpStatus.CONTENT_TOO_LARGE);
+    });
+
+    it('keeps every limit it leaves out at its default, the body sizes each on their own', () => {
+        const limits: HttpServerLimits = inject(ZIBRI_DI_TOKENS.HTTP_SERVER_LIMITS);
+
+        expect(limits).toStrictEqual({
+            requestTimeoutInMs: 60_000,
+            headersTimeoutInMs: 15_000,
+            keepAliveTimeoutInMs: 75_000,
+            handlerTimeoutInMs: 30_000,
+            maxHeaderCount: 10,
+            maxHeaderSizeInBytes: 16 * 1024,
+            maxBodySizes: { json: '1kb', xml: '100kb', formUrlEncoded: '100kb', formData: '100kb', stream: '10mb' }
+        });
     });
 });
 

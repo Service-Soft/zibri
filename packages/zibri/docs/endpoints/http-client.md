@@ -23,7 +23,7 @@ The HTTP client sends requests to other APIs. It validates the response body and
 | `HttpClientResponseForBody` | type | The response a request returns for the `responseBody` it declares |
 | `HttpClientResult` | type | What a request resolves to: the response for the `responseBody` and the `responseHeaders` it declares |
 | `isHttpClientResponse` | function | Checks whether a value is an `HttpClientResponse` |
-| `HttpClientError`, `isHttpClientError` | error, function | Thrown when no response arrives or its body or a header fails to parse or validate, and a check for it |
+| `HttpClientError`, `isHttpClientError` | error, function | Thrown when no response arrives or its body or a header fails to parse or validate, and a check for it. Its `mayHaveBeenSent` is false when no connection was made |
 | `HttpClientErrorRequestData`, `HttpClientErrorResponseData`, `HttpClientErrorOptions` | type, type, type | The request and the response an `HttpClientError` carries, and what it is created with |
 | `HttpClientDispatcher` | type | What a request is sent over: a proxy, a CA bundle, a client certificate |
 | `ZIBRI_DI_TOKENS.HTTP_CLIENT_OPTIONS_INPUT` | DI token | Deployment-wide timeout, response size limit, dispatcher, circuit breaker and redirects |
@@ -89,6 +89,8 @@ By default, the HTTP client:
 
 The timeout covers the whole answer, body included: the clock runs until the body has been read.
 
+A `timeoutInMs` above five minutes governs undici as well. undici gives up on its own after five minutes without headers, or between two chunks of the body, so a request allowed ten minutes is sent with ten for both, over its own [dispatcher](#egress-proxies-ca-bundles-and-mutual-tls) too. A request allowed less goes out with what undici and its dispatcher set.
+
 Override both with the `attempts` and `timeoutInMs` options:
 
 ```ts
@@ -112,6 +114,8 @@ A call sent while handling a request is also bound by that request's deadline, a
 
 It fails with the same `GatewayTimeoutError` the caller was answered with. See [deadlines](./creating-endpoints.md#deadlines).
 
+Work outside any request, such as a job, ends a call with the `signal` option. Once it aborts, the call stops, backing off included, and fails with the reason of the signal. Inside a request, the deadline of the request ends it as well.
+
 ## What gets retried
 
 `attempts` is the most attempts a request gets. A failure is tried again only when another attempt can help, and when repeating the request is safe.
@@ -120,7 +124,25 @@ A request is tried again after a connection that failed, a timeout, or a `408`, 
 
 `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` are safe to repeat, and of WebDAV `PROPFIND`, `REPORT` and `SEARCH`. Sending one of them twice leaves the same result as sending it once. `MKCOL`, `COPY` and `MOVE` are repeated like a `POST`: a second one fails on what the first one did.
 
-`POST` and `PATCH` are repeated only after a `429` or a `503`, which say the server has not looked at the request yet. After a connection error or a timeout the request may have been carried out with only the reply lost, so these two methods are not repeated then, unless the request carries an [idempotency key](#idempotency-keys).
+`POST` and `PATCH` are repeated only after a `429` or a `503`, which say the server has not looked at the request yet, or when no connection to the server was made: it was refused, its name did not resolve, its host or network was out of reach, or connecting timed out. Nothing of a request is written before its connection is made. After any other connection error or a timeout the request may have been carried out with only the reply lost, so these two methods are not repeated then, unless the request carries an [idempotency key](#idempotency-keys).
+
+`mayHaveBeenSent` of an `HttpClientError` says which of the two it was. It is false only when no connection was made, so nothing was sent and sending the request again does not do anything twice. Every other failure, an answer that is not ok included, has it true. A caller that cannot afford to do something twice, such as filing a tax return, tells "not sent" from "maybe sent" by it:
+
+```ts
+// src/services/filing.service.ts
+import { HttpClientInterface, inject, isHttpClientError, ZIBRI_DI_TOKENS } from 'zibri';
+
+export async function file(body: object): Promise<'filed' | 'not-sent' | 'check-first'> {
+    const http: HttpClientInterface = inject(ZIBRI_DI_TOKENS.HTTP_CLIENT);
+    try {
+        await http.post('https://filing.example.com/returns', body);
+        return 'filed';
+    }
+    catch (error) {
+        return isHttpClientError(error) && !error.mayHaveBeenSent ? 'not-sent' : 'check-first';
+    }
+}
+```
 
 Between attempts the client waits, doubling the wait each time up to ten seconds. Half of each wait is random, so callers that failed together do not all come back together. When the response carries a `Retry-After`, the client waits that long instead.
 

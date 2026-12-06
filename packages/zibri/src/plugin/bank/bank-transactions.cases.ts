@@ -390,6 +390,7 @@ export function describeBankTransactions(dataSourceName: string): void {
             const partly: Invoice = await issueInvoice(bank, '2026-SIEMEN-0004');
             const part: BankTransaction = await createTransaction(bank, '1190', '2026-03-08T10:00:00.000Z', 'Invoice 2026-SIEMEN-0004');
             await confirm(bank, part, partly, '1000');
+            // eslint-disable-next-line sonar/no-duplicate-string
             await createTransaction(bank, '75', '2026-03-09T10:00:00.000Z');
             await createTransaction(bank, '-30', '2026-04-01T10:00:00.000Z', null, bank.savings);
 
@@ -576,6 +577,24 @@ export function describeBankTransactions(dataSourceName: string): void {
             await expect(inTenant(stranger.tenantId, async () => await bankMatches().findSuggestions(lonely.id)))
                 .rejects.toThrow(lonely.id);
             expect((await findDetails(stranger, {})).totalAmount).toBe(0);
+        });
+
+        it('lists the transactions awaiting the approval of a match, or the ones a person still has to match', async () => {
+            const bank: TestBank = await createBank();
+            await issueInvoice(bank, firstInvoiceNumber);
+            const suggested: BankTransaction = await createTransaction(bank, '1190', paymentBookedAt, firstInvoiceRemittance);
+            const lonely: BankTransaction = await createTransaction(bank, '75', '2026-03-09T10:00:00.000Z');
+            // nothing pending yet, so every transaction is one a person has to match
+            expect((await findDetails(bank, { awaitingApproval: false })).totalAmount).toBe(2);
+            expect((await findDetails(bank, { awaitingApproval: true })).totalAmount).toBe(0);
+            await suggest(bank, suggested);
+
+            const awaiting: PaginationResult<BankTransactionDetails> = await findDetails(bank, { awaitingApproval: true });
+            const unmatched: PaginationResult<BankTransactionDetails>
+                = await findDetails(bank, { awaitingApproval: false, status: BankTransactionStatus.OPEN });
+
+            expect(awaiting.items.map(i => i.transaction.id)).toEqual([suggested.id]);
+            expect(unmatched.items.map(i => i.transaction.id)).toEqual([lonely.id]);
         });
     });
 }

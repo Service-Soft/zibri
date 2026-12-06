@@ -20,6 +20,7 @@ about, with a code a client can act on. The same checks run on a response read t
 | `DateBound` | type | What `before` and `after` of a date take: given the object and the request, returns the date |
 | `EntityCheck` | type | A check of an entity written out, with the `code` and `message` it is answered with |
 | `ValidationService`, `ValidationServiceInterface` | class, interface | Validates values against their models. Replaceable through `ZIBRI_DI_TOKENS.VALIDATION_SERVICE` |
+| `ValidationUtilities` | class | Validates a value against its model outside a request, see [validating a value outside a request](#validating-a-value-outside-a-request) |
 
 ## Reading a refused request
 A refused request is answered with the [error body](../application/error-handling.md#how-the-global-error-handler-processes-an-error)
@@ -195,6 +196,30 @@ and decorating a class other than the one it is written for is a compile error.
 | A [check](../data/data-source.md#rules-every-row-follows) | Every stored row follows it, whoever writes the row, such as an end after a start |
 | `@ValidateCustom` | Anything else about the values of one object |
 | A [unique](../data/data-source.md#defining-entities) | No two rows may share a value, such as an email address. It is answered with `409` by the write |
+
+## Validating a value outside a request
+A repository writes what it is given, and the database refuses only what its columns and constraints
+do. A value that comes from anywhere but a request, such as a row of an import, is checked with
+`ValidationUtilities.resolveValidated`, which reads it as the model, runs the checks a json request body
+of the model gets, and answers the value it checked. Like a json request body, a date or a BigNumber given as text, such as in a json file,
+is answered as a `Date` or a `BigNumber`:
+
+```ts
+// src/import/import-task.function.ts
+import { Repository, ValidationUtilities } from 'zibri';
+
+import { Task, TaskCreateDTO } from './task.entity';
+
+// a row of an import, checked before it is written
+async function importTask(row: unknown, taskRepository: Repository<Task>): Promise<void> {
+    const task: TaskCreateDTO = await ValidationUtilities.resolveValidated(TaskCreateDTO, row);
+    await taskRepository.create(task);
+}
+```
+
+It throws a `ValidationError` whose `problems` list every problem, each under the path to its value.
+It goes through the service under `ZIBRI_DI_TOKENS.VALIDATION_SERVICE`, so a validation of your own
+applies here too.
 
 ## Replacing the validation
 Provide your own `ValidationServiceInterface` under `ZIBRI_DI_TOKENS.VALIDATION_SERVICE`, see

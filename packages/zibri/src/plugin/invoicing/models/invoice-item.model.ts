@@ -14,6 +14,8 @@ export class InvoiceItem {
     /**
      * The amount of the item.
      */
+    // TODO 4.0: quantity, and amountUnit quantityUnit, AmountUnit QuantityUnit and itemAmountLabel of the invoicing
+    // options itemQuantityLabel, as it is the quantity of the item rather than an amount of money
     @Property.number({ min: 1 })
     amount!: number;
     /**

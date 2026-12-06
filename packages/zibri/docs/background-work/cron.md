@@ -128,6 +128,8 @@ A job is in one of three states, readable as `job.state`:
 
 A job you turned off stays off until `cronService.enable()`. A job stopped on error returns to the state it had at the next start of the application. Its `errorMessage` stays, so what went wrong is still readable afterwards.
 
+Shutting down the application takes every job off the schedule and waits for the runs that already started.
+
 ## Which clock a schedule is read on
 
 A schedule is a cron expression and the time zone it is read in. `0 3 * * *` fires at 03:00 in that zone.

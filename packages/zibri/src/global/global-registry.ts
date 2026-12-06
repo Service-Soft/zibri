@@ -41,7 +41,12 @@ export type AppData = {
      * Whether the app is initialized to run a command. Its data sources then connect without setting
      * their schema up.
      */
-    runsCommand: boolean
+    runsCommand: boolean,
+    /**
+     * Where the application publishes what it is as a protected resource (RFC 9728), which every `401` it answers
+     * points to. Undefined while it publishes nothing.
+     */
+    protectedResourceMetadataUrl?: string
 };
 
 // eslint-disable-next-line jsdoc/require-jsdoc
@@ -197,6 +202,15 @@ export abstract class GlobalRegistry {
         this.appData.version = options.version;
         this.appData.baseUrl = options.baseUrl;
         this.appData.environment = options.environment;
+        this.appData.protectedResourceMetadataUrl = undefined;
+    }
+
+    /**
+     * Sets where the application publishes what it is as a protected resource.
+     * @param url - The url of the metadata.
+     */
+    static setProtectedResourceMetadataUrl(url: string): void {
+        this.appData.protectedResourceMetadataUrl = url;
     }
 
     /**

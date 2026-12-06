@@ -19,6 +19,24 @@ const CREDIT_NOTE_TOKENS: readonly InvoiceNumberToken[] = ['invoice', 'year', 'y
 const TOKEN_PATTERN: RegExp = /\{([^{}]*)\}/g;
 
 /**
+ * What each token matches of a number drawn in a format. A name abbreviation as short as it can be, as the text after
+ * it follows, and the number of the invoice a credit note corrects as long as it can be, as it holds the text after it.
+ */
+const TOKEN_VALUE_PATTERNS: Readonly<Record<InvoiceNumberToken, string>> = {
+    year: String.raw`\d{4}`,
+    yy: String.raw`\d{2}`,
+    month: String.raw`\d{2}`,
+    recipient: '.+?',
+    invoice: '.+',
+    counter: String.raw`\d+`
+};
+
+/**
+ * The characters a regular expression gives a meaning of their own.
+ */
+const REGEX_SPECIAL_CHARACTERS: RegExp = /[$()*+.?[\\\]^{|}]/g;
+
+/**
  * Reads and renders the formats invoice and credit note numbers are drawn in, such as
  * `{year}-{recipient}-{counter}`.
  */
@@ -88,6 +106,32 @@ export abstract class InvoiceNumberFormatUtilities {
         // given by hand, is not taken for the counter
         const [before = '', after = ''] = format.split('{counter}');
         return [this.render(before, values), this.render(after, values)];
+    }
+
+    /**
+     * Finds the value of each token in a number drawn in a format, such as the year, the name abbreviation and the
+     * counter of `2026-ACME-0003` in `{year}-{recipient}-{counter}`.
+     * @param format - The format, validated.
+     * @param invoiceNumber - The number.
+     * @returns The value of each token the format names, or undefined when the number was not drawn in it.
+     */
+    static findValues(format: string, invoiceNumber: string): Partial<Record<InvoiceNumberToken, string>> | undefined {
+        const tokens: InvoiceNumberToken[] = [];
+        const pattern: string = format.split(TOKEN_PATTERN).map((part, index) => {
+            // split by a pattern with a group, every second part is the name in the braces
+            if (index % 2 === 0) {
+                return part.replaceAll(REGEX_SPECIAL_CHARACTERS, String.raw`\$&`);
+            }
+            const token: InvoiceNumberToken | undefined = INVOICE_TOKENS.find(t => t === part) ?? CREDIT_NOTE_TOKENS.find(t => t === part);
+            if (token == undefined) {
+                throw new InternalError(`The invoice number format names {${part}}, which is no token.`);
+            }
+            tokens.push(token);
+            return `(${TOKEN_VALUE_PATTERNS[token]})`;
+        })
+            .join('');
+        const match: RegExpExecArray | null = new RegExp(`^${pattern}$`, 'u').exec(invoiceNumber);
+        return match == undefined ? undefined : Object.fromEntries(tokens.map((token, index) => [token, match[index + 1] ?? '']));
     }
 
     private static render(text: string, values: Partial<Record<InvoiceNumberToken, string>>): string {

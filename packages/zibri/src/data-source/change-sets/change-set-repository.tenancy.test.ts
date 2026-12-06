@@ -29,9 +29,18 @@ class TenantGadget extends BaseEntity implements ChangeSetEntity {
     changeSets!: ChangeSet[];
 }
 
+// shared by every tenant, as a user who is a member of several is
+@Entity({ tenant: 'shared', allowOrphan: true })
+class SharedGadget extends BaseEntity implements ChangeSetEntity {
+    @Property.string()
+    name!: string;
+
+    @Property.oneToMany({ target: () => ChangeSet, inverseSide: 'changeSetEntityId' })
+    changeSets!: ChangeSet[];
+}
 // in memory, so that what a change set does across tenants can be watched without a container
 const dataSourceClass: ReturnType<typeof createInMemoryDataSource> = createInMemoryDataSource({
-    entities: [...defaultTestServerEntities, TenantGadget],
+    entities: [...defaultTestServerEntities, TenantGadget, SharedGadget],
     repositories: defaultTestServerRepositories
 });
 
@@ -74,5 +83,17 @@ describe('ChangeSetRepository across tenants', () => {
         await tenants.runAs(tenantA, async () => {
             expect(await changeSets.count({ where: { changeSetEntityId: gadget.id } })).toBe(2);
         });
+    });
+
+    // a service account created by an administrator acting in a tenant, a user of the entity of the application, was
+    // refused, as the changes of its change set were written in the tenant the request acted in
+    it('records the changes of a row of no tenant written while acting in a tenant as of no tenant', async () => {
+        const shared: Repository<SharedGadget> = inject(repositoryTokenFor(SharedGadget));
+
+        const gadget: SharedGadget = await tenants.runAs(tenantA, async () => await shared.create({ name: 'first' }));
+
+        const recorded: ChangeSet[] = await changeSets.findAll({ where: { changeSetEntityId: gadget.id }, acrossTenants: true });
+        expect(recorded.map(c => [c.type, c.tenantId])).toEqual([[ChangeSetType.CREATE, null]]);
+        expect(recorded.flatMap(c => c.changes).every(c => c.tenantId == undefined)).toBe(true);
     });
 });

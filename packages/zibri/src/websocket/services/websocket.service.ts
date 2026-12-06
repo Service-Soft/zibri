@@ -38,6 +38,7 @@ import { BeforeAppShutdown } from '../../global/before-app-shutdown.interface';
 import { GlobalRegistry } from '../../global/global-registry';
 import { OnAppInit } from '../../global/on-app-init.interface';
 import { RouteRegistry, RouteRegistryData } from '../../global/route-registry/route.registry';
+import { resolveSocketIoCors } from '../../http/cors.middleware';
 import { HandlerTimeout } from '../../http/handler-timeout.type';
 import { HttpServerLimits } from '../../http/http-server-limits.model';
 import { HttpStatus } from '../../http/http-status.enum';
@@ -451,6 +452,8 @@ export class WebsocketService implements WebsocketServiceInterface<SocketIOWebso
             maxHttpBufferSize: this.maxMessageBytes,
             pingInterval: options.pingIntervalInMs,
             pingTimeout: options.pingTimeoutInMs,
+            // the cors of the routes, which a page of another origin connects with, see resolveSocketIoCors
+            cors: resolveSocketIoCors(app.options.security.cors),
             // ws's own server, reading each connection's frames before ws does: a message over what
             // its event allows closes the connection before its payload is read, as one over
             // maxHttpBufferSize does. The polling transport is read the same way, below

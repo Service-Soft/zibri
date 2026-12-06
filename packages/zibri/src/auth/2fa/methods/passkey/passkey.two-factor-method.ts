@@ -3,15 +3,12 @@ import { WebsocketRequestContext } from '../../../../context/request/websocket-r
 import { type RepositoryTransaction } from '../../../../data-source/transaction/repository-transaction.type';
 import { Inject } from '../../../../di/decorators/inject.decorator';
 import { ZIBRI_DI_TOKENS } from '../../../../di/default/zibri-di-tokens.default';
-import { inject } from '../../../../di/inject.function';
 import { UnauthorizedError } from '../../../../error-handling/errors/unauthorized.error';
 import { findHeader } from '../../../../http/find-header.function';
-import { MimeType } from '../../../../http/mime-type.enum';
 import { $ts } from '../../../../localization/translate.function';
-import { JsonBodyMetadata, XmlBodyMetadata } from '../../../../routing/decorators/body-metadata.model';
-import { resolveStructuredBodyMetadata } from '../../../../routing/resolve-body-metadata.function';
 import { Newable } from '../../../../types/newable.type';
 import { JsonUtilities } from '../../../../utilities/json.utilities';
+import { ValidationUtilities } from '../../../../validation/validation.utilities';
 import { PasskeyAdditionRequest } from '../../../authenticators/passkey/passkey-addition-request.model';
 import { PasskeyAuthenticationResponse } from '../../../authenticators/passkey/passkey-authentication-response.model';
 import { PasskeyCreationOptions } from '../../../authenticators/passkey/passkey-creation-options.model';
@@ -106,24 +103,19 @@ implements TwoFactorMethod<PasskeyAdditionRequest, PasskeyRegistrationResponse, 
         if (!header) {
             throw new SecondFactorMissingError($ts`"${this.passkeyHeader}" header not found`);
         }
-        let response: PasskeyAuthenticationResponse;
+        let raw: unknown;
         try {
-            response = JsonUtilities.parse(Buffer.from(header, 'base64url').toString('utf8'));
+            raw = JsonUtilities.parse(Buffer.from(header, 'base64url').toString('utf8'));
         }
         catch (error) {
             throw new UnauthorizedError($ts`The "${this.passkeyHeader}" header is not a passkey.`, { cause: error });
         }
         // read the way a json body of the model is, since it is what the browser would send as one
-        const metadata: JsonBodyMetadata | XmlBodyMetadata = resolveStructuredBodyMetadata(
-            { type: MimeType.JSON, modelClass: PasskeyAuthenticationResponse },
-            0
-        );
         try {
-            await inject(ZIBRI_DI_TOKENS.VALIDATION_SERVICE).validateBody(response, metadata);
+            return await ValidationUtilities.resolveValidated(PasskeyAuthenticationResponse, raw);
         }
         catch (error) {
             throw new UnauthorizedError($ts`The "${this.passkeyHeader}" header is not a passkey.`, { cause: error });
         }
-        return response;
     }
 }

@@ -23,14 +23,12 @@ import { UnauthorizedError } from '../../../error-handling/errors/unauthorized.e
 import { InternalError } from '../../../error-handling/internal-error.model';
 import { type EventTypeFor } from '../../../event/event-type-for.type';
 import { FrameworkEventUtilities } from '../../../event/framework-event.utilities';
-import { MimeType } from '../../../http/mime-type.enum';
 import { type TranslatedString } from '../../../localization/models/translated-string.model';
 import { $ts } from '../../../localization/translate.function';
 import { type LoggerInterface } from '../../../logging/logger.interface';
 import { parseObject } from '../../../parsing/functions/parse-object.function';
-import { type JsonBodyMetadata, type XmlBodyMetadata } from '../../../routing/decorators/body-metadata.model';
-import { resolveStructuredBodyMetadata } from '../../../routing/resolve-body-metadata.function';
 import { Ms } from '../../../utilities/ms';
+import { ValidationUtilities } from '../../../validation/validation.utilities';
 import { ApprovalRequestUtilities } from '../approval-request.utilities';
 import { ZIBRI_APPROVAL_PLUGIN_DI_TOKENS } from '../approval.tokens';
 import { type ApprovalActionDescription } from '../models/approval-action-description.model';
@@ -163,8 +161,13 @@ export class ApprovalRequestService implements ApprovalRequestServiceInterface {
             action.permission,
             $ts`You do not have permission to decide this approval request.`
         );
-        // whatever the permissions of the proposer, the second pair of eyes is the point of a request
-        if (request.proposedByKind === ApprovalActorKind.USER && request.proposedBy === caller.user.id) {
+        // whatever the permissions of the proposer, the second pair of eyes is the point of a request, unless the action
+        // is one of a company that has no second pair
+        if (
+            action.proposerMayApprove !== true
+            && request.proposedByKind === ApprovalActorKind.USER
+            && request.proposedBy === caller.user.id
+        ) {
             throw new ForbiddenError($ts`You cannot approve an approval request you proposed.`);
         }
         // before the second factor, which a request that cannot be decided would spend for nothing
@@ -424,12 +427,7 @@ export class ApprovalRequestService implements ApprovalRequestServiceInterface {
      * @throws A `ValidationError` when it is not one of the model.
      */
     protected async resolveInput(action: ApprovalAction, raw: unknown): Promise<object> {
-        const input: unknown = parseObject(raw, action.input);
-        const metadata: JsonBodyMetadata | XmlBodyMetadata = resolveStructuredBodyMetadata(
-            { type: MimeType.JSON, modelClass: action.input },
-            0
-        );
-        await inject(ZIBRI_DI_TOKENS.VALIDATION_SERVICE).validateBody(input, metadata);
+        const input: unknown = await ValidationUtilities.resolveValidated(action.input, parseObject(raw, action.input));
         if (typeof input !== 'object' || input == undefined) {
             throw new BadRequestError($ts`The input of an approval request needs to be an object.`);
         }
