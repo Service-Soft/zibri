@@ -92,18 +92,28 @@ describe('the thread job queue across replicas', () => {
         if (!cluster) {
             throw new Error('the cluster did not start');
         }
-        const first: ClusterInstance = cluster.instanceAt(0);
-        const second: ClusterInstance = cluster.instanceAt(1);
+        const running: StartedTestCluster = cluster;
+        const first: ClusterInstance = running.instanceAt(0);
+        const second: ClusterInstance = running.instanceAt(1);
 
-        // queued where a worker is free, so it runs there
-        const jobId: string = await queueOn(first.baseUrl, 1500);
+        // both workers are free, so either replica may claim it - the queue is shared
+        const jobId: string = await queueOn(first.baseUrl, 3000);
+        const inProgress: string = await running.waitFor(
+            async () => await readJob(first.baseUrl, jobId),
+            value => value.startsWith('IN_PROGRESS:'),
+            { timeoutInMs: 20000 }
+        );
+        // read through the first instance, which names only a claim of its own by its cluster id
+        const runner: ClusterInstance = inProgress.includes(`claimed by ${first.id} `) ? first : second;
+        const waiter: ClusterInstance = runner === first ? second : first;
+
         // and waited for where it does not run
-        const res: Response = await fetch(`${second.baseUrl}/cluster-jobs/wait/${jobId}`);
+        const res: Response = await fetch(`${waiter.baseUrl}/cluster-jobs/wait/${jobId}`);
         expect(res.status).toBe(200);
         const [status, ranOn, lagInMs] = (await res.text()).replaceAll('"', '').split(':');
 
         expect(status).toBe('COMPLETED');
-        expect(ranOn).toBe(first.id);
+        expect(ranOn).toBe(runner.id);
         // the replica running it says when it ends, where reading the row again waits for the next read
         expect(Number(lagInMs)).toBeLessThan(1000);
     }, 40000);
