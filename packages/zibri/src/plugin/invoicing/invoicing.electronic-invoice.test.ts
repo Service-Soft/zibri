@@ -290,14 +290,15 @@ describe('the categories of VAT of an electronic invoice', () => {
         return { name: 'Testing', amount: 1, amountUnit: { code: 'H87', displayName: 'Pieces' }, vat, price: 100 };
     }
 
-    it('states an invoice outside the scope of VAT without a rate and without a VAT identifier, with its reason', async () => {
+    it('states an invoice outside the scope of VAT without a rate on its lines and without a VAT identifier, with its reason', async () => {
         const document: CiiCrossIndustryInvoice = await xRechnungOf(invoiceOf([itemTaxedBy({ categoryCode: 'O', rate: 0, exemptionReason: 'Not subject to VAT' })]));
         const transaction: CiiCrossIndustryInvoice['supplyChainTradeTransaction'] = document.supplyChainTradeTransaction;
 
         expect(transaction.lineItems.map(l => [l.settlement.tax.categoryCode, l.settlement.tax.rateApplicablePercent]))
             .toEqual([['O', undefined]]);
+        // XRechnung states the rate of every breakdown (BR-DE-14), the one outside the scope of VAT with 0
         expect(transaction.settlement.taxes.map(t => [t.categoryCode, t.rateApplicablePercent, t.exemptionReason]))
-            .toEqual([['O', undefined, 'Not subject to VAT']]);
+            .toEqual([['O', '0', 'Not subject to VAT']]);
         // the tax number, but not the VAT identifier (BR-O-02)
         expect(transaction.agreement.seller.taxRegistrations?.map(r => r.id)).toEqual([{ schemeId: 'FC', value: '123/456/78910' }]);
     });

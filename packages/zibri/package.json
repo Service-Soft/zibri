@@ -153,7 +153,7 @@
         "ssh2": "^1.17.0",
         "swagger2openapi": "^7.0.8",
         "systeminformation": "^5.31.6",
-        "ws": "^8.21.0",
+        "ws": "^8.23.0",
         "zibri-tsx": "^3.4.0"
     },
     "peerDependenciesMeta": {

@@ -71,17 +71,23 @@ export class InvoiceWriteObserver implements EntityWriteObserver, OnAppInit {
      * Registers itself as an observer of every write to an invoice, and gives the invoices issued before there was an
      * `issuedAt` one, see {@link backfillIssuedAt}.
      * @param app - The application that starts.
-     * @throws An InternalError when a provider of `INVOICE_POSTING_DI_VARIANT` holds no posting.
+     * @throws An InternalError when a provider of `INVOICE_POSTING_DI_VARIANT` holds something else than a posting or undefined.
      */
     async onAppInit(app: ZibriApplication): Promise<void> {
         this.deletesTenants = app.options.dataSources.some(d => inject(d).entities.includes(TenantDeletion));
-        this.postings = getRegisteredProvidersOfVariant(INVOICE_POSTING_DI_VARIANT).map(provider => {
+        this.postings = [];
+        for (const provider of getRegisteredProvidersOfVariant(INVOICE_POSTING_DI_VARIANT)) {
             const posting: unknown = inject(provider.token);
+            // a provider holding undefined is a posting the application does not use, such as the invoice mirror
+            // without a declared InvoiceMirror
+            if (posting == undefined) {
+                continue;
+            }
             if (!this.isPosting(posting)) {
                 throw new InternalError(`${getDiTokenName(provider.token)} is provided as an invoice posting, and needs to be one.`);
             }
-            return posting;
-        });
+            this.postings.push(posting);
+        }
         if (this.handlesIssued()) {
             FrameworkColumnUtilities.validatePresent('Booking or archiving issued invoices', Invoice, 'issuedAt');
         }

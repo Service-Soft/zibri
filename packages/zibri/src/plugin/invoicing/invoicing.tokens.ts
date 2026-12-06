@@ -53,8 +53,9 @@ export const ZIBRI_INVOICING_PLUGIN_DI_TOKENS = {
     INVOICE_EMAIL_TEMPLATE: invoicingToken<InvoiceEmailTemplate | undefined>('zi.invoicing.invoice_email_template'),
     RECURRING_INVOICE_SERVICE: invoicingToken<RecurringInvoiceServiceInterface>('zi.invoicing.recurring_invoice_service'),
     INVOICE_MIRROR_SERVICE: invoicingToken<InvoiceMirrorServiceInterface>('zi.invoicing.invoice_mirror_service'),
-    // the invoice mirror service, handed the issued invoices by the write observer, which finds it by its variant
-    INVOICE_MIRROR_ISSUED_INVOICES: invoicingToken<InvoicePostingInterface>('zi.invoicing.invoice_mirror_issued_invoices'),
+    // the invoice mirror service, handed the issued invoices by the write observer, which finds it by its variant.
+    // Undefined while no InvoiceMirror is declared
+    INVOICE_MIRROR_ISSUED_INVOICES: invoicingToken<InvoicePostingInterface | undefined>('zi.invoicing.invoice_mirror_issued_invoices'),
     // the invoice mirror usage finder, which keeps the connection of an invoice mirror
     INVOICE_MIRROR_USAGE_FINDER: invoicingToken<TenantWebDavConnectionUsageFinderInterface>('zi.invoicing.invoice_mirror_usage_finder')
 } as const satisfies TokenRecord;

@@ -146,9 +146,13 @@ export class ZibriInvoicingPlugin extends ZibriPlugin {
         INVOICE_EMAIL_TEMPLATE: { useFactory: () => undefined },
         RECURRING_INVOICE_SERVICE: { useClass: RecurringInvoiceService },
         INVOICE_MIRROR_SERVICE: { useClass: InvoiceMirrorService },
-        // registered whether or not InvoiceMirror is declared, as providers are: without it, the mirror does nothing
+        // registered whether or not InvoiceMirror is declared, as providers are: without it, there is no posting, so
+        // that an application without a mirror neither handles issued invoices nor needs their issuedAt. The
+        // repositories are registered before the write observer reads the postings, in beforeAppInit
         INVOICE_MIRROR_ISSUED_INVOICES: {
-            useFactory: () => inject(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.INVOICE_MIRROR_SERVICE),
+            useFactory: () => DiContainer.getInstance().isRegistered(repositoryTokenFor(InvoiceMirror))
+                ? inject(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.INVOICE_MIRROR_SERVICE)
+                : undefined,
             variants: [INVOICE_POSTING_DI_VARIANT]
         },
         INVOICE_MIRROR_USAGE_FINDER: { useClass: InvoiceMirrorUsageFinder, variants: [DiVariants.WEB_DAV_CONNECTION_USAGE_FINDER] },

@@ -208,7 +208,7 @@ describe('EN16931ConformanceService (base class error branches, exercised via Pe
         assert(item, 'the invoice fixture carries no items');
         item.vat.exemptionReason = undefined;
         const invoice: Invoice = await createInvoice(data);
-        await expect(conformanceService.generateXml(invoice, 'UTC')).rejects.toThrow(/No exemption reason has been provided/);
+        await expect(conformanceService.generateXml(invoice, 'UTC')).rejects.toThrow(/Item 1 of .* needs an exemptionReason/);
     }, TestTimeouts.postgres.restart);
 
     it('rejects when the customer email is missing, and so is their electronic address', async () => {
