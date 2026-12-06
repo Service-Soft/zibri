@@ -1,13 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { type TaskRecurrence } from './models/task-recurrence.model';
+import { type Recurrence } from './recurrence.model';
 import { RecurrenceUtilities } from './recurrence.utilities';
 
 function day(value: string): Date {
     return new Date(`${value}T00:00:00.000Z`);
 }
 
-function days(recurrence: TaskRecurrence, startsOn: string, until: string): string[] {
+function days(recurrence: Recurrence, startsOn: string, until: string): string[] {
     return RecurrenceUtilities.resolveOccurrences(recurrence, day(startsOn), day(until)).map(d => d.toISOString().slice(0, 10));
 }
 

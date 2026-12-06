@@ -44,13 +44,11 @@ keywords: [kanban, board, boards, tasks, task tracker, project management, to do
 | `ProjectPositionUtilities`, `PositionedRow`, `PositionPlacement`, `TaskPlacementOptions` | class, type, type, type | Places a task among the tasks of its column, or a column among the columns of its board, see [ordering the tasks of a column](#ordering-the-tasks-of-a-column) |
 | `RecurringTask` | entity | A task that recurs: the template of its occurrences, its `recurrence`, `startsOn`, `timezone`, `leadTimeInDays`, `nonWorkingDay` and `pausedAt`. Stored by `ZibriProjectsPlugin` |
 | `RecurringTaskOccurrence` | entity | An occurrence of a recurring task created: the day of the recurrence it is for and its task, once per day. Stored by `ZibriProjectsPlugin` |
-| `TaskRecurrence`, `RECURRENCE_UNITS`, `RecurrenceUnit`, `RECURRENCE_UNIT_VALUES` | class, constant, type, constant | When a recurring task is due, see [repeating a task](#repeating-a-task), and its units |
+| `TaskRecurrence` | class | When a recurring task is due, see [repeating a task](#repeating-a-task). Extends [`Recurrence`](../data/recurrences.md) of `zibri` |
 | `NewRecurringTask`, `RecurringTaskChange` | class, class | What creating and changing a recurring task take |
 | `RecurringTaskServiceInterface`, `RecurringTaskService` | interface, class | Writes the recurring tasks of a project, and creates the occurrences that are due with `createDueOccurrences`. Replaceable through `ZIBRI_PROJECTS_PLUGIN_DI_TOKENS.RECURRING_TASK_SERVICE` |
 | `RecurringTaskCronJob` | cron job | Creates the occurrences that are due, once a day, and once on a start after a missed run. Registered for you |
-| `RecurrenceUtilities` | class | Resolves the days of a recurrence, moves a day off a day that is not a working day, resolves the day of a moment in a time zone, and validates a day |
-| `WorkingCalendar`, `WorkingCalendarChange`, `ProjectCalendar` | class, class, class | The working calendar that applies to a project, a change of one, and what a project or the tenant sets beside what applies, see [keeping due dates to working days](#keeping-due-dates-to-working-days) |
-| `NON_WORKING_DAY_RULES`, `NonWorkingDayRule`, `NON_WORKING_DAY_RULE_VALUES` | constant, type, constant | `keep`, `previous` and `next`: what happens to a due date on a day that is not a working day |
+| `WorkingCalendar`, `WorkingCalendarChange`, `ProjectCalendar` | class, class, class | The working calendar that applies to a project, a change of one, and what a project or the tenant sets beside what applies, see [keeping due dates to working days](#keeping-due-dates-to-working-days) || `ProjectCalendarDefaults` | entity | The working calendar of a tenant, which its projects take what they leave unset from. Stored by `ZibriProjectsPlugin` |
 | `ProjectCalendarDefaults` | entity | The working calendar of a tenant, which its projects take what they leave unset from. Stored by `ZibriProjectsPlugin` |
 | `WorkingCalendarServiceInterface`, `WorkingCalendarService` | interface, class | Resolves the calendar of a project, and reads and writes the calendars of projects and of the tenant. Replaceable through `ZIBRI_PROJECTS_PLUGIN_DI_TOKENS.WORKING_CALENDAR_SERVICE` |
 | `HolidayCalendarInterface`, `EmptyHolidayCalendar` | interface, class | Finds the holidays of a calendar your application knows, and the one that knows none. Replaceable through `ZIBRI_PROJECTS_PLUGIN_DI_TOKENS.HOLIDAY_CALENDAR` |
@@ -62,6 +60,13 @@ keywords: [kanban, board, boards, tasks, task tracker, project management, to do
 | `TaskCalendarSyncRequestData`, `TaskCalendarSyncScope`, `TASK_CALENDAR_SYNC_SCOPE_VALUES` | type, type, constant | A request as it is queued, and what it is about: a `task`, a `project` with the projects below it, or the `tenant` |
 | `TaskCalendarSyncCronJob` | cron job | Writes the changes into the calendars, every five seconds and as they are queued, and again after a failed attempt. Registered for you with `calendarSync` |
 | `TaskCalendarSyncWriteObserver` | class | Queues a request in the transaction of every write that changes an event of a task. Registered for you with `calendarSync` |
+| `provideProjectsMcpTools`, `PROJECTS_MCP_TOOLS` | function, constant | Provides the MCP tools of the plugin with the approval actions of those that write, and the tools alone, see [working with an AI assistant](#working-with-an-ai-assistant) |
+| `findProjectsTool`, `findTasksTool`, `getTaskTool`, `createTaskTool`, `updateTaskTool`, `moveTaskTool`, `commentOnTaskTool` | constant, constant, constant, constant, constant, constant, constant | The tools: `projects.projects.find`, `projects.tasks.find`, `projects.tasks.get`, `projects.tasks.create`, `projects.tasks.update`, `projects.tasks.move` and `projects.tasks.comment` |
+| `createTaskAction`, `updateTaskAction`, `moveTaskAction`, `commentOnTaskAction`, `TASK_ACTION_NAMES` | constant, constant, constant, constant, constant | The approval actions the tools that write propose, and their names |
+| `SharedOrAssignedApprovalPolicies`, `SHARED_OR_ASSIGNED_POLICY_NAME` | class, constant | The policies approving a change of the work a person gave the proposer at once, and the name they decide as |
+| `ApprovedTaskWrite` | type | A write of the task service an approval request approved, which `createTask`, `updateTask`, `moveTask` and `createComment` take: the approval is the access, and the write is made in the `transaction` of its decision |
+| `ProposedTask`, `ProposedTaskChange`, `ProposedTaskMove`, `ProposedTaskComment` | class, class, class, class | What the tools that write take: a `NewTask` with its `projectId`, and a `TaskChange`, `TaskMove` and `NewTaskComment` with their `taskId` |
+| `FindProjectsInput`, `FoundProjects`, `FindTasksInput`, `FoundTasks`, `TaskIdInput`, `TaskWithComments` | class, class, class, class, class, class | What the tools that read take and answer |
 
 `zibri-contract` has the models of the routes for your frontend: `ProjectModel`, `NewProjectModel`, `ProjectChangeModel`, `ProjectQueryModel` for the query of `GET /`, `ProjectColumnModel`, `NewProjectColumnModel`, `ProjectColumnChangeModel`, `ProjectColumnMoveModel`, `TaskModel`, `NewTaskModel`, `TaskChangeModel`, `TaskMoveModel`, `TaskQueryModel` for the query of `GET /tasks`, `TaskLabelModel`, `NewTaskLabelModel`, `TaskLabelChangeModel`, `TaskCommentModel`, `NewTaskCommentModel`, `TaskCommentPageModel`, `ProjectUserModel`, `ProjectBoardModel`, `ProjectCallerAccessModel`, `ProjectWithAccessModel`, `ProjectShareModel`, `NewProjectShareModel`, `ProjectShareRoleModel`, `ProjectShareResultModel`, `ProjectBoardSubscriptionModel`, `ProjectBoardMessageModel` with a model for each kind of change, `TaskRecurrenceModel`, `RecurringTaskModel`, `NewRecurringTaskModel`, `RecurringTaskChangeModel`, `WorkingCalendarModel`, `WorkingCalendarChangeModel`, `ProjectCalendarModel`, `ProjectCalendarSyncModel`, `ProjectCalendarSyncTargetModel`, the roles, the units, the rules of non-working days, the limits, the event and the permissions.
 
@@ -151,8 +156,9 @@ export const Permissions: DefinedPermissions<typeof PERMISSIONS> = definePermiss
 | `projects.read` | See every project of the tenant, read their boards and comments |
 | `projects.write` | Create and change projects, and write their boards: the columns, labels, tasks and comments |
 | `projects.manage` | Archive, bring back and delete projects, and share them |
+| `projects.propose` | Propose changes of tasks as approval requests, such as an AI assistant, see [working with an AI assistant](#working-with-an-ai-assistant) |
 
-Each has a platform variant, `projects.read_all`, `projects.write_all` and `projects.manage_all`, which reaches the projects of every tenant in a request naming the tenant. A member without `projects.read`, such as one with the guest role, sees only the projects shared with them.
+Each but `projects.propose` has a platform variant, `projects.read_all`, `projects.write_all` and `projects.manage_all`, which reaches the projects of every tenant in a request naming the tenant. A member without `projects.read`, such as one with the guest role, sees only the projects shared with them.
 
 ## Nesting projects
 `POST /` creates a project at the top, or below another with its `parentId`:
@@ -194,7 +200,7 @@ The tasks of a column are ordered by their `position`, a number. Moving a task g
 A gap between two numbers halves with each task put into it, and after about 50 tasks put between the same two it holds no number. The task then goes in, and every task of the column is given a position again, a step apart, in the order they had.
 
 ## Finding tasks
-`GET /tasks` lists a page of the tasks of the projects the caller sees, the soonest due first. It takes `projectId`, `assigneeId`, and `search` for the tasks whose title or description contains a text:
+`GET /tasks` lists a page of the tasks of the projects the caller sees, the soonest due first. It takes `projectId`, `assigneeId`, `done=false` for the open tasks and `done=true` for the ones in a column whose tasks are done, `dueOnOrBefore` for the tasks due on a day or before it, and `search` for the tasks whose title or description contains a text:
 
 ```bash
 curl 'https://api.example.com/projects/tasks?page=1&limit=20&search=invoice' \
@@ -395,17 +401,7 @@ curl https://api.example.com/projects/9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d/recur
 | `PATCH /recurring-tasks/:recurringTaskId` | Changes it, pauses it with `paused: true` and brings it back with `paused: false` |
 | `DELETE /recurring-tasks/:recurringTaskId` | Deletes it. The tasks created for it stay, with a `recurringTaskId` of null |
 
-A `recurrence` counts its periods from `startsOn`, a day such as `2027-01-01`, which is the first day it may fall on:
-
-| Option | What it is |
-|---|---|
-| `every` | How many units lie between two periods, such as 3 for every quarter with `month`. Required |
-| `unit` | `day`, `week`, `month` or `year`. Required |
-| `weekdays` | With `week`: the weekdays of each week, 0 for Sunday to 6 for Saturday. A week starts on a Monday. The weekday of `startsOn` by default |
-| `dayOfMonth` | With `month` and `year`: the day of the month, 1 to 31, or -1 for the last day. A month without the day takes its last day, so the 31st falls on April 30 and the 29th of February on the 28th in a year that is no leap year. The day of `startsOn` by default |
-| `month` | With `year`: the month, 1 for January to 12. The month of `startsOn` by default |
-| `until` | The last day an occurrence may fall on. None by default |
-| `count` | The most occurrences, counted from `startsOn`. None by default |
+A `recurrence` counts its periods from `startsOn`, a day such as `2027-01-01`, which is the first day it may fall on. Its options are those of a [recurrence](../data/recurrences.md#adding-a-recurrence-to-a-model): `every` and `unit`, and `weekdays`, `dayOfMonth`, `month`, `until` and `count`.
 
 Each occurrence is due on its day, as its `dueOn`. `timezone` says which day it is, which decides when an occurrence is created. It is created once, as a copy of the template: its title, description, the labels of the project that are still there and the assignees who still see the project, with `recurringTaskId` naming the recurring task. It has its own history and comments, and is created even while the one before it is open, which then shows as overdue. Its creation is a `taskCreated` event, see [hearing of changes of tasks](#hearing-of-changes-of-tasks).
 
@@ -513,6 +509,39 @@ A connection the calendar of a project or of the tenant names is not deleted: th
 > [!NOTE]
 > A connection a repository deleted, past the routes, keeps the links to the events written through it. They are dropped as their tasks change.
 
+## Working with an AI assistant
+The plugin has [MCP tools](./mcp-plugin.md) for an AI assistant calling as a service account:
+
+| Tool | What it does | Permission |
+|---|---|---|
+| `projects.projects.find` | Finds the projects the assistant sees, by a part of their name or description | `projects.read` |
+| `projects.tasks.find` | Finds tasks: of a project, assigned to the assistant, open or done, due on a day or before it, or by a text | `projects.read` |
+| `projects.tasks.get` | Reads a task with its first 50 comments | `projects.read` |
+| `projects.tasks.create` | Creates a task in a column of a project | `projects.propose` |
+| `projects.tasks.update` | Changes the title, description, due date, assignees, labels or parent of a task | `projects.propose` |
+| `projects.tasks.move` | Moves a task to a column, such as the one of the done tasks | `projects.propose` |
+| `projects.tasks.comment` | Comments on a task, as the assistant | `projects.propose` |
+
+A tool that writes proposes an [approval request](./approval-plugin.md), which a person holding `projects.write` approves or rejects. It is approved at once, by the policy `shared-or-assigned`, where a person gave the assistant the work:
+
+| Tool | Approved at once on |
+|---|---|
+| `projects.tasks.create` | A project shared with the assistant as editor, or below one |
+| `projects.tasks.update`, `projects.tasks.move` | A task the assistant is an assignee of, and a task of a project shared with it as editor |
+| `projects.tasks.comment` | A task the assistant is an assignee of, and a task of a project shared with it as commenter or editor |
+
+Share a project with the assistant with `PUT /:projectId/shares/:userId`, as it accepts no invitation, see [sharing a project](#sharing-a-project). Its permissions never approve a request, so a role of the assistant holds `projects.read` and `projects.propose`, and no `projects.write`. Each proposal counts the shares and assignments of the moment it is made.
+
+The approval is the access of the write: the action runs without the role of the caller, whether a person or the policy approved it, and a comment is written by the assistant. It writes in the transaction its decision is recorded in, so the two are stored both or neither, and the updates of the board and the events follow the commit. The application does not start with the actions provided and `ApprovalRequest` in another data source than `Project`. Provide the tools and their actions with `provideProjectsMcpTools`, beside `ZibriMcpPlugin` and `ZibriApprovalPlugin`:
+
+```ts
+// src/providers.ts
+import { DiProvider } from 'zibri';
+import { provideProjectsMcpTools } from 'zibri/plugin/projects';
+
+export const providers: DiProvider<unknown>[] = [...provideProjectsMcpTools()];
+```
+
 ## Requirements
 Your data source declares these entities:
 
@@ -525,6 +554,7 @@ Your data source declares these entities:
 | `Lease` | `ZibriProjectsPlugin` is registered, which places the tasks of a column one after the other |
 | `ChangeSet`, `Change` | `ZibriProjectsPlugin` is registered, which records the changes of each task |
 | `WebsocketChannel`, `WebsocketMessage`, `WebsocketMessageSequence` | A websocket controller extends `ProjectBoardWebsocketController` |
+| `ApprovalRequest`, `ApprovalDecision` | `provideProjectsMcpTools` is provided, in the data source of `Project` |
 
 Declare the entities of the plugin in the data source of `RowShare` and of your users: a project is deleted with its board and shares in one transaction, and `TaskCalendarSyncRequest` is written in the transaction of the change of a task.
 
@@ -540,3 +570,5 @@ How large each table grows, and what deletes its rows, is in [framework tables](
 - [Calendar sync](../endpoints/calendar-sync.md) — the events the due dates of tasks are written as
 - [WebDAV](../endpoints/web-dav.md) — the connections of tenants the calendars are reached through
 - [Recording who changed what](../data/data-source.md#recording-who-changed-what) — the change sets of a task
+- [Serving AI assistants over MCP](./mcp-plugin.md) — the endpoint the tools of an AI assistant are called at
+- [Approving actions](./approval-plugin.md) — the requests the tools that write propose

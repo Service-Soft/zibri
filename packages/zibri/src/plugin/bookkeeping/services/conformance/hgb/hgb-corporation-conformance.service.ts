@@ -1,3 +1,4 @@
+import { GERMAN_CORPORATION_AND_CO_LEGAL_FORMS, GERMAN_CORPORATION_LEGAL_FORMS } from 'zibri-contract';
 
 import { Repository } from '../../../../../data-source/repository/repository';
 import { type Transaction } from '../../../../../data-source/transaction/transaction.model';
@@ -18,6 +19,7 @@ import { type BookkeepingReportContext } from '../../../models/bookkeeping-repor
 import { type BookkeepingSettingsCreateData } from '../../../models/bookkeeping-settings.model';
 import { type BookkeepingStatementForms } from '../../../models/bookkeeping-statement-forms.model';
 import { type BookkeepingStatementPosition } from '../../../models/bookkeeping-statement-position.model';
+import { type BookkeepingStatementStructure } from '../../../models/bookkeeping-statement-structure.model';
 import { type BookkeepingStatement } from '../../../models/bookkeeping-statement.model';
 import { FiscalYear } from '../../../models/fiscal-year.model';
 import { type NewJournalEntry } from '../../../models/new-journal-entry.model';
@@ -25,7 +27,9 @@ import { HGB_BALANCE_SHEET } from '../../../statements/hgb-balance-sheet.model';
 import { HGB_INCOME_STATEMENT } from '../../../statements/hgb-income-statement.model';
 import { HGB_MICRO_BALANCE_SHEET } from '../../../statements/hgb-micro-balance-sheet.model';
 import { HGB_MICRO_INCOME_STATEMENT } from '../../../statements/hgb-micro-income-statement.model';
+import { HGB_PARTNERSHIP_BALANCE_SHEET } from '../../../statements/hgb-partnership-balance-sheet.model';
 import { HGB_SMALL_BALANCE_SHEET } from '../../../statements/hgb-small-balance-sheet.model';
+import { HGB_SMALL_PARTNERSHIP_BALANCE_SHEET } from '../../../statements/hgb-small-partnership-balance-sheet.model';
 import { type BookkeepingReportServiceInterface } from '../../bookkeeping-report-service.interface';
 import { type BookkeepingConformance, type BookkeepingConformanceServiceInterface } from '../bookkeeping-conformance-service.interface';
 import { HGB_SIZE_CLASS_THRESHOLDS, type HgbSizeClassThresholds } from './hgb-size-class-thresholds.model';
@@ -52,7 +56,8 @@ type SizeLimit = 'micro' | 'small' | 'medium';
 const LIMITS: SizeLimit[] = ['micro', 'small', 'medium'];
 
 /**
- * Holds the statements of a German corporation (Kapitalgesellschaft: GmbH, UG, AG, KGaA, SE) to the HGB: resolves
+ * Holds the statements of a German corporation (Kapitalgesellschaft: GmbH, UG, AG, KGaA, SE), and of a GmbH & Co. KG,
+ * which § 264a HGB holds to the same rules, to the HGB: resolves
  * its size class by § 267 and § 267a HGB, and from it the forms of its statements, and adds the note below the
  * balance sheet of a micro corporation, whose text the application passes.
  */
@@ -62,9 +67,15 @@ export class HgbCorporationConformanceService implements BookkeepingConformanceS
     readonly name: BookkeepingConformance = 'hgb-corporation';
 
     /**
-     * The legal forms of the corporations it applies to.
+     * The legal forms of a corporation & co. It applies to, the partnerships without a natural person liable without
+     * limit, § 264a HGB, whose balance sheets state the equity of § 264c (2) HGB.
      */
-    protected readonly legalForms: string[] = ['GmbH', 'UG', 'AG', 'KGaA', 'SE'];
+    protected readonly corporationAndCoLegalForms: string[] = [...GERMAN_CORPORATION_AND_CO_LEGAL_FORMS];
+
+    /**
+     * The legal forms it applies to: those of the corporations, and `corporationAndCoLegalForms`.
+     */
+    protected readonly legalForms: string[] = [...GERMAN_CORPORATION_LEGAL_FORMS, ...this.corporationAndCoLegalForms];
 
     /**
      * The thresholds it classifies by, the latest last.
@@ -102,7 +113,9 @@ export class HgbCorporationConformanceService implements BookkeepingConformanceS
 
     /**
      * Resolves the forms of the statements by the size class: the shortened forms of a micro corporation, the
-     * shortened balance sheet and the full income statement of a small one, and the full forms of every other.
+     * shortened balance sheet and the full income statement of a small one, and the full forms of every other. The
+     * balance sheet of a corporation & co. Of `corporationAndCoLegalForms` is the one of a partnership of its size class, but that
+     * of a micro one, which states its equity as one position.
      * @param context - The fiscal year.
      * @returns The ids of the structures.
      * @throws A ConflictError for books not kept in EUR, which the thresholds are in, § 244 HGB.
@@ -113,18 +126,48 @@ export class HgbCorporationConformanceService implements BookkeepingConformanceS
                 $ts`The books of a corporation under the HGB need to be kept in EUR, and are kept in ${context.settings.currency}.`
             );
         }
+        const partnership: boolean = this.isCorporationAndCo(context);
         switch (await this.resolveSizeClass(context.fiscalYear, context.transaction)) {
             case HgbSizeClass.MICRO: {
                 return { balanceSheet: HGB_MICRO_BALANCE_SHEET.id, incomeStatement: HGB_MICRO_INCOME_STATEMENT.id };
             }
             case HgbSizeClass.SMALL: {
-                return { balanceSheet: HGB_SMALL_BALANCE_SHEET.id, incomeStatement: HGB_INCOME_STATEMENT.id };
+                return {
+                    balanceSheet: partnership ? HGB_SMALL_PARTNERSHIP_BALANCE_SHEET.id : HGB_SMALL_BALANCE_SHEET.id,
+                    incomeStatement: HGB_INCOME_STATEMENT.id
+                };
             }
             case HgbSizeClass.MEDIUM:
             case HgbSizeClass.LARGE: {
-                return { balanceSheet: HGB_BALANCE_SHEET.id, incomeStatement: HGB_INCOME_STATEMENT.id };
+                return {
+                    balanceSheet: partnership ? HGB_PARTNERSHIP_BALANCE_SHEET.id : HGB_BALANCE_SHEET.id,
+                    incomeStatement: HGB_INCOME_STATEMENT.id
+                };
             }
         }
+    }
+
+    /**
+     * Offers the balance sheets stating the equity of the legal form: those of a partnership to a corporation & co. Of
+     * `corporationAndCoLegalForms`, and those of a corporation to every other. Every other form is offered, such as the
+     * micro balance sheet, whose equity is one position.
+     * @param structure - The form.
+     * @param context - The fiscal year.
+     * @returns Whether it is offered.
+     */
+    isStatementFormOffered(structure: BookkeepingStatementStructure, context: BookkeepingReportContext): boolean {
+        const partnershipForms: string[] = [HGB_PARTNERSHIP_BALANCE_SHEET.id, HGB_SMALL_PARTNERSHIP_BALANCE_SHEET.id];
+        const corporationForms: string[] = [HGB_BALANCE_SHEET.id, HGB_SMALL_BALANCE_SHEET.id];
+        return !(this.isCorporationAndCo(context) ? corporationForms : partnershipForms).includes(structure.id);
+    }
+
+    /**
+     * Whether the legal form of the fiscal year is one of `corporationAndCoLegalForms`.
+     * @param context - The fiscal year.
+     * @returns Whether it is.
+     */
+    protected isCorporationAndCo(context: BookkeepingReportContext): boolean {
+        return context.legalForm != undefined && this.corporationAndCoLegalForms.includes(context.legalForm);
     }
 
     /**

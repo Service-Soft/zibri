@@ -1,3 +1,4 @@
+import { type RepositoryTransaction } from '../data-source/transaction/repository-transaction.type';
 import { QueueEmailData } from './models/create-email-data.model';
 
 /**
@@ -6,8 +7,11 @@ import { QueueEmailData } from './models/create-email-data.model';
 export interface EmailServiceInterface {
     /**
      * Queues a new email.
+     * @param data - The email.
+     * @param transaction - An optional transaction to queue it in: it is sent once the transaction is committed, and
+     * never when it is rolled back, such as the mail of what the transaction writes.
      */
-    queue: (data: QueueEmailData) => Promise<void>,
+    queue: (data: QueueEmailData, transaction?: RepositoryTransaction) => Promise<void>,
     /**
      * Sends some of the queued emails.
      * @returns True when there are still resources available to send new emails, false otherwise.

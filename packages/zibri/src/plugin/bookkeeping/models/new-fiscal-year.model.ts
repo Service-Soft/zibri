@@ -24,9 +24,17 @@ export class NewFiscalYear implements NewFiscalYearModel {
 
     /**
      * The names of the conformances that apply, in place of those the legal form of the tenant at the end derives.
+     * Those of the fiscal year before by default, and none for null.
      */
     @Property.array({ items: { type: 'string', maxLength: BookkeepingLimits.CONFORMANCE_NAME_MAX_LENGTH }, required: false })
     conformances?: string[] | null;
+
+    /**
+     * The names of the conformances that apply beside those of `conformances`, or of the legal form, such as
+     * `ustg-small-business`. Those of the fiscal year before by default, and none for null.
+     */
+    @Property.array({ items: { type: 'string', maxLength: BookkeepingLimits.CONFORMANCE_NAME_MAX_LENGTH }, required: false })
+    additionalConformances?: string[] | null;
 
     /**
      * The average number of employees during the fiscal year, or null while it is not known.

@@ -14,8 +14,14 @@ export type NewFiscalYearModel = {
     end?: Date | null,
     /**
      * The names of the conformances that apply, in place of those the legal form of the tenant at the end derives.
+     * Those of the fiscal year before by default, and none for null.
      */
     conformances?: string[] | null,
+    /**
+     * The names of the conformances that apply beside those of `conformances`, or of the legal form, such as
+     * `ustg-small-business`. Those of the fiscal year before by default, and none for null.
+     */
+    additionalConformances?: string[] | null,
     /**
      * The average number of employees during the fiscal year, or null while it is not known.
      */

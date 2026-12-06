@@ -1,3 +1,5 @@
+import { type InvoicePerformancePeriod } from './invoice-performance-period.model';
+
 /**
  * What a credit note states besides its items, which the invoice it corrects gives it otherwise.
  */
@@ -10,6 +12,10 @@ export type CreditNoteData = {
      * The date the credited items were done. The performance date of the invoice by default.
      */
     readonly performanceDate?: Date,
+    /**
+     * The period the credited items were done in. The performance period of the invoice by default, null for none.
+     */
+    readonly performancePeriod?: InvoicePerformancePeriod | null,
     /**
      * The date the credited amount is paid back. The date of the credit note by default.
      */

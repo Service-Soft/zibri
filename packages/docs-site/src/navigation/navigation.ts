@@ -42,6 +42,7 @@ import * as files from '../../../zibri/docs/data/files.md';
 import * as frameworkTables from '../../../zibri/docs/data/framework-tables.md';
 import * as leases from '../../../zibri/docs/data/leases.md';
 import * as models from '../../../zibri/docs/data/models.md';
+import * as recurrences from '../../../zibri/docs/data/recurrences.md';
 import * as replication from '../../../zibri/docs/data/replication.md';
 import * as sharing from '../../../zibri/docs/data/sharing.md';
 import * as tamperEvidentTables from '../../../zibri/docs/data/tamper-evident-tables.md';
@@ -141,6 +142,7 @@ export const navigation: DocsNavigationEntry[] = [
             { file: 'data/write-observers.md', module: writeObservers },
             { file: 'data/caching.md', module: caching },
             { file: 'data/leases.md', module: leases },
+            { file: 'data/recurrences.md', module: recurrences },
             { file: 'data/encryption-and-hashing.md', module: encryptionAndHashing },
             { file: 'data/audit.md', module: audit },
             { file: 'data/tamper-evident-tables.md', module: tamperEvidentTables },

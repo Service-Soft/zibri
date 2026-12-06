@@ -11,7 +11,7 @@ keywords: [pdf, documents, reports, report generation, export]
 | `PdfUtilities` | class | Creates a PDF document from a definition |
 | `PdfDocument` | type | The stream returned by `PdfUtilities.resolve` (a `PDFKit.PDFDocument`) |
 | `PdfDocumentDefinition` | type | Full pdfmake document definition, plus `attachments` |
-| `PdfAttachmentDefinition` | type | A single file attachment embedded into the PDF |
+| `PdfAttachmentDefinition`, `PdfAttachmentRelationship` | type, type | A single file attachment embedded into the PDF, and how it relates to the PDF |
 | `PdfContentDefinition` | type | Any pdfmake content element (text, table, image, columns, ...) |
 | `PdfColumnDefinition` | type | A single column inside a `columns` layout |
 | `PdfTableCellDefinition` | type | A single cell inside a table body |
@@ -121,6 +121,8 @@ export const invoiceDefinition: PdfDocumentDefinition = {
     content: ['Invoice with an attached csv export']
 };
 ```
+
+`options.relationship` states how the attachment relates to the PDF, as a PDF/A-3 states it for each attachment: `'Alternative'` for another rendering of its content, such as the xml of an electronic invoice, `'Source'`, `'Data'`, `'Supplement'` or `'Unspecified'`, the default.
 
 With pdfmake 0.3, an attachment given by its path is read only from an allowed folder, see [reading files and URLs](#reading-files-and-urls).
 

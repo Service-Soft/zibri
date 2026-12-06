@@ -267,6 +267,24 @@ Add it to the `controllers` of your application, and spread `ZIBRI_SERVICE_ACCOU
 
 Both permissions are platform permissions. Each role a request gives or takes is checked as `assignRole` and `unassignRole` of the [role service](./roles-and-permissions.md#managing-roles) check it: a role the caller may not hand out answers `403`, and a platform role among the `tenantRoles` or a tenant role among the `roles` answers `400`. The tenant roles are those of the tenant the request acts in, and a request with `tenantRoles` acting in no tenant answers `400`. A key is checked like any other, see [creating a key](#creating-a-key). The routes reach service accounts only, and answer `404` for the id of a person.
 
+To keep the roles a service account can be given to those you mean it to hold, such as the one role of an AI assistant, name them in `allowedRoles` and `allowedTenantRoles`. A request giving one another role answers `400`, `A service account cannot hold the role '…'.`, whatever the caller may hand out. Changing the roles checks only those an account gains, so one it held before it keeps or loses. Both are undefined by default, for every role the caller may hand out:
+
+```ts
+// src/controllers/assistant.controller.ts
+import { BaseUser, Controller, Newable, ServiceAccountController } from 'zibri';
+
+import { MemberRoles } from '../models/member-roles.enum';
+import { User } from '../models/user.model';
+
+@Controller('/assistants')
+export class AppAssistantController extends ServiceAccountController {
+    protected readonly userEntity: Newable<BaseUser<string>> = User;
+    // none of its own, and only the role of a member in a tenant
+    protected override readonly allowedRoles: string[] | undefined = [];
+    protected override readonly allowedTenantRoles: string[] | undefined = [MemberRoles.USER];
+}
+```
+
 A deleted service account loses its keys first, so a user entity that [soft deletes](../glossary.md#soft-delete) gives a restored service account no key back. The approval requests it proposed stay, for a person to approve or reject.
 
 `zibri-contract` has the models of the routes, `ServiceAccountModel`, `ServiceAccountApiKeyModel`, `NewServiceAccountModel`, `ServiceAccountRolesModel`, `NewServiceAccountApiKeyModel` and `CreatedServiceAccountApiKeyModel`, `ZIBRI_SERVICE_ACCOUNT_LIMITS` and the permissions. The MCP tools a service account can use are listed by a route of the [MCP plugin](../plugins/mcp-plugin.md#listing-the-tools-of-a-service-account).
@@ -280,6 +298,7 @@ A key is also a client of the [authorization server](./authorization-server.md):
 | `ApiKeyAuthenticationMethod.PRIVATE_KEY_JWT` | `jwksUrl`: the URL of the client's JSON Web Key Set, over HTTPS or on `localhost` | a JWT it signs with one of the keys published there |
 | `ApiKeyAuthenticationMethod.TLS_CLIENT_AUTH` | Nothing | a client certificate one of your authorities issued, which your [client certificate strategy](./client-certificates.md) finds the key's user for |
 | `ApiKeyAuthenticationMethod.SELF_SIGNED_TLS_CLIENT_AUTH` | `certificate`: PEM encoded, may be self-signed | that client certificate |
+| `ApiKeyAuthenticationMethod.NONE` | Nothing | nothing at the token endpoint: the key of a client a person granted access, which uses the refresh tokens of the [authorization code grant](./authorization-server.md#letting-a-person-grant-a-client-access) |
 
 ```ts
 // src/services/billing-client.function.ts

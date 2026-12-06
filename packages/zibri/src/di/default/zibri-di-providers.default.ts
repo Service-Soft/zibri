@@ -10,6 +10,7 @@ import { AuthRateLimiter } from '../../auth/auth.rate-limiter';
 import { AuthService } from '../../auth/auth.service';
 import { FidoMetadataService } from '../../auth/authenticators/passkey/fido-metadata.service';
 import { PasskeyService } from '../../auth/authenticators/passkey/passkey.service';
+import { AuthorizationCodeService } from '../../auth/authorization-server/authorization-code/authorization-code.service';
 import { AuthorizationServerService } from '../../auth/authorization-server/authorization-server.service';
 import { DpopService } from '../../auth/dpop/dpop.service';
 import { EmailVerificationService } from '../../auth/email-verification/email-verification.service';
@@ -56,6 +57,7 @@ import { FileMirrorService } from '../../file-mirror/file-mirror.service';
 import { GlobalRegistry } from '../../global/global-registry';
 import { BodySizeLimits } from '../../http/body-size-limits.model';
 import { CompressionOptions } from '../../http/compression.middleware';
+import { HttpServerLimitsInput } from '../../http/http-server-limits-input.model';
 import { HttpServerLimits } from '../../http/http-server-limits.model';
 import { KnownHeader } from '../../http/known-header.enum';
 import { HttpClient } from '../../http-client/http-client';
@@ -202,19 +204,24 @@ export const ZIBRI_DI_PROVIDERS: DefaultDiProviderRecord<typeof ZIBRI_DI_TOKENS>
     // A hundred headers is what apache and haproxy accept by default, and far above what a browser
     // or a client behind a few proxies sends; node's own 2000 only bounds what the size limit
     // already does. The size is node's own default.
+    HTTP_SERVER_LIMITS_INPUT: { useFactory: () => ({}) },
     HTTP_SERVER_LIMITS: {
-        useFactory: (): HttpServerLimits => ({
-            requestTimeoutInMs: Ms.SECOND * 60,
-            headersTimeoutInMs: Ms.SECOND * 15,
-            // nginx's own idle timeout towards an upstream, which is the longest of the common ones
-            // short of GCP's ten minutes: a proxy keeping a connection longer than the server reuses
-            // one the server just closed, and answers 502
-            keepAliveTimeoutInMs: Ms.SECOND * 75,
-            handlerTimeoutInMs: Ms.SECOND * 30,
-            maxHeaderCount: 100,
-            maxHeaderSizeInBytes: 16 * 1024,
-            maxBodySizes: defaultMaxBodySizes
-        })
+        useFactory: (): HttpServerLimits => {
+            const input: HttpServerLimitsInput = inject(ZIBRI_DI_TOKENS.HTTP_SERVER_LIMITS_INPUT);
+            return {
+                requestTimeoutInMs: Ms.SECOND * 60,
+                headersTimeoutInMs: Ms.SECOND * 15,
+                // nginx's own idle timeout towards an upstream, which is the longest of the common ones
+                // short of GCP's ten minutes: a proxy keeping a connection longer than the server reuses
+                // one the server just closed, and answers 502
+                keepAliveTimeoutInMs: Ms.SECOND * 75,
+                handlerTimeoutInMs: Ms.SECOND * 30,
+                maxHeaderCount: 100,
+                maxHeaderSizeInBytes: 16 * 1024,
+                ...input,
+                maxBodySizes: { ...defaultMaxBodySizes, ...input.maxBodySizes }
+            };
+        }
     },
     LEASE_SERVICE: { useClass: LeaseService },
     WAKE_UP_SERVICE: { useClass: WakeUpService },
@@ -254,6 +261,7 @@ export const ZIBRI_DI_PROVIDERS: DefaultDiProviderRecord<typeof ZIBRI_DI_TOKENS>
     ROLE_SERVICE: { useClass: RoleService },
     ACCESS_TOKEN_REVOCATION: { useFactory: (): AccessTokenRevocation => 'onExpiry' },
     AUTHORIZATION_SERVER_SERVICE: { useClass: AuthorizationServerService },
+    AUTHORIZATION_CODE_SERVICE: { useClass: AuthorizationCodeService },
     AUTH_RATE_LIMITER: { useClass: AuthRateLimiter, variants: [DiVariants.RATE_LIMITER] },
     AUTH_RATE_LIMIT_OPTIONS: {
         // let through rather than refused: a full store means more networks than it has room for

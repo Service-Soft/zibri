@@ -42,7 +42,6 @@ import { isFileStore } from '../file/stores/file-store.interface';
 import { AfterAppInit } from '../global/after-app-init.interface';
 import { OnAppInit } from '../global/on-app-init.interface';
 import { OnAppShutdown } from '../global/on-app-shutdown.interface';
-import { MimeType } from '../http/mime-type.enum';
 import { type LeaseServiceInterface } from '../leases/lease-service.interface';
 import { $ts } from '../localization/translate.function';
 import { AuditAction, AuditOutcome, AuditReason } from '../logging/audit-event.model';
@@ -56,7 +55,6 @@ import { QueueDefinition } from '../queue/queue-definition.model';
 import { QueueUtilities } from '../queue/queue.utilities';
 import { QueuedWorkHandedBackError } from '../queue/queued-work-handed-back.error';
 import { QueuedWorkOutcome } from '../queue/queued-work-outcome.model';
-import { resolveStructuredBodyMetadata } from '../routing/resolve-body-metadata.function';
 import { TracingUtilities } from '../tracing/tracing.utilities';
 import { FsPath, FsUtilities } from '../utilities/fs.utilities';
 import { JsonUtilities } from '../utilities/json.utilities';
@@ -66,7 +64,7 @@ import { ObjectUtilities } from '../utilities/object.utilities';
 import { PromiseUtilities, TimeoutError } from '../utilities/promise.utilities';
 import { UUIDUtilities } from '../utilities/uuid.utilities';
 import { validateEntitiesRegistered } from '../utilities/validate-entities-registered.function';
-import { type ValidationServiceInterface } from '../validation/validation-service.interface';
+import { ValidationUtilities } from '../validation/validation.utilities';
 import { BackupChunkEntity } from './backup-chunk-entity.model';
 import { BackupDataOptions } from './backup-data-options.model';
 import { BackupDigest } from './backup-digest.model';
@@ -3490,8 +3488,7 @@ export class BackupService implements BackupServiceInterface, OnAppInit, AfterAp
     // eslint-disable-next-line jsdoc/require-jsdoc
     async createTenantBackupTransport(tenantId: string, data: TenantBackupTransportCreateData): Promise<TenantBackupTransport> {
         this.validateTenantTransportsDeclared();
-        await this.validateTenantTransport(data);
-        const { secret, ...settings } = data;
+        const { secret, ...settings } = await this.resolveValidTenantTransport(data);
         const created: TenantBackupTransport = await inject(ZIBRI_DI_TOKENS.TENANT_SERVICE).runAs(tenantId, async () => {
             const row: TenantBackupTransport = await this.tenantTransportRepository.create({
                 ...settings,
@@ -3545,21 +3542,21 @@ export class BackupService implements BackupServiceInterface, OnAppInit, AfterAp
                 );
             }
         }
-        if (settingsChanged || change.secret != undefined) {
-            const settings: Record<string, unknown> = change.settings ?? stored.settings;
-            const secret: Record<string, unknown> = change.secret ?? TenantRowBackupTransport.resolveSecret(stored);
-            await this.validateTenantTransport({ name: change.name ?? stored.name, kind: stored.kind, settings, secret });
-            await this.validateTenantTransportWritable({
-                ...stored,
+        const valid: TenantBackupTransportCreateData | undefined = settingsChanged || change.secret != undefined
+            ? await this.resolveValidTenantTransport({
                 name: change.name ?? stored.name,
-                settings,
-                secret: JsonUtilities.stringify(secret)
-            });
+                kind: stored.kind,
+                settings: change.settings ?? stored.settings,
+                secret: change.secret ?? TenantRowBackupTransport.resolveSecret(stored)
+            })
+            : undefined;
+        if (valid != undefined) {
+            await this.validateTenantTransportWritable({ ...stored, ...valid, secret: JsonUtilities.stringify(valid.secret) });
         }
         const data: Partial<Pick<TenantBackupTransport, 'name' | 'settings' | 'secret'>> = {
             ...change.name === undefined ? {} : { name: change.name },
-            ...settingsChanged ? { settings: change.settings } : {},
-            ...change.secret === undefined ? {} : { secret: JsonUtilities.stringify(change.secret) }
+            ...settingsChanged && valid != undefined ? { settings: valid.settings } : {},
+            ...change.secret === undefined || valid == undefined ? {} : { secret: JsonUtilities.stringify(valid.secret) }
         };
         return !Object.keys(data).length
             ? stored
@@ -3661,28 +3658,29 @@ export class BackupService implements BackupServiceInterface, OnAppInit, AfterAp
     }
 
     /**
-     * Validates what a tenant configures as a transport: of a kind the application lists, its settings and its
-     * secret as the models of the kind describe them, and as the kind checks them beyond.
+     * Resolves what a tenant configures as a transport, validated: of a kind the application lists, its settings and
+     * its secret read as the models of the kind describe them, and as the kind checks them beyond.
      * @param data - What the tenant configures.
+     * @returns What it configures, its settings and its secret read as their models.
      * @throws {BadRequestError} When it is not.
      */
-    private async validateTenantTransport(data: TenantBackupTransportCreateData): Promise<void> {
+    private async resolveValidTenantTransport(data: TenantBackupTransportCreateData): Promise<TenantBackupTransportCreateData> {
         const options: TenantBackupTransportOptions = inject(ZIBRI_DI_TOKENS.BACKUP_TENANT_TRANSPORT_OPTIONS);
         const kind: AnyTenantBackupTransportKind | undefined = options.kinds.find(k => k.name === data.kind);
         if (kind == undefined) {
             throw new BadRequestError($ts`A transport needs to be one of ${options.kinds.map(k => k.name).join(', ')}.`);
         }
         // read the way a json body of the model is, since it is what a tenant sends as one
-        const validation: ValidationServiceInterface = inject(ZIBRI_DI_TOKENS.VALIDATION_SERVICE);
-        await validation.validateBody(
-            data.settings,
-            resolveStructuredBodyMetadata({ type: MimeType.JSON, modelClass: kind.settingsModel }, 0)
+        const settings: Record<string, unknown> = await ValidationUtilities.resolveValidated<Record<string, unknown>>(
+            kind.settingsModel,
+            data.settings
         );
-        await validation.validateBody(
-            data.secret,
-            resolveStructuredBodyMetadata({ type: MimeType.JSON, modelClass: kind.secretModel }, 0)
+        const secret: Record<string, unknown> = await ValidationUtilities.resolveValidated<Record<string, unknown>>(
+            kind.secretModel,
+            data.secret
         );
-        kind.validateSettings?.(data.settings, data.secret, { allowPrivateNetworks: options.allowPrivateNetworks });
+        kind.validateSettings?.(settings, secret, { allowPrivateNetworks: options.allowPrivateNetworks });
+        return { ...data, settings, secret };
     }
 
     private resolveTransportsFromMetadata(metadata: BackupResourceMetadata): BackupTransportInterface[] {

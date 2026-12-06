@@ -1,4 +1,5 @@
 import { type PlatformPermission } from '../roles/platform-permission.type';
+import { type AuthorizationCodeOptions } from './authorization-code/authorization-code-options.model';
 
 /**
  * Where the routes of the authorization server answer, and what they allow.
@@ -33,5 +34,10 @@ export type AuthorizationServerEndpoint = {
      * How long a token issued to a client lasts, or undefined for as long as the issuing strategy's
      * own access tokens.
      */
-    accessTokenExpiresInMs: number | undefined
+    accessTokenExpiresInMs: number | undefined,
+    /**
+     * What the authorization code grant allows, with its defaults filled in, or undefined when the application does
+     * not issue tokens for it.
+     */
+    authorizationCode: Required<AuthorizationCodeOptions> | undefined
 };

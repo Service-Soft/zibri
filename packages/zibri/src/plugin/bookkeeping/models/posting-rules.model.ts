@@ -2,6 +2,7 @@ import { type PostingRulesModel } from 'zibri-contract';
 
 import { Property } from '../../../entity/decorators/property.decorator';
 import { PostingRuleBankAccount } from './posting-rule-bank-account.model';
+import { PostingRulePurchaseAccount } from './posting-rule-purchase-account.model';
 import { PostingRuleRevenueAccount } from './posting-rule-revenue-account.model';
 import { PostingRuleTaxAccount } from './posting-rule-tax-account.model';
 
@@ -28,6 +29,13 @@ export class PostingRules implements PostingRulesModel {
      */
     @Property.array({ items: { type: 'object', cls: () => PostingRuleRevenueAccount } })
     revenueAccounts!: PostingRuleRevenueAccount[];
+
+    /**
+     * The purchase account of each VAT category and rate of the items of a self-billed invoice, which the company issued
+     * for what it buys of its customer, or null for none.
+     */
+    @Property.array({ items: { type: 'object', cls: () => PostingRulePurchaseAccount }, required: false })
+    purchaseAccounts?: PostingRulePurchaseAccount[] | null;
 
     /**
      * The account of the output tax of each VAT rate.

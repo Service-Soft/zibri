@@ -85,6 +85,26 @@ export interface EBilanzServiceInterface {
      */
     recordManualFiling: (fiscalYearId: string, protocol: EBilanzFile, actingUserId: string) => Promise<EBilanzFiling>,
     /**
+     * Records the E-Bilanz of a closed fiscal year as filed before its books were kept here, such as by a tax advisor
+     * or another program, so that it counts as filed: nothing prepares it as an original, and a preparation corrects
+     * it, with its `revisionStatus`.
+     * @param fiscalYearId - The id of the fiscal year.
+     * @param protocol - The transmission protocol of the filing, or undefined when there is none at hand.
+     * @param actingUserId - The id of the user recording it.
+     * @param transaction - The transaction to record it in, such as the one of an import closing the fiscal year, which
+     * sees it closed. None by default.
+     * @returns The record.
+     * @throws A ConflictError for an open fiscal year, one with a record of its E-Bilanz, or while a transmission of
+     * it is running.
+     */
+    // TODO 4.0: required. Optional so that an E-Bilanz service of your own written for 3.3 still compiles
+    recordFiledElsewhere?: (
+        fiscalYearId: string,
+        protocol: EBilanzFile | undefined,
+        actingUserId: string,
+        transaction?: Transaction
+    ) => Promise<EBilanzFiling>,
+    /**
      * Records that each transmission of a fiscal year whose result is not known did not reach the tax administration,
      * as a person checked in ELSTER, so that it can be sent again.
      * @returns The records written, one for each such transmission.

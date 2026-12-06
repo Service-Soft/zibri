@@ -1,4 +1,5 @@
 /* eslint-disable cspell/spellchecker */
+import assert from 'node:assert';
 import { type Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 
@@ -8,6 +9,7 @@ import { testFileFolder } from '../../__testing__/constants';
 import { companyInfoProvider } from '../../__testing__/mocks/company-info-provider.function';
 import { ChainGap } from '../../data-source/chain/chain-gap.model';
 import { Repository } from '../../data-source/repository/repository';
+import { type Transaction } from '../../data-source/transaction/transaction.model';
 import { repositoryTokenFor } from '../../di/decorators/inject-repository.decorator';
 import { ZIBRI_DI_TOKENS } from '../../di/default/zibri-di-tokens.default';
 import { inject } from '../../di/inject.function';
@@ -16,6 +18,7 @@ import { BaseEntity } from '../../entity/base-entity.model';
 import { FileStore } from '../../file/decorators/file-store.decorator';
 import { FileRecord } from '../../file/file-record.model';
 import { FsFileStore } from '../../file/stores/fs.file-store';
+import { getZonedDate } from '../../localization/get-zoned-date.function';
 import { type Timezone } from '../../localization/models/timezone.model';
 import { type TenantServiceInterface } from '../../tenancy/tenant-service.interface';
 import { Newable } from '../../types/newable.type';
@@ -24,6 +27,7 @@ import { FsPath, FsUtilities } from '../../utilities/fs.utilities';
 import { UUIDUtilities } from '../../utilities/uuid.utilities';
 import { ZIBRI_INVOICING_PLUGIN_DI_TOKENS } from './invoicing.tokens';
 import { type CompanyInfo } from './models/company-info.model';
+import { type ImportedInvoiceData } from './models/imported-invoice-data.model';
 import { InvoiceAddress } from './models/invoice-address.model';
 import { InvoiceDocument } from './models/invoice-document.model';
 import { InvoiceItem } from './models/invoice-item.model';
@@ -35,6 +39,7 @@ import { NumberInvoices } from './models/number-invoices.model';
 import { type InvoiceConformance } from './services/conformance/invoice-conformance-service.interface';
 import { type InvoiceCancellationServiceInterface } from './services/invoice-cancellation-service.interface';
 import { type InvoiceDocumentServiceInterface } from './services/invoice-document-service.interface';
+import { type InvoiceNumberServiceInterface } from './services/invoice-number-service.interface';
 
 /**
  * The cases every data source answers the same way about archiving the documents of issued invoices. A file per data
@@ -93,10 +98,21 @@ const XRECHNUNG: InvoiceConformance = 'x-rechnung';
 const COMPANY_TIMEZONE: Timezone = 'Europe/Berlin';
 
 /**
- * The options of the cases: every invoice archived in `invoices`, in English, as an XRechnung, but those of
- * {@link PDF_ONLY_CUSTOMER}.
+ * The number of an invoice the cases import, issued by another program in its own format.
+ */
+const OTHER_FORMAT_NUMBER: string = 'RE-2024-01';
+
+/**
+ * When the invoices the cases import were issued.
+ */
+const IMPORTED_ISSUED_AT: string = '2024-05-02T10:00:00.000Z';
+
+/**
+ * The options of the cases: every invoice archived in `invoices`, in English, as an XRechnung in a ZUGFeRD pdf, but
+ * those of {@link PDF_ONLY_CUSTOMER}.
  */
 export const invoiceArchiveTestOptions: InvoicingOptionsInput = {
+    xRechnungPdfFormat: 'zugferd',
     archive: {
         store: 'invoices',
         locale: 'en-US',
@@ -176,6 +192,16 @@ function documentService(): InvoiceDocumentServiceInterface {
     return inject(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.INVOICE_DOCUMENT_SERVICE);
 }
 
+async function importIssuedInvoice(invoice: ImportedInvoiceData, pdf: Buffer, transaction: Transaction): Promise<Invoice> {
+    const service: InvoiceDocumentServiceInterface = documentService();
+    assert(service.importIssuedInvoice, 'the invoice document service imports no invoices');
+    return await service.importIssuedInvoice(invoice, pdf, transaction);
+}
+
+function numbers(): InvoiceNumberServiceInterface<InvoiceAddress> {
+    return inject<InvoiceNumberServiceInterface<InvoiceAddress>>(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.INVOICE_NUMBER_SERVICE);
+}
+
 function cancellations(): InvoiceCancellationServiceInterface<Invoice> {
     return inject<InvoiceCancellationServiceInterface<Invoice>>(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.INVOICE_CANCELLATION_SERVICE);
 }
@@ -250,8 +276,9 @@ export function describeInvoiceArchive(dataSourceName: string): void {
             const pdf: Buffer = await inTenant(tenantId, async () => await bytesOf(async () => await documentService()
                 .resolvePdf(invoice, 'de', 'UTC', undefined, 'A5')));
             expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
-            // the hybrid pdf, carrying the xml
-            expect(pdf.includes('invoice.xml')).toBe(true);
+            // the ZUGFeRD pdf of profile XRECHNUNG, carrying the xml as the alternative of its content
+            expect(pdf.includes('/AFRelationship /Alternative')).toBe(true);
+            expect(pdf.includes('<fx:DocumentFileName>xrechnung.xml</fx:DocumentFileName>')).toBe(true);
             const xml: string = (await inTenant(tenantId, async () => await bytesOf(async () => await documentService()
                 .resolveElectronicInvoice(invoice, 'peppol', 'UTC')))).toString();
             expect(xml).toContain('<rsm:CrossIndustryInvoice');
@@ -329,6 +356,68 @@ export function describeInvoiceArchive(dataSourceName: string): void {
                 .rejects.toThrow('The invoice 2026-PAPERO-0001 was archived without an electronic invoice.');
         });
 
+        it('imports an invoice issued elsewhere with the pdf it was sent as, which it serves in place of one rendered', async () => {
+            const tenantId: string = UUIDUtilities.generate();
+            const original: Buffer = Buffer.from('%PDF-1.4\n% the invoice as the customer got it\n%%EOF\n', 'latin1');
+            const importOne: (number: string, pdf: Buffer) => Promise<Invoice> = async (number, pdf) => await inTenant(
+                tenantId,
+                async () => await invoices().dataSource.runInTransaction(
+                    async transaction => await importIssuedInvoice(
+                        { ...invoiceOf(number), issuedAt: new Date(IMPORTED_ISSUED_AT) },
+                        pdf,
+                        transaction
+                    ),
+                    { maxAttempts: 1 }
+                )
+            );
+
+            await expect(importOne(OTHER_FORMAT_NUMBER, Buffer.from('not a pdf')))
+                .rejects.toThrow(`The document of the invoice ${OTHER_FORMAT_NUMBER} needs to be a pdf.`);
+            expect(await inTenant(tenantId, async () => [await invoices().count(), await invoiceDocuments().count()])).toEqual([0, 0]);
+            const invoice: Invoice = await importOne(OTHER_FORMAT_NUMBER, original);
+
+            expect(invoice.issuedAt).toEqual(new Date(IMPORTED_ISSUED_AT));
+            const archived: InvoiceDocument[] = await inTenant(tenantId, async () => await invoiceDocuments().findAll({ limit: 'all' }));
+            expect(archived).toMatchObject(
+                [{ invoiceId: invoice.id, number: OTHER_FORMAT_NUMBER, conformance: null, electronicInvoice: null }]
+            );
+            const served: Buffer = await inTenant(tenantId, async () => await bytesOf(
+                async () => await documentService().resolvePdf(invoice, 'en-US', COMPANY_TIMEZONE, XRECHNUNG, undefined)
+            ));
+            expect(served.equals(original)).toBe(true);
+        });
+
+        it('continues the numbers drawn after those of the invoices imported, in the format numbered in now', async () => {
+            const tenantId: string = UUIDUtilities.generate();
+            const recipientId: string = UUIDUtilities.generate();
+            const year: number = getZonedDate(new Date(), COMPANY_TIMEZONE).year;
+            const pdf: Buffer = Buffer.from('%PDF-1.4\n%%EOF\n', 'latin1');
+            const importOne: (number: string, data: Partial<Invoice>) => Promise<Invoice> = async (number, data) => await inTenant(
+                tenantId,
+                async () => await invoices().dataSource.runInTransaction(
+                    async transaction => await importIssuedInvoice(
+                        { ...invoiceOf(number, data), issuedAt: new Date(IMPORTED_ISSUED_AT) },
+                        pdf,
+                        transaction
+                    ),
+                    { maxAttempts: 1 }
+                )
+            );
+
+            await importOne(`${year}-GREATC-0007`, { recipientId });
+            // a lower number, and one of another format, change nothing
+            await importOne(`${year}-GREATC-0003`, { recipientId });
+            await importOne(OTHER_FORMAT_NUMBER, { recipientId });
+            await importOne(`${year}-GREATC-0007-C2`, { type: InvoiceType.CREDIT_NOTE });
+            await expect(importOne(`${year}-GREATC-0008`, {}))
+                .rejects.toThrow(`The invoice ${year}-GREATC-0008 needs the id of its recipient, whose invoice numbers it continues.`);
+
+            expect(await inTenant(tenantId, async () => await numbers().generateInvoiceNumber(recipientId, customerOf('Great Company'))))
+                .toBe(`${year}-GREATC-0008`);
+            expect(await inTenant(tenantId, async () => await numbers().generateCreditNoteNumber?.(`${year}-GREATC-0007`)))
+                .toBe(`${year}-GREATC-0007-C3`);
+        });
+
         it('refuses to issue an invoice whose documents cannot be rendered, and keeps nothing of it', async () => {
             const tenantId: string = UUIDUtilities.generate();
             const files: number = await inTenant(tenantId, async () => await fileRecords().count());
@@ -344,6 +433,24 @@ export function describeInvoiceArchive(dataSourceName: string): void {
             // a draft of the same is written, as nothing is rendered of it
             await inTenant(tenantId, async () => await invoices().create(invoiceOf('TEMP-0003', { items: [itemOf(-10)] })));
             expect(await inTenant(tenantId, async () => await invoices().count())).toBe(1);
+        });
+
+        it('reads the pdf archived as an invoice is issued in the transaction issuing it, such as to mail it', async () => {
+            const tenantId: string = UUIDUtilities.generate();
+            const draft: Invoice = await inTenant(tenantId, async () => await invoices().create(invoiceOf('TEMP-0003')));
+
+            const mailed: Buffer = await inTenant(tenantId, async () => await invoices().dataSource.runInTransaction(async transaction => {
+                await invoices().updateById(draft.id, { number: '2026-GREATC-0006', issuedAt: new Date() }, { transaction });
+                const archived: InvoiceDocument | undefined = await documentService().findDocument(draft.id, transaction);
+                return await inject(ZIBRI_DI_TOKENS.FILE_SERVICE).read(archived?.pdf ?? '', transaction);
+            }, { maxAttempts: 1 }));
+
+            const issued: Invoice = await inTenant(tenantId, async () => await invoices().findById(draft.id));
+            const served: Buffer = await inTenant(tenantId, async () => await bytesOf(
+                async () => await documentService().resolvePdf(issued, 'en-US', COMPANY_TIMEZONE, XRECHNUNG, undefined)
+            ));
+            expect(mailed.subarray(0, 5).toString()).toBe('%PDF-');
+            expect(mailed.equals(served)).toBe(true);
         });
 
         it('archives nothing of an invoice whose transaction is rolled back', async () => {

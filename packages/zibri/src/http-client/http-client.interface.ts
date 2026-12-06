@@ -99,6 +99,11 @@ export type HttpOptions<
      */
     validateRedirect: (to: URL) => Promise<void>,
     /**
+     * Ends the call once it aborts, with its reason, as the deadline of the request the call is sent
+     * while handling does. For work outside any request, such as a job that gives up.
+     */
+    signal?: AbortSignal,
+    /**
      * The mime type that the request body should be sent as.
      *
      * Defaults to using the request's Content-Type header if set, falling back to treating the body as JSON otherwise.

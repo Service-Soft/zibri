@@ -25,9 +25,9 @@ export class CiiPaymentMeans {
     account!: CiiCreditorFinancialAccount;
 
     /**
-     * The bank of that account.
+     * The bank of that account, if its BIC is known.
      */
     @XmlElement('PayeeSpecifiedCreditorFinancialInstitution')
-    @Property.object({ cls: () => CiiCreditorFinancialInstitution })
-    institution!: CiiCreditorFinancialInstitution;
+    @Property.object({ cls: () => CiiCreditorFinancialInstitution, required: false })
+    institution?: CiiCreditorFinancialInstitution;
 }

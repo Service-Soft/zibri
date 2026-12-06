@@ -17,6 +17,8 @@ import { type EBilanzBooks } from './models/e-bilanz-books.model';
 import { type EBilanzBusinessAssetComparisonPositions } from './models/e-bilanz-business-asset-comparison-positions.model';
 import { type EBilanzContent } from './models/e-bilanz-content.model';
 import { type EBilanzField } from './models/e-bilanz-field.model';
+import { EBilanzFilingKind } from './models/e-bilanz-filing-kind.enum';
+import { type EBilanzFiling } from './models/e-bilanz-filing.model';
 import { type EBilanzFinding } from './models/e-bilanz-finding.model';
 import { type EBilanzFixedAssetValue } from './models/e-bilanz-fixed-asset-value.model';
 import { type EBilanzFixedAsset } from './models/e-bilanz-fixed-asset.model';
@@ -38,14 +40,13 @@ const E_BILANZ_CURRENCY: CurrencyCode = 'EUR';
  */
 type GermanCompanyRequiredKey = Exclude<
     keyof GermanBookkeepingCompany,
-    keyof BookkeepingCompany | 'economicId' | 'sender' | 'shareholders'
+    keyof BookkeepingCompany | 'legalStatus' | 'economicId' | 'sender' | 'shareholders'
 >;
 
 /**
  * What a `GermanBookkeepingCompany` holds beside a `BookkeepingCompany`, and requires.
  */
 const GERMAN_COMPANY_REQUIRED_KEYS: readonly GermanCompanyRequiredKey[] = [
-    'legalStatus',
     'taxNumber',
     'taxOfficeNumber',
     'address',
@@ -156,6 +157,17 @@ export abstract class EBilanzUtilities {
     static resolveContentHash(content: EBilanzContent): string {
         return createHash('sha256').update(JSON.stringify(content))
             .digest('hex');
+    }
+
+    /**
+     * Whether a record files the E-Bilanz: an accepted transmission, a filing by hand, or a filing elsewhere.
+     * @param filing - The record.
+     * @returns Whether it does.
+     */
+    static isFiled(filing: Pick<EBilanzFiling, 'kind' | 'succeeded'>): boolean {
+        return (filing.kind === EBilanzFilingKind.TRANSMISSION && filing.succeeded)
+            || filing.kind === EBilanzFilingKind.MANUAL_FILING
+            || filing.kind === EBilanzFilingKind.FILED_ELSEWHERE;
     }
 
     /**
@@ -815,6 +827,7 @@ export abstract class EBilanzUtilities {
             fiscalYear: books.fiscalYear,
             previousFiscalYear: books.previousFiscalYear,
             company,
+            legalForm: books.legalForm,
             accountingStandard: books.accountingStandard,
             incomeStatementForm: books.incomeStatementForm,
             revisionStatus: books.revisionStatus,
@@ -929,7 +942,6 @@ export abstract class EBilanzUtilities {
     private static resolveMissingCompany(books: EBilanzBooks): EBilanzContent['company'] {
         return {
             name: books.company?.name ?? '',
-            legalStatus: '',
             taxNumber: '',
             taxOfficeNumber: '',
             address: { street: '', houseNumber: '', postalCode: '', city: '', country: '' },

@@ -6,6 +6,7 @@ import { KeptRowDivergenceReason } from '../../../backup/kept-row-divergence-rea
 import { type KeptRowDivergence } from '../../../backup/kept-row-divergence.model';
 import { Repository } from '../../../data-source/repository/repository';
 import { type RepositoryTransaction } from '../../../data-source/transaction/repository-transaction.type';
+import { type Transaction } from '../../../data-source/transaction/transaction.model';
 import { TransactionUtilities } from '../../../data-source/transaction/transaction.utilities';
 import { repositoryTokenFor } from '../../../di/decorators/inject-repository.decorator';
 import { Inject } from '../../../di/decorators/inject.decorator';
@@ -14,6 +15,8 @@ import { ZIBRI_DI_TOKENS } from '../../../di/default/zibri-di-tokens.default';
 import { inject } from '../../../di/inject.function';
 import { type PdfDocument, type PdfPageSize } from '../../../document/pdf.utilities';
 import { type XmlString } from '../../../document/xml-string.type';
+import { BadRequestError } from '../../../error-handling/errors/bad-request.error';
+import { ConflictError } from '../../../error-handling/errors/conflict.error';
 import { NotFoundError } from '../../../error-handling/errors/not-found.error';
 import { InternalError } from '../../../error-handling/internal-error.model';
 import { type FileRecord } from '../../../file/file-record.model';
@@ -21,8 +24,10 @@ import { MimeType } from '../../../http/mime-type.enum';
 import { type LocaleCode } from '../../../localization/models/locale-code.model';
 import { type Timezone } from '../../../localization/models/timezone.model';
 import { $ts } from '../../../localization/translate.function';
+import { UUIDUtilities } from '../../../utilities/uuid.utilities';
 import { ZIBRI_INVOICING_PLUGIN_DI_TOKENS } from '../invoicing.tokens';
 import { type CompanyInfo } from '../models/company-info.model';
+import { type ImportedInvoiceData } from '../models/imported-invoice-data.model';
 import { type InvoiceArchiveOptions } from '../models/invoice-archive-options.model';
 import { InvoiceDocument, type InvoiceDocumentCreateData } from '../models/invoice-document.model';
 import { InvoiceType } from '../models/invoice-type.enum';
@@ -35,6 +40,11 @@ import { type InvoiceDocumentServiceInterface } from './invoice-document-service
  * How many ids one read looks for, so that the invoices of many documents are read in pages.
  */
 const IDS_PER_READ: number = 500;
+
+/**
+ * The bytes every pdf starts with.
+ */
+const PDF_SIGNATURE: Buffer = Buffer.from('%PDF-', 'latin1');
 
 /**
  * Default implementation of the invoice document service.
@@ -65,6 +75,65 @@ export class InvoiceDocumentService implements InvoiceDocumentServiceInterface {
                 async () => await this.archive(invoice, archive, transaction)
             );
         }
+    }
+
+    // eslint-disable-next-line jsdoc/require-jsdoc
+    async importIssuedInvoice(invoice: ImportedInvoiceData, pdf: Buffer, transaction: Transaction): Promise<Invoice> {
+        const archive: InvoiceArchiveOptions | undefined = this.options.archive;
+        if (archive == undefined) {
+            throw new ConflictError($ts`An invoice is imported with the archive of the invoicing options, which keeps its pdf.`);
+        }
+        if (!pdf.subarray(0, PDF_SIGNATURE.length).equals(PDF_SIGNATURE)) {
+            throw new BadRequestError($ts`The document of the invoice ${invoice.number} needs to be a pdf.`);
+        }
+        const company: CompanyInfo = await inject(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.COMPANY_INFO_SERVICE)
+            .resolveCompanyInfo(this.resolveTenantId());
+        const id: string = UUIDUtilities.generate();
+        const pdfRecord: FileRecord = await inject(ZIBRI_DI_TOKENS.FILE_SERVICE).store(
+            {
+                store: inject(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.DOCUMENT_FILE_STORE),
+                name: `${invoice.number}.pdf`,
+                mimeType: MimeType.PDF,
+                data: pdf
+            },
+            transaction
+        );
+        // archived before the invoice is written, which issues it: its issue finds its documents archived, and keeps them
+        await this.documentRepository.create(
+            {
+                invoiceId: id,
+                number: invoice.number,
+                type: invoice.type ?? InvoiceType.INVOICE,
+                issuedAt: invoice.issuedAt,
+                locale: archive.locale,
+                timezone: company.timezone,
+                conformance: null,
+                pdf: pdfRecord.id,
+                electronicInvoice: null,
+                archivedAt: new Date(),
+                retainUntil: ArchiveUtilities.resolveRetainUntil(
+                    invoice.issuedAt,
+                    { retention: archive.retention, from: 'endOfYear' },
+                    inject(ZIBRI_DI_TOKENS.LOCALIZE_OPTIONS).defaultTimezone
+                )
+            },
+            { transaction }
+        );
+        await inject(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.INVOICE_NUMBER_SERVICE).recordImportedNumber?.(invoice, transaction);
+        return await inject<Repository<Invoice>>(repositoryTokenFor(Invoice)).create({ ...invoice, id }, { transaction, allowId: true });
+    }
+
+    /**
+     * Resolves the tenant active, which an invoice is imported into.
+     * @returns The id of the tenant.
+     * @throws An InternalError outside every tenant.
+     */
+    protected resolveTenantId(): string {
+        const tenantId: string | undefined = inject(ZIBRI_DI_TOKENS.TENANT_SERVICE).getActiveTenantId();
+        if (tenantId == undefined) {
+            throw new InternalError('An invoice is imported into a tenant, and none is active.');
+        }
+        return tenantId;
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
@@ -110,10 +179,10 @@ export class InvoiceDocumentService implements InvoiceDocumentServiceInterface {
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
-    async findDocument(invoiceId: string): Promise<InvoiceDocument | undefined> {
+    async findDocument(invoiceId: string, transaction?: RepositoryTransaction<InvoiceDocument>): Promise<InvoiceDocument | undefined> {
         return this.options.archive == undefined
             ? undefined
-            : await this.documentRepository.findOne({ where: { invoiceId }, required: false });
+            : await this.documentRepository.findOne({ where: { invoiceId }, required: false, transaction });
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc

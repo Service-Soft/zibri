@@ -48,7 +48,12 @@ type RulesOfDay = {
     /**
      * The day, such as `2026-03-31`, which the messages name.
      */
-    day: string
+    day: string,
+    /**
+     * Whether the input tax is deducted on that day, which the conformances of its fiscal year say. Input tax not
+     * deducted is posted with the amount before tax.
+     */
+    inputTaxDeductible: boolean
 };
 
 /**
@@ -133,11 +138,12 @@ export class PostingRuleService implements PostingRuleServiceInterface {
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
-    async findRuleSets(fiscalYearId: string | undefined): Promise<PostingRuleSet[]> {
+    async findRuleSets(fiscalYearId: string | undefined, transaction?: Transaction): Promise<PostingRuleSet[]> {
         return await this.ruleSetRepository.findAll({
             where: fiscalYearId == undefined ? undefined : { fiscalYearId },
             order: { validFrom: 'ASC' },
-            limit: 'all'
+            limit: 'all',
+            transaction
         });
     }
 
@@ -252,7 +258,7 @@ export class PostingRuleService implements PostingRuleServiceInterface {
     ): Promise<NewJournalEntry | undefined> {
         const documentDate: Date = this.resolveDayOf(invoice.date);
         this.validateCurrency(invoice.currency, settings, $ts`The invoice ${invoice.number}`);
-        const rules: RulesOfDay = await this.resolveRules(documentDate, transaction);
+        const rules: RulesOfDay = await this.resolveRules(documentDate, transaction, settings);
         const lines: NewJournalEntryLine[] = await this.resolveInvoiceLines(invoice, rules);
         return this.resolveEntryOf(documentDate, invoice.number, $ts`Invoice ${invoice.number}`, lines);
     }
@@ -277,7 +283,7 @@ export class PostingRuleService implements PostingRuleServiceInterface {
         if (invoiceEntryLines != undefined) {
             return this.resolveEntryOf(documentDate, creditNote.number, text, JournalEntryUtilities.resolveMirrorLines(invoiceEntryLines));
         }
-        const rules: RulesOfDay = await this.resolveRules(documentDate, transaction);
+        const rules: RulesOfDay = await this.resolveRules(documentDate, transaction, settings);
         const lines: NewJournalEntryLine[] = await this.resolveInvoiceLines(creditNote, rules);
         return this.resolveEntryOf(documentDate, creditNote.number, text, JournalEntryUtilities.resolveMirrorLines(lines));
     }
@@ -296,7 +302,7 @@ export class PostingRuleService implements PostingRuleServiceInterface {
         transaction: Transaction
     ): Promise<NewJournalEntry | undefined> {
         this.validateCurrency(expense.currency, settings, $ts`The expense ${expense.documentNumber}`);
-        const rules: RulesOfDay = await this.resolveRules(expense.documentDate, transaction);
+        const rules: RulesOfDay = await this.resolveRules(expense.documentDate, transaction, settings);
         const payables: string = this.resolvePayablesAccount(rules);
         const net: BigNumber = expense.totals.reduce((sum, t) => NumberUtilities.add(sum, t.net), NumberUtilities.new(0));
         const total: BigNumber = expense.totals.reduce(
@@ -304,8 +310,9 @@ export class PostingRuleService implements PostingRuleServiceInterface {
             NumberUtilities.new(0)
         );
         const lines: NewJournalEntryLine[] = [
-            ...this.resolveLine(expense.accountId, 'debit', net),
-            ...expense.totals.flatMap(t => t.tax.isGreaterThan(0)
+            // input tax not deducted is a cost of the expense
+            ...this.resolveLine(expense.accountId, 'debit', rules.inputTaxDeductible ? net : total),
+            ...expense.totals.flatMap(t => rules.inputTaxDeductible && t.tax.isGreaterThan(0)
                 ? this.resolveLine(this.resolveTaxAccount(rules, rules.rules.inputTaxAccounts, t.rate, 'input'), 'debit', t.tax)
                 : []),
             ...this.resolveLine(payables, 'credit', total)
@@ -321,8 +328,8 @@ export class PostingRuleService implements PostingRuleServiceInterface {
     /**
      * Resolves the entry of a bank match, on the day the transaction was booked: an invoice paid moves its amount from
      * the receivables to the bank, with a difference within the tolerance on the payment difference accounts and the
-     * output tax, an expense paid moves it from the bank to the payables, and an account takes it from or gives it to
-     * the bank.
+     * output tax, an expense or a self-billed invoice paid moves it from the bank to the payables, and an account takes
+     * it from or gives it to the bank.
      * @param match - The match.
      * @param bankTransaction - The transaction it matches.
      * @param settings - The settings of the books.
@@ -337,12 +344,24 @@ export class PostingRuleService implements PostingRuleServiceInterface {
     ): Promise<NewJournalEntry | undefined> {
         const postingDate: Date = this.resolveDayOf(bankTransaction.bookingDate);
         this.validateCurrency(match.currency, settings, $ts`The bank transaction "${bankTransaction.id}"`);
-        const rules: RulesOfDay = await this.resolveRules(postingDate, transaction);
+        const rules: RulesOfDay = await this.resolveRules(postingDate, transaction, settings);
         const bank: string = this.resolveBankAccount(rules, bankTransaction.accountId);
         switch (match.targetType) {
             case BankMatchTargetType.INVOICE: {
                 const invoice: Invoice = await this.invoiceRepository.findById(match.targetId, { transaction });
                 const difference: BigNumber = match.difference ?? NumberUtilities.new(0);
+                if (invoice.selfBilled === true) {
+                    // paid to the customer: off the payables, with a difference within the tolerance taken off the
+                    // purchase and its input tax, the mirror of a difference of an invoice
+                    const selfBilledLines: NewJournalEntryLine[] = [
+                        ...this.resolveLine(this.resolvePayablesAccount(rules), 'debit', NumberUtilities.add(match.amount, difference)),
+                        ...JournalEntryUtilities.resolveMirrorLines(
+                            await this.resolveDifferenceLines(invoice, difference, rules, settings)
+                        ),
+                        ...this.resolveLine(bank, 'credit', match.amount)
+                    ];
+                    return this.resolveEntryOf(postingDate, invoice.number, $ts`Payment of the invoice ${invoice.number}`, selfBilledLines);
+                }
                 const lines: NewJournalEntryLine[] = [
                     ...this.resolveLine(bank, 'debit', match.amount),
                     ...await this.resolveDifferenceLines(invoice, difference, rules, settings),
@@ -377,7 +396,9 @@ export class PostingRuleService implements PostingRuleServiceInterface {
 
     /**
      * Resolves the lines of an invoice: its total on the receivables, against the revenue of each VAT category and
-     * rate and the output tax of each rate, as the invoice calc service calculates them.
+     * rate and the output tax of each rate, as the invoice calc service calculates them. A self-billed invoice is a
+     * purchase: its amounts before tax on the purchase account of each VAT category and rate and its tax on the input
+     * tax, against its total on the payables.
      * @param invoice - The invoice.
      * @param rules - The rules of its day.
      * @returns The lines.
@@ -388,6 +409,21 @@ export class PostingRuleService implements PostingRuleServiceInterface {
             (sum, g) => NumberUtilities.add(NumberUtilities.add(sum, g.net), g.tax),
             NumberUtilities.new(0)
         );
+        if (invoice.selfBilled === true) {
+            // a purchase of the company, which owes the customer its total, as for an expense, and whose input tax not
+            // deducted is a cost of it
+            return this.mergeLines([
+                ...groups.flatMap(g => this.resolveLine(
+                    this.resolvePurchaseAccount(rules, g.vat),
+                    'debit',
+                    rules.inputTaxDeductible ? g.net : NumberUtilities.add(g.net, g.tax)
+                )),
+                ...groups.flatMap(g => rules.inputTaxDeductible && g.tax.isGreaterThan(0)
+                    ? this.resolveLine(this.resolveTaxAccount(rules, rules.rules.inputTaxAccounts, g.vat.rate, 'input'), 'debit', g.tax)
+                    : []),
+                ...this.resolveLine(this.resolvePayablesAccount(rules), 'credit', total)
+            ]);
+        }
         return this.mergeLines([
             ...this.resolveLine(this.resolveReceivablesAccount(rules), 'debit', total),
             ...groups.flatMap(g => this.resolveLine(this.resolveRevenueAccount(rules, g.vat), 'credit', g.net)),
@@ -434,17 +470,30 @@ export class PostingRuleService implements PostingRuleServiceInterface {
                     minorUnits
                 );
             left = NumberUtilities.subtract(left, part);
-            const tax: BigNumber = NumberUtilities.round(
-                NumberUtilities.divide(NumberUtilities.multiply(part, group.vat.rate), 100 + group.vat.rate),
-                minorUnits
-            );
+            // the tax corrected is the input tax of a self-billed invoice, which is a purchase, and none where the input
+            // tax is not deducted
+            const inputTaxNotDeducted: boolean = invoice.selfBilled === true && !rules.inputTaxDeductible;
+            const tax: BigNumber = inputTaxNotDeducted
+                ? NumberUtilities.new(0)
+                : NumberUtilities.round(
+                    NumberUtilities.divide(NumberUtilities.multiply(part, group.vat.rate), 100 + group.vat.rate),
+                    minorUnits
+                );
             lines.push(
                 ...this.resolveLine(
                     this.resolveTaxAccount(rules, rules.rules.paymentDifferenceAccounts, group.vat.rate, 'difference'),
                     'debit',
                     NumberUtilities.subtract(part, tax)
                 ),
-                ...this.resolveLine(this.resolveTaxAccount(rules, rules.rules.outputTaxAccounts, group.vat.rate, 'output'), 'debit', tax)
+                ...inputTaxNotDeducted
+                    ? []
+                    : invoice.selfBilled === true
+                        ? this.resolveLine(
+                            this.resolveTaxAccount(rules, rules.rules.inputTaxAccounts, group.vat.rate, 'input'), 'debit', tax
+                        )
+                        : this.resolveLine(
+                            this.resolveTaxAccount(rules, rules.rules.outputTaxAccounts, group.vat.rate, 'output'), 'debit', tax
+                        )
             );
         }
         return this.mergeLines(lines);
@@ -521,10 +570,12 @@ export class PostingRuleService implements PostingRuleServiceInterface {
      * before it.
      * @param day - The day.
      * @param transaction - The transaction.
+     * @param settings - The bookkeeping settings, read in the transaction when not given.
      * @returns The rules.
      * @throws A ConflictError for a day of no fiscal year, or of no rules.
      */
-    protected async resolveRules(day: Date, transaction: Transaction): Promise<RulesOfDay> {
+    // TODO 4.0: settings required. Optional so that a subclass of 3.3 calling it with the day and the transaction compiles
+    protected async resolveRules(day: Date, transaction: Transaction, settings?: BookkeepingSettings): Promise<RulesOfDay> {
         const formatted: string = BookkeepingDayUtilities.formatDay(day);
         const fiscalYear: FiscalYear | undefined = await this.fiscalYearRepository.findOne({
             where: { start: { beforeOrOn: day }, end: { afterOrOn: day } },
@@ -544,7 +595,33 @@ export class PostingRuleService implements PostingRuleServiceInterface {
             const [start, end] = [fiscalYear.start, fiscalYear.end].map(d => BookkeepingDayUtilities.formatDay(d));
             throw new ConflictError($ts`The fiscal year from ${start} to ${end} needs posting rules valid on ${formatted}, and has none.`);
         }
-        return { rules: ruleSet.rules, day: formatted };
+        // the settings the entry is resolved with rather than read again, which is a call on the store for every posting
+        const settingsOfBooks: BookkeepingSettings | undefined = settings
+            ?? await inject(ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.JOURNAL_SERVICE).findSettings(transaction);
+        return { rules: ruleSet.rules, day: formatted, inputTaxDeductible: this.isInputTaxDeductible(fiscalYear, settingsOfBooks) };
+    }
+
+    /**
+     * Whether the input tax of a fiscal year is deducted: unless a conformance of it says otherwise, such as that of a
+     * small business of § 19 UStG.
+     * @param fiscalYear - The fiscal year.
+     * @param settings - The bookkeeping settings, or undefined for none.
+     * @returns Whether it is deducted.
+     */
+    protected isInputTaxDeductible(fiscalYear: FiscalYear, settings: BookkeepingSettings | undefined): boolean {
+        if (settings == undefined) {
+            return true;
+        }
+        const context: BookkeepingReportContext = {
+            settings,
+            fiscalYear,
+            legalForm: BookkeepingConformanceUtilities.findLegalForm(settings, fiscalYear.end)
+        };
+        return BookkeepingConformanceUtilities.resolveConformances(
+            inject(ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.BOOKKEEPING_CONFORMANCE_SERVICES),
+            settings,
+            fiscalYear
+        ).every(conformance => conformance.isInputTaxDeductible?.(context) ?? true);
     }
 
     /**
@@ -587,6 +664,26 @@ export class PostingRuleService implements PostingRuleServiceInterface {
             const category: string = vat.categoryCode;
             throw new ConflictError(
                 $ts`The posting rules valid on ${rules.day} need to name a revenue account for the VAT ${category} ${vat.rate} %.`
+            );
+        }
+        return account;
+    }
+
+    /**
+     * Resolves the purchase account of a VAT category and rate, for a self-billed invoice.
+     * @param rules - The rules of a day.
+     * @param vat - The VAT.
+     * @returns The id of the account.
+     * @throws A ConflictError when they name none.
+     */
+    protected resolvePurchaseAccount(rules: RulesOfDay, vat: Vat): string {
+        const account: string | undefined = rules.rules.purchaseAccounts
+            ?.find(r => r.categoryCode === vat.categoryCode && r.rate === vat.rate)?.accountId;
+        if (account == undefined) {
+            const category: string = vat.categoryCode;
+            throw new ConflictError(
+                // eslint-disable-next-line stylistic/max-len -- one template, since it is the key of its translation
+                $ts`The posting rules valid on ${rules.day} need to name a purchase account for the VAT ${category} ${vat.rate} % of a self-billed invoice.`
             );
         }
         return account;
@@ -654,6 +751,7 @@ export class PostingRuleService implements PostingRuleServiceInterface {
     protected async validateRules(rules: PostingRules, transaction: Transaction): Promise<void> {
         const keyed: [string, string[]][] = [
             ['revenueAccounts', rules.revenueAccounts.map(r => `${r.categoryCode} ${r.rate}`)],
+            ['purchaseAccounts', (rules.purchaseAccounts ?? []).map(r => `${r.categoryCode} ${r.rate}`)],
             ['outputTaxAccounts', rules.outputTaxAccounts.map(r => String(r.rate))],
             ['inputTaxAccounts', rules.inputTaxAccounts.map(r => String(r.rate))],
             ['paymentDifferenceAccounts', rules.paymentDifferenceAccounts.map(r => String(r.rate))],
@@ -673,6 +771,7 @@ export class PostingRuleService implements PostingRuleServiceInterface {
                 ...rules.reserveAllocationAccountId == undefined ? [] : [rules.reserveAllocationAccountId],
                 ...[
                     ...rules.revenueAccounts,
+                    ...rules.purchaseAccounts ?? [],
                     ...rules.outputTaxAccounts,
                     ...rules.inputTaxAccounts,
                     ...rules.paymentDifferenceAccounts,

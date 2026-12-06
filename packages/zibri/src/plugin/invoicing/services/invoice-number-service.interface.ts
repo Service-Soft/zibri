@@ -1,4 +1,5 @@
 import { type RepositoryTransaction } from '../../../data-source/transaction/repository-transaction.type';
+import { type ImportedInvoiceNumber } from '../models/imported-invoice-number.model';
 import { InvoiceAddress } from '../models/invoice-address.model';
 
 /**
@@ -45,6 +46,16 @@ export interface InvoiceNumberServiceInterface<AddressData extends InvoiceAddres
         invoiceNumber: string,
         transaction?: RepositoryTransaction
     ) => string | Promise<string>,
+    /**
+     * Records the number of an invoice issued before the application kept it, so that the counter it was drawn
+     * from continues after it: a number of the format the company numbers in now raises its counter to at least its
+     * own, one of another format changes nothing. Called by `importIssuedInvoice` of the invoice document service.
+     * @param invoice - The number, type and recipient of the invoice.
+     * @param transaction - The transaction the invoice is imported in.
+     * @throws A BadRequestError when the number continues the counter of a recipient, and the invoice names none.
+     */
+    // TODO 4.0: required
+    recordImportedNumber?: (invoice: ImportedInvoiceNumber, transaction: RepositoryTransaction) => Promise<void>,
     /**
      * Suggests a name abbreviation for a recipient: the first letters and digits of a company name,
      * or the first letters of first and last name. Two recipients can get the same suggestion.

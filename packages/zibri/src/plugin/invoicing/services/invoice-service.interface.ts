@@ -10,8 +10,8 @@ export interface InvoiceServiceInterface {
      * Finds a page of the invoices and credit notes the filter matches, the latest day first, and how many match.
      * @param page - The page, counting from 1.
      * @param limit - How many invoices a page holds.
-     * @param filter - The text a `search` finds them by, whether they are `issued`, their `type`, and whether they are
-     * `open`.
+     * @param filter - The text a `search` finds them by, their `recipientId`, whether they are `issued`, their `type`,
+     * and whether they are `open`.
      * @returns The page.
      * @throws A BadRequestError for `open` in an application without a payment source of the invoices.
      */

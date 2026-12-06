@@ -27,4 +27,11 @@ export class TokenResponse {
      */
     @Property.string()
     scope!: string;
+
+    /**
+     * What the client exchanges for the next token once this one expires, issued for the `authorization_code` and
+     * `refresh_token` grants. Used once.
+     */
+    @Property.string({ required: false })
+    refresh_token?: string;
 }

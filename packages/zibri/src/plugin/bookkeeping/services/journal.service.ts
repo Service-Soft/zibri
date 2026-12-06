@@ -60,6 +60,7 @@ import { JournalEntry } from '../models/journal-entry.model';
 import { type NewBookkeepingSettings } from '../models/new-bookkeeping-settings.model';
 import { type NewFiscalYear } from '../models/new-fiscal-year.model';
 import { type NewJournalEntryLine } from '../models/new-journal-entry-line.model';
+import { type NewJournalEntry } from '../models/new-journal-entry.model';
 import { type BookkeepingConformanceServiceInterface } from './conformance/bookkeeping-conformance-service.interface';
 import { BookkeepingConformanceUtilities } from './conformance/bookkeeping-conformance.utilities';
 import { JournalServiceInterface } from './journal-service.interface';
@@ -529,21 +530,23 @@ export class JournalService implements JournalServiceInterface {
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
-    async resolveClosingProposals(fiscalYearId: string): Promise<BookkeepingClosingProposal[]> {
-        const fiscalYear: FiscalYear = await this.fiscalYearRepository.findById(fiscalYearId);
-        const settings: BookkeepingSettings = await this.resolveSettings(undefined);
+    async resolveClosingProposals(fiscalYearId: string, transaction?: Transaction): Promise<BookkeepingClosingProposal[]> {
+        const fiscalYear: FiscalYear = await this.fiscalYearRepository.findById(fiscalYearId, { transaction });
+        const settings: BookkeepingSettings = await this.resolveSettings(transaction);
         const closing: BookkeepingClosing = {
             settings,
             fiscalYear,
             legalForm: this.findLegalForm(settings, fiscalYear.end),
-            balances: await this.resolveBalances(fiscalYear, undefined),
-            transaction: undefined
+            balances: await this.resolveBalances(fiscalYear, transaction),
+            transaction
         };
-        const proposals: BookkeepingClosingProposal[][] = await Promise.all(this.resolveConformances(settings, fiscalYear).map(
-            async conformance => (await conformance.resolveClosingProposals(closing))
-                .map(entry => ({ conformance: conformance.name, entry }))
-        ));
-        return proposals.flat();
+        const proposals: BookkeepingClosingProposal[] = [];
+        // one after the other, as the reads of one transaction run over one connection
+        for (const conformance of this.resolveConformances(settings, fiscalYear)) {
+            const entries: NewJournalEntry[] = await conformance.resolveClosingProposals(closing);
+            proposals.push(...entries.map(entry => ({ conformance: conformance.name, entry })));
+        }
+        return proposals;
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
@@ -922,14 +925,30 @@ export class JournalService implements JournalServiceInterface {
 
     /**
      * Validates settings about to be stored by the conformances of each legal form of their history, such as that a
-     * corporation names its register.
+     * corporation names its register. Logs a warning for a legal form that is neither one a conformance applies to nor
+     * one `legalFormsWithoutConformance` of the options names.
      * @param settings - The settings.
      * @throws What a conformance throws.
      */
     protected async validateSettingsData(settings: BookkeepingSettingsCreateData): Promise<void> {
         const legalForms: string[] = [...new Set(settings.legalForms.map(form => form.legalForm))];
         for (const legalForm of legalForms) {
-            for (const conformance of this.conformanceServices.filter(service => service.isApplicable(legalForm))) {
+            const conformances: BookkeepingConformanceServiceInterface[] = this.conformanceServices
+                .filter(service => service.isApplicable(legalForm));
+            // a legal form neither known as one without rules nor applied to by a conformance, mistyped or one the
+            // application does not know, such as `UG (haftungsbeschränkt)` for `UG`, would keep the books to no rules
+            // at all without anybody noticing. Options written out whole for 3.3 name none
+            // TODO 4.0: refuse it with a BadRequestError, as settings stored with one already are warned of since 3.4
+            if (!conformances.length && !(this.options.legalFormsWithoutConformance ?? []).includes(legalForm)) {
+                inject(ZIBRI_DI_TOKENS.LOGGER).warn(
+                    `The legal form "${legalForm}" of the bookkeeping settings is not known: no conformance of `
+                    + 'ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.BOOKKEEPING_CONFORMANCE_SERVICES applies to it, and '
+                    + 'legalFormsWithoutConformance of the options of the bookkeeping plugin does not name it. Its books are '
+                    + 'kept to no rules of a legal form. Correct the legal form, or name it in legalFormsWithoutConformance '
+                    + 'when it has no rules of its own.'
+                );
+            }
+            for (const conformance of conformances) {
                 await conformance.validateSettings?.(settings, legalForm);
             }
         }
@@ -1160,7 +1179,7 @@ export class JournalService implements JournalServiceInterface {
 
     /**
      * Creates the fiscal year after the latest one, which starts with a copy of the posting rules valid at the end of
-     * that one.
+     * that one, and with its conformances unless it names its own.
      * @param latest - The latest fiscal year, or undefined for books without one.
      * @param fiscalYear - The fiscal year to create.
      * @param transaction - The transaction.
@@ -1192,13 +1211,23 @@ export class JournalService implements JournalServiceInterface {
         if (end.getTime() < start.getTime()) {
             throw new BadRequestError($ts`The end needs to be on or after the start, ${BookkeepingDayUtilities.formatDay(start)}.`);
         }
-        this.validateConformanceNames(fiscalYear.conformances ?? []);
+        // those of the year before unless named, null naming none: a year closing creates goes on as the one it follows
+        const conformances: string[] | null = (
+            fiscalYear.conformances === undefined
+                ? latest?.conformances
+                : fiscalYear.conformances)
+            ?? null;
+        const additionalConformances: string[] | null = (fiscalYear.additionalConformances === undefined
+            ? latest?.additionalConformances
+            : fiscalYear.additionalConformances) ?? null;
+        this.validateConformanceNames([...conformances ?? [], ...additionalConformances ?? []]);
         const created: FiscalYear = await this.fiscalYearRepository.create(
             {
                 start,
                 end,
                 closedAt: null,
-                conformances: fiscalYear.conformances ?? null,
+                conformances,
+                additionalConformances,
                 averageEmployees: fiscalYear.averageEmployees ?? null,
                 balanceSheetNote: fiscalYear.balanceSheetNote ?? null,
                 founded: fiscalYear.founded ?? null,

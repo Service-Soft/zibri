@@ -50,10 +50,14 @@ export class BankMatchApprovalAction implements ApprovalAction<BankMatchInput, B
     // eslint-disable-next-line jsdoc/require-jsdoc
     readonly policies: ApprovalPolicy<BankMatchInput>[];
 
+    // eslint-disable-next-line jsdoc/require-jsdoc
+    readonly proposerMayApprove: boolean;
+
     constructor(
         @Inject(ZIBRI_BANK_PLUGIN_DI_TOKENS.OPTIONS)
         protected readonly options: BankPluginOptions
     ) {
+        this.proposerMayApprove = options.matching?.proposerMayApprove === true;
         const threshold: number | undefined = options.matching?.autoApproveConfidence;
         // the confidence of the system's own suggestions only: a user proposing a match names its confidence
         // themselves. Never a match of an account, which books money that pays no document, such as a deposit of

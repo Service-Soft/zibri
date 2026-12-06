@@ -30,6 +30,7 @@ A file store keeps the bytes of files, in a folder, a bucket of an S3 compatible
 | `ZIBRI_DI_TOKENS.FILE_TENANT_STORE_OPTIONS` | DI token | The `TenantFileStoreOptions`. Defaults to S3 and SFTP at public addresses |
 | `ZIBRI_DI_TOKENS.FILE_STAGING_FOLDER` | DI token | Where a file stored from a stream is written while it is hashed. Defaults to `.zibri/files` in the application's root |
 | `ZipUtilities`, `ZipEntry` | class, type | `pack` writes a zip archive of files as they come, each deflated, without holding one in memory, with zip64 past 4 GiB or 65,535 files. A file of it: its `name` in the archive, `modifiedAt` and `content` |
+| `Windows1252Utilities` | class | `encode` writes a text in Windows-1252 ("ANSI"), the character set many Windows programs read. A character it has no byte for is refused with a `409` naming it, rather than written as `?` |
 
 ## Registering a file store
 A file store is a class decorated with `@FileStore()`, listed in `fileStores` of the application options. Its name is what the files kept in it record, so it stays the same:

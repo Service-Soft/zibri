@@ -10,7 +10,6 @@ import { InternalError } from '../../../error-handling/internal-error.model';
 import { FileReferenceUtilities, type PendingFileReference } from '../../../file/file-reference.utilities';
 import { GlobalRegistry } from '../../../global/global-registry';
 import { HttpStatus } from '../../../http/http-status.enum';
-import { MimeType } from '../../../http/mime-type.enum';
 import { $ts } from '../../../localization/translate.function';
 import { AuditAction, AuditOutcome, AuditReason } from '../../../logging/audit-event.model';
 import { AuditUtilities } from '../../../logging/audit.utilities';
@@ -18,9 +17,8 @@ import { type LoggerInterface } from '../../../logging/logger.interface';
 import { OpenApiSchemaUtilities } from '../../../open-api/open-api-schema.utilities';
 import { parseObject } from '../../../parsing/functions/parse-object.function';
 import { DeclaredResponseUtilities } from '../../../routing/declared-response.utilities';
-import { type JsonBodyMetadata, type XmlBodyMetadata } from '../../../routing/decorators/body-metadata.model';
-import { resolveStructuredBodyMetadata } from '../../../routing/resolve-body-metadata.function';
 import { JsonUtilities } from '../../../utilities/json.utilities';
+import { ValidationUtilities } from '../../../validation/validation.utilities';
 import { ZIBRI_APPROVAL_PLUGIN_DI_TOKENS } from '../../approval/approval.tokens';
 import { type ApprovalRequestDetails } from '../../approval/models/approval-request-details.model';
 import { McpToolUtilities } from '../mcp-tool.utilities';
@@ -373,9 +371,7 @@ export class McpService implements McpServiceInterface {
      */
     protected async resolveInput(tool: McpTool, raw: unknown): Promise<object> {
         const model: ReturnType<typeof McpToolUtilities.getInput> = McpToolUtilities.getInput(tool);
-        const input: unknown = parseObject(raw, model);
-        const metadata: JsonBodyMetadata | XmlBodyMetadata = resolveStructuredBodyMetadata({ type: MimeType.JSON, modelClass: model }, 0);
-        await inject(ZIBRI_DI_TOKENS.VALIDATION_SERVICE).validateBody(input, metadata);
+        const input: unknown = await ValidationUtilities.resolveValidated(model, parseObject(raw, model));
         if (typeof input !== 'object' || input == undefined) {
             throw new InternalError(`The arguments of the MCP tool "${tool.name}" were read as no object.`);
         }

@@ -22,6 +22,7 @@ import { ZIBRI_INVOICING_PLUGIN_DI_TOKENS } from './invoicing.tokens';
 import { InvoiceAddress } from './models/invoice-address.model';
 import { InvoiceItem } from './models/invoice-item.model';
 import { type InvoicePaymentState } from './models/invoice-payment-state.model';
+import { InvoicePerformancePeriod } from './models/invoice-performance-period.model';
 import { InvoiceRecipientAbbreviation } from './models/invoice-recipient-abbreviation.model';
 import { InvoiceType } from './models/invoice-type.enum';
 import { Invoice } from './models/invoice.model';
@@ -101,9 +102,10 @@ function itemOf(price: number, amount: number = 1, rate: number = 19): InvoiceIt
 /**
  * Issues an invoice of the given items to the customer, numbered by the plugin.
  * @param items - Its items.
+ * @param performancePeriod - The period it is for, none by default.
  * @returns The invoice.
  */
-async function issueInvoice(items: InvoiceItem[]): Promise<Invoice> {
+async function issueInvoice(items: InvoiceItem[], performancePeriod?: InvoicePerformancePeriod): Promise<Invoice> {
     return await inTeam(async () => {
         const number: string = await inject(InvoiceNumberService).generateInvoiceNumber('siemens', customer, undefined);
         return await invoices.create({
@@ -116,6 +118,7 @@ async function issueInvoice(items: InvoiceItem[]): Promise<Invoice> {
             customerAddressData: customer,
             textBeforeItems: [],
             textAfterItems: [],
+            performancePeriod,
             issuedAt: new Date()
         });
     });
@@ -307,6 +310,64 @@ describe('the documents of a credit note', () => {
         expect(ofInvoice).not.toContain('Preceding invoice');
         const pdf: PdfDocument = await inject(InvoicePdfService).generateInvoicePdf(creditNote, 'en-US', 'Europe/Berlin', 'x-rechnung');
         pdf.end();
+    });
+
+    it('show the self-billed headlines and the tax numbers of the customer as the supplier\'s, and credit a self-billed '
+        + 'invoice by a self-billed credit note', async () => {
+        const issued: Invoice = await issueInvoice([itemOf(100)]);
+        const invoice: Invoice = await inTeam(async () => await invoices.updateById(issued.id, {
+            selfBilled: true,
+            customerAddressData: { ...customer, vatNumber: 'DE987654321', taxNumber: '987/654/32109', iban: 'DE02100500000054540402' }
+        }));
+
+        const creditNote: Invoice = await inTeam(async () => await cancellations.cancelInvoice(invoice.id));
+
+        expect(creditNote.selfBilled).toBe(true);
+        const ofInvoice: string = JSON.stringify((await inject(InvoicePdfDefinitionService).resolveDefinition(invoice)).content);
+        expect(ofInvoice).toContain('"text":"Self-billed invoice"');
+        expect(ofInvoice).toContain(`"text":"Self-billed invoice no.: ${invoice.number}"`);
+        expect(ofInvoice).toContain('"text":"Tax number of the supplier: 987/654/32109"');
+        expect(ofInvoice).toContain('"text":"VAT ID of the supplier: DE987654321"');
+        const ofCreditNote: string = JSON.stringify((await inject(InvoicePdfDefinitionService).resolveDefinition(creditNote)).content);
+        expect(ofCreditNote).toContain('"text":"Self-billed credit note"');
+        expect(ofCreditNote).toContain(`"text":"Credit note no.: ${creditNote.number}"`);
+        // an invoice to a customer states no tax number of theirs, whatever they have
+        const toCustomer: Invoice = await issueInvoice([itemOf(100)]);
+        const ofToCustomer: string = JSON.stringify((await inject(InvoicePdfDefinitionService).resolveDefinition({
+            ...toCustomer,
+            customerAddressData: { ...customer, vatNumber: 'DE987654321' }
+        })).content);
+        expect(ofToCustomer).not.toContain('of the supplier');
+    });
+});
+
+describe('the performance period of an invoice', () => {
+    const october: InvoicePerformancePeriod = { start: new Date(Date.UTC(2026, 9, 1)), end: new Date(Date.UTC(2026, 9, 31)) };
+
+    it('is stated in the pdf, rather than the performance date', async () => {
+        const invoice: Invoice = await issueInvoice([itemOf(100)], october);
+
+        const texts: string[] = JSON.stringify((await inject(InvoicePdfDefinitionService).resolveDefinition(invoice)).content)
+            .match(/"text":"[^"]*"/g) ?? [];
+
+        expect(texts).toContain('"text":"Period of performance: 10/01/2026 – 10/31/2026"');
+        expect(texts.filter(text => text.includes('Date of performance'))).toEqual([]);
+    });
+
+    it('is credited with the invoice, unless the credit note names one of its own', async () => {
+        const invoice: Invoice = await issueInvoice([itemOf(100)], october);
+        const creditNote: Invoice = await inTeam(async () => await cancellations.cancelInvoice(invoice.id));
+        const part: Invoice = await issueInvoice([itemOf(100)], october);
+        const partCredit: Invoice = await inTeam(async () => await cancellations.createCreditNote(part.id, [itemOf(10)], { performancePeriod: null }));
+
+        expect(creditNote.performancePeriod).toEqual(october);
+        expect(partCredit.performancePeriod).toBeNull();
+    });
+
+    it('needs to end on or after its start', async () => {
+        await expect(issueInvoice([itemOf(100)], { start: october.end, end: october.start })).rejects.toThrow(
+            'The end of the performance period of an invoice needs to be on or after its start.'
+        );
     });
 });
 

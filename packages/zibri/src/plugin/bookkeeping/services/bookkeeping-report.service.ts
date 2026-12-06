@@ -27,6 +27,7 @@ import { BookkeepingAccount } from '../models/bookkeeping-account.model';
 import { type BookkeepingJournalReport } from '../models/bookkeeping-journal-report.model';
 import { type BookkeepingLedgerLine } from '../models/bookkeeping-ledger-line.model';
 import { type BookkeepingLedgerReport } from '../models/bookkeeping-ledger-report.model';
+import { type BookkeepingReportContext } from '../models/bookkeeping-report-context.model';
 import { type BookkeepingRevenueReport } from '../models/bookkeeping-revenue-report.model';
 import { type BookkeepingSettings } from '../models/bookkeeping-settings.model';
 import { type BookkeepingStatementFormChoice } from '../models/bookkeeping-statement-form-choice.model';
@@ -263,10 +264,14 @@ export class BookkeepingReportService implements BookkeepingReportServiceInterfa
     // eslint-disable-next-line jsdoc/require-jsdoc
     async resolveStatementFormChoices(fiscalYearId: string): Promise<BookkeepingStatementFormChoices> {
         const forms: BookkeepingStatementForms = await this.resolveStatementForms(fiscalYearId);
+        const offered: BookkeepingStatementStructure[] = this.findOfferedStructures(
+            await this.resolveSettings(),
+            await this.fiscalYearRepository.findById(fiscalYearId)
+        );
         const translate: (label: TranslationToken) => string = this.resolveTranslate();
         const choiceOf: (type: BookkeepingStatementType, applies: string) => BookkeepingStatementFormChoice = (type, applies) => ({
             applies,
-            forms: this.structures.filter(s => s.type === type).map(s => ({ id: s.id, name: translate(s.name ?? s.label) }))
+            forms: offered.filter(s => s.type === type).map(s => ({ id: s.id, name: translate(s.name ?? s.label) }))
         });
         return {
             fiscalYearId,
@@ -327,6 +332,9 @@ export class BookkeepingReportService implements BookkeepingReportServiceInterfa
         transaction?: Transaction
     ): Promise<BookkeepingStatement> {
         const fiscalYear: FiscalYear = await this.fiscalYearRepository.findById(fiscalYearId, { transaction });
+        if (form != undefined) {
+            this.validateOfferedForm(await this.resolveSettings(transaction), fiscalYear, this.resolveNamedStructure(type, form));
+        }
         if (fiscalYear.closedAt != undefined) {
             const archived: FiscalYearStatement | undefined = await this.findArchivedStatement(fiscalYear, type, form, transaction);
             if (archived != undefined) {
@@ -559,6 +567,44 @@ export class BookkeepingReportService implements BookkeepingReportServiceInterfa
             );
         }
         return named;
+    }
+
+    /**
+     * Finds the forms offered for the statements of a fiscal year: those every conformance applying to it offers.
+     * @param settings - The settings of the books.
+     * @param fiscalYear - The fiscal year.
+     * @returns The structures, in the order of the `STATEMENT_STRUCTURES`.
+     */
+    protected findOfferedStructures(settings: BookkeepingSettings, fiscalYear: FiscalYear): BookkeepingStatementStructure[] {
+        const conformances: BookkeepingConformanceServiceInterface[] = BookkeepingConformanceUtilities.resolveConformances(
+            this.conformanceServices,
+            settings,
+            fiscalYear
+        );
+        const context: BookkeepingReportContext = {
+            settings,
+            fiscalYear,
+            legalForm: BookkeepingConformanceUtilities.findLegalForm(settings, fiscalYear.end)
+        };
+        return this.structures.filter(s => conformances.every(c => c.isStatementFormOffered?.(s, context) ?? true));
+    }
+
+    /**
+     * Validates that a form named for a statement of a fiscal year is offered for it. A full form is answered always,
+     * as every other form rolls up from it.
+     * @param settings - The settings of the books.
+     * @param fiscalYear - The fiscal year.
+     * @param structure - The form named.
+     * @throws A BadRequestError for a form that is not offered.
+     */
+    protected validateOfferedForm(settings: BookkeepingSettings, fiscalYear: FiscalYear, structure: BookkeepingStatementStructure): void {
+        if (structure.rollsUpFrom == undefined || this.findOfferedStructures(settings, fiscalYear).includes(structure)) {
+            return;
+        }
+        const [start, end] = this.formatDays(fiscalYear);
+        throw new BadRequestError(
+            $ts`The form "${structure.id}" is not offered for the statements of the fiscal year from ${start} to ${end}.`
+        );
     }
 
     /**

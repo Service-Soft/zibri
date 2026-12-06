@@ -69,7 +69,8 @@ export class InvoiceService implements InvoiceServiceInterface {
     protected resolveWhere(filter: InvoiceFilter): Where<Invoice> {
         const where: WhereFilter<Invoice> = {
             ...filter.issued == undefined ? {} : { issuedAt: filter.issued ? { not: null } : null },
-            ...filter.type == undefined ? {} : { type: filter.type }
+            ...filter.type == undefined ? {} : { type: filter.type },
+            ...filter.recipientId == undefined ? {} : { recipientId: filter.recipientId }
         };
         const search: string | undefined = filter.search?.trim();
         if (search == undefined || search === '') {

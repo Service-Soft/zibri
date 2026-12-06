@@ -1,8 +1,11 @@
 import { PdfImageDefinition, PdfPageSize } from '../../../document/pdf.utilities';
 import { type InvoiceArchiveOptions } from './invoice-archive-options.model';
+import { type InvoiceEmailOptions } from './invoice-email-options.model';
+import { type XRechnungPdfFormat } from './x-rechnung-pdf-format.type';
 
 /**
- * Options used throughout the plugin.
+ * Options used throughout the plugin. The labels, headlines and the notice a pdf prints default to texts of the plugin,
+ * in English here and in the locale of the pdf as it is rendered, see `INVOICE_DEFAULT_TEXTS`; a text set is printed as set.
  */
 export type InvoicingOptions = {
     /**
@@ -47,6 +50,18 @@ export type InvoicingOptions = {
     // TODO 4.0: required. Optional like every option 3.3 added, so that options written out whole for 3.2 stay valid
     readonly creditNoteHeadline?: string,
     /**
+     * The headline of a self-billed invoice, such as `Gutschrift`, which German law requires it to state.
+     * @default 'Self-billed invoice'
+     */
+    // TODO 4.0: required, see creditNoteHeadline
+    readonly selfBilledHeadline?: string,
+    /**
+     * The headline of a credit note correcting a self-billed invoice.
+     * @default 'Self-billed credit note'
+     */
+    // TODO 4.0: required, see creditNoteHeadline
+    readonly selfBilledCreditNoteHeadline?: string,
+    /**
      * The font size of the headline.
      * @default 20
      */
@@ -63,7 +78,25 @@ export type InvoicingOptions = {
     // TODO 4.0: required, see creditNoteHeadline
     readonly creditNoteNumberLabel?: string,
     /**
-     * The notice below the invoice number.
+     * The label for the number on a self-billed invoice. A credit note of one is labeled by `creditNoteNumberLabel`.
+     * @default 'Self-billed invoice no.'
+     */
+    // TODO 4.0: required, see creditNoteHeadline
+    readonly selfBilledNumberLabel?: string,
+    /**
+     * The label for the tax number of the customer, stated on a self-billed invoice as the supplier's.
+     * @default 'Tax number of the supplier:'
+     */
+    // TODO 4.0: required, see creditNoteHeadline
+    readonly supplierTaxNumberLabel?: string,
+    /**
+     * The label for the VAT number of the customer, stated on a self-billed invoice as the supplier's.
+     * @default 'VAT ID of the supplier:'
+     */
+    // TODO 4.0: required, see creditNoteHeadline
+    readonly supplierVatNumberLabel?: string,
+    /**
+     * The notice below the invoice number. A credit note, which is paid back, does not show it.
      * @default 'Please specify when making payments and invoicing!'
      */
     readonly invoiceNumberNotice: string,
@@ -89,7 +122,18 @@ export type InvoicingOptions = {
      */
     readonly showPerformanceDate: boolean,
     /**
-     * Whether or not a due date should be displayed on the invoice.
+     * Who gets a copy of the mails sending issued invoices, and where answers go.
+     * @default {}
+     */
+    readonly email?: InvoiceEmailOptions,
+    /**
+     * The label for the period of performance on the invoice, shown for an invoice that has one.
+     * @default 'Period of performance'
+     */
+    // TODO 4.0: required, see creditNoteHeadline
+    readonly performancePeriodLabel?: string,
+    /**
+     * Whether or not a due date should be displayed on the invoice. A credit note, which is paid back, never shows one.
      * @default true
      */
     readonly showDueDate: boolean,
@@ -140,8 +184,9 @@ export type InvoicingOptions = {
     readonly ceoLabel: string,
     /**
      * The label for item amount on the invoice.
-     * @default 'Amount'
+     * @default 'Quantity', in the locale of the pdf
      */
+    // TODO 4.0: itemQuantityLabel, see amount of InvoiceItem
     readonly itemAmountLabel: string,
     /**
      * The label for single price of an item on the invoice.
@@ -215,6 +260,14 @@ export type InvoicingOptions = {
      */
     // optional rather than undefined by default, so that options written out whole before it stay valid
     readonly archive?: InvoiceArchiveOptions,
+    /**
+     * How the pdf of an `x-rechnung` invoice carries its xml: attached as `invoice.xml`, or as a ZUGFeRD invoice of
+     * profile `XRECHNUNG`.
+     * @default 'attachment'
+     */
+    // TODO 4.0: 'zugferd' by default, and required, see creditNoteHeadline. 'attachment' until then, as the pdf of an
+    // invoice issued before is rendered again unless it is archived, and was one with the xml attached as invoice.xml
+    readonly xRechnungPdfFormat?: XRechnungPdfFormat,
     /**
      * How many characters of the company name should be used in the invoice number.
      * @default 6

@@ -162,6 +162,11 @@ export abstract class CronJob {
      */
     private readonly stopping: AbortController = new AbortController();
 
+    /**
+     * The runs going on right now, which shutdown waits for.
+     */
+    private readonly runsInFlight: Set<Promise<void>> = new Set();
+
     // eslint-disable-next-line jsdoc/require-returns
     /**
      * The full initial config, consisting of the provided config and default values.
@@ -415,11 +420,20 @@ export abstract class CronJob {
      * @param scheduledAt - The slot the run is for, if it is for one.
      */
     private async runReportingErrors(scheduledAt: Date | undefined): Promise<void> {
+        const run: Promise<void> = (async () => {
+            try {
+                await this.runOnTick(scheduledAt);
+            }
+            catch (error) {
+                this.logger.error(new InternalError(`cron job "${this.name}": failed`, { cause: error }));
+            }
+        })();
+        this.runsInFlight.add(run);
         try {
-            await this.runOnTick(scheduledAt);
+            await run;
         }
-        catch (error) {
-            this.logger.error(new InternalError(`cron job "${this.name}": failed`, { cause: error }));
+        finally {
+            this.runsInFlight.delete(run);
         }
     }
 
@@ -466,13 +480,14 @@ export abstract class CronJob {
     }
 
     /**
-     * Shuts down the cron job.
+     * Shuts down the cron job, once the runs going on right now are done.
      * Should be called from the cron service BeforeAppShutdown hook.
      */
     async shutdown(): Promise<void> {
         this.stopping.abort();
         this.stopSchedule();
-        await Promise.resolve();
+        // a run that outlived the application finished against a released container
+        await Promise.all(this.runsInFlight);
     }
 
     /**

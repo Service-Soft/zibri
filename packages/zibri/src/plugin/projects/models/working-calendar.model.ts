@@ -1,7 +1,7 @@
 import { type WorkingCalendarModel } from 'zibri-contract';
 
 import { Property } from '../../../entity/decorators/property.decorator';
-import { NON_WORKING_DAY_RULE_VALUES, type NonWorkingDayRule } from './non-working-day-rule.model';
+import { NON_WORKING_DAY_RULE_VALUES, type NonWorkingDayRule } from '../../../recurrence/non-working-day-rule.model';
 import { ProjectCalendarSyncTarget } from './project-calendar-sync-target.model';
 
 /**

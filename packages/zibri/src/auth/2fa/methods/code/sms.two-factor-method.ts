@@ -5,14 +5,12 @@ import { inject } from '../../../../di/inject.function';
 import { BadRequestError } from '../../../../error-handling/errors/bad-request.error';
 import { TooManyRequestsError } from '../../../../error-handling/errors/too-many-requests.error';
 import { InternalError } from '../../../../error-handling/internal-error.model';
-import { MimeType } from '../../../../http/mime-type.enum';
 import { $ts } from '../../../../localization/translate.function';
 import { RateLimitResult } from '../../../../rate-limiting/rate-limit-result.model';
-import { JsonBodyMetadata, XmlBodyMetadata } from '../../../../routing/decorators/body-metadata.model';
-import { resolveStructuredBodyMetadata } from '../../../../routing/resolve-body-metadata.function';
 import { type SmsServiceInterface } from '../../../../sms/sms-service.interface';
 import { Newable } from '../../../../types/newable.type';
 import { Ms } from '../../../../utilities/ms';
+import { ValidationUtilities } from '../../../../validation/validation.utilities';
 import { UserAccount } from '../../../models/user-account.model';
 import { CodeTwoFactorMethod } from './code.two-factor-method';
 import { SmsCodeBudgetRateLimiter } from './sms-code-budget.rate-limiter';
@@ -52,12 +50,7 @@ export class SmsTwoFactorMethod extends CodeTwoFactorMethod<SmsRegistrationReque
         data: SmsRegistrationRequestData
     ): Promise<void> {
         // checked here as well as where it is a request body, since enrolling is also called from code
-        const metadata: JsonBodyMetadata | XmlBodyMetadata = resolveStructuredBodyMetadata(
-            { type: MimeType.JSON, modelClass: SmsRegistrationRequestData },
-            0
-        );
-        await inject(ZIBRI_DI_TOKENS.VALIDATION_SERVICE).validateBody(data, metadata);
-        await super.requestRegistration(user, data);
+        await super.requestRegistration(user, await ValidationUtilities.resolveValidated(SmsRegistrationRequestData, data));
     }
 
     protected override async claimDelivery(destination: string | undefined): Promise<void> {

@@ -59,6 +59,8 @@ defineProvider({
 
 `isAllowedToConnect` receives the `CurrentUser` of the handshake, `undefined` for an anonymous one.
 
+The socket.io server answers with the [CORS](../application/app-settings.md#cors) of the routes, `security.cors` of your application, so a page of another origin it allows connects, also over the long polling a connection starts with.
+
 | Option | What it is |
 |---|---|
 | `path` | The path clients connect to. A client names the same one as its `path` option. `/socket.io` by default |

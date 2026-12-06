@@ -1,5 +1,6 @@
 
 import { Repository } from '../../../../../data-source/repository/repository';
+import { type Transaction } from '../../../../../data-source/transaction/transaction.model';
 import { repositoryTokenFor } from '../../../../../di/decorators/inject-repository.decorator';
 import { Injectable } from '../../../../../di/decorators/injectable.decorator';
 import { ZIBRI_DI_TOKENS } from '../../../../../di/default/zibri-di-tokens.default';
@@ -83,7 +84,8 @@ export class UgConformanceService implements BookkeepingConformanceServiceInterf
         if (!missing.isGreaterThan(0)) {
             return [];
         }
-        const accounts: ReserveAccounts = this.resolveAccounts(await this.findRules(closing.fiscalYear), closing.fiscalYear);
+        const rules: PostingRules | undefined = await this.findRules(closing.fiscalYear, closing.transaction);
+        const accounts: ReserveAccounts = this.resolveAccounts(rules, closing.fiscalYear);
         return [
             {
                 documentDate: closing.fiscalYear.end,
@@ -109,7 +111,8 @@ export class UgConformanceService implements BookkeepingConformanceServiceInterf
         if (missing.isGreaterThan(0)) {
             const amount: string = missing.toFixed();
             const currency: string = closing.settings.currency;
-            const accounts: ReserveAccounts = this.resolveAccounts(await this.findRules(closing.fiscalYear), closing.fiscalYear);
+            const rules: PostingRules | undefined = await this.findRules(closing.fiscalYear, closing.transaction);
+            const accounts: ReserveAccounts = this.resolveAccounts(rules, closing.fiscalYear);
             const account: BookkeepingAccount = await this.accountRepository.findById(
                 accounts.legalReserveAccountId,
                 { transaction: closing.transaction }
@@ -148,7 +151,7 @@ export class UgConformanceService implements BookkeepingConformanceServiceInterf
         const reserve: BigNumber = base.isGreaterThan(0)
             ? NumberUtilities.multiply(base, 0.25).decimalPlaces(minorUnits, BigNumber.ROUND_UP)
             : new BigNumber(0);
-        const rules: PostingRules | undefined = await this.findRules(closing.fiscalYear);
+        const rules: PostingRules | undefined = await this.findRules(closing.fiscalYear, closing.transaction);
         if (reserve.isZero() && rules?.legalReserveAccountId == undefined) {
             return { surplus, lossCarriedForward, reserve, posted: new BigNumber(0) };
         }
@@ -166,11 +169,12 @@ export class UgConformanceService implements BookkeepingConformanceServiceInterf
     /**
      * Finds the posting rules valid at the end of a fiscal year: those of its rule set valid from the latest day.
      * @param fiscalYear - The fiscal year.
+     * @param transaction - The transaction of the closing, or undefined for none.
      * @returns The rules, or undefined for a fiscal year without.
      */
-    protected async findRules(fiscalYear: FiscalYear): Promise<PostingRules | undefined> {
+    protected async findRules(fiscalYear: FiscalYear, transaction?: Transaction): Promise<PostingRules | undefined> {
         const ruleSets: PostingRuleSet[] = await inject(ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.POSTING_RULE_SERVICE)
-            .findRuleSets(fiscalYear.id);
+            .findRuleSets(fiscalYear.id, transaction);
         return ruleSets.at(-1)?.rules;
     }
 

@@ -283,11 +283,14 @@ export function AuthController<
                 .resolveNamed(authenticators, authenticator, 'authenticator');
             // again for the one the request names: the body is the first of the models it fits, which
             // with several of them may be another authenticator's
-            await AuthControllerUtilities.validateBody(credentials, inject(authenticatorClass).credentialsModel);
+            const read: object = await AuthControllerUtilities.resolveBody<object>(
+                credentials,
+                inject(authenticatorClass).credentialsModel
+            );
             const strategyClass: AuthControllerStrategyClass = AuthControllerUtilities.resolveNamed(strategies, strategy, 'strategy');
             return await AuthControllerUtilities.runInTransaction(
                 // eslint-disable-next-line typescript/no-unsafe-return
-                async transaction => await this.authService.login(authenticatorClass, strategyClass, credentials, transaction),
+                async transaction => await this.authService.login(authenticatorClass, strategyClass, read, transaction),
                 { isolationLevel: IsolationLevel.READ_COMMITTED }
             );
         }
@@ -303,10 +306,10 @@ export function AuthController<
             data: object
         ): Promise<unknown> {
             const strategyClass: AuthControllerStrategyClass = AuthControllerUtilities.resolveNamed(strategies, strategy, 'strategy');
-            await AuthControllerUtilities.validateBody(data, inject(strategyClass).refreshLoginModel);
+            const read: object = await AuthControllerUtilities.resolveBody(data, inject(strategyClass).refreshLoginModel);
             return await AuthControllerUtilities.runInTransaction(
                 // eslint-disable-next-line typescript/no-unsafe-return
-                async transaction => await this.authService.refreshLogin(strategyClass, { ...data, transaction }),
+                async transaction => await this.authService.refreshLogin(strategyClass, { ...read, transaction }),
                 { isolationLevel: IsolationLevel.READ_COMMITTED }
             );
         }
@@ -323,9 +326,9 @@ export function AuthController<
             data: object
         ): Promise<LogoutResult> {
             const strategyClass: AuthControllerStrategyClass = AuthControllerUtilities.resolveNamed(strategies, strategy, 'strategy');
-            await AuthControllerUtilities.validateBody(data, inject(strategyClass).logoutModel);
+            const read: object = await AuthControllerUtilities.resolveBody(data, inject(strategyClass).logoutModel);
             return await AuthControllerUtilities.runInTransaction(
-                async transaction => await this.authService.logout(strategyClass, { ...data, transaction }),
+                async transaction => await this.authService.logout(strategyClass, { ...read, transaction }),
                 { isolationLevel: IsolationLevel.READ_COMMITTED }
             );
         }
@@ -710,8 +713,9 @@ export function AuthController<
         ): Promise<unknown> {
             const instance: RegistrationAuthenticator = inject(AuthControllerUtilities
                 .resolveCapable(registering, authenticator, 'authenticator', isRegistrationAuthenticator));
-            await AuthControllerUtilities.validateBody(request, instance.registrationRequestModel);
-            return await instance.requestRegistration(request);
+            return await instance.requestRegistration(
+                await AuthControllerUtilities.resolveBody(request, instance.registrationRequestModel)
+            );
         }
 
         // answers with the ticket the application's own registration route creates the user with
@@ -728,8 +732,7 @@ export function AuthController<
         ): Promise<unknown> {
             const instance: RegistrationAuthenticator = inject(AuthControllerUtilities
                 .resolveCapable(registering, authenticator, 'authenticator', isRegistrationAuthenticator));
-            await AuthControllerUtilities.validateBody(answer, instance.registrationAnswerModel);
-            return await instance.confirmRegistration(answer);
+            return await instance.confirmRegistration(await AuthControllerUtilities.resolveBody(answer, instance.registrationAnswerModel));
         }
 
         // the frontend sends the browser here, and the login either completes on the redirect back or
@@ -915,8 +918,8 @@ export function AuthController<
         ): Promise<unknown> {
             const authenticatorClass: Newable<LinkIdentityRequestingAuthenticator> = AuthControllerUtilities
                 .resolveCapable(requestingLinks, authenticator, 'authenticator', isLinkIdentityRequestingAuthenticator);
-            await AuthControllerUtilities.validateBody(request, inject(authenticatorClass).linkIdentityRequestModel);
-            return await this.authService.requestLinkIdentity(authenticatorClass, request);
+            const read: unknown = await AuthControllerUtilities.resolveBody(request, inject(authenticatorClass).linkIdentityRequestModel);
+            return await this.authService.requestLinkIdentity(authenticatorClass, read);
         }
 
         // confirms a link the link-identity/request route requested, for the same user
@@ -935,8 +938,8 @@ export function AuthController<
         ): Promise<void> {
             const authenticatorClass: Newable<LinkIdentityConfirmingAuthenticator> = AuthControllerUtilities
                 .resolveCapable(confirmingLinks, authenticator, 'authenticator', isLinkIdentityConfirmingAuthenticator);
-            await AuthControllerUtilities.validateBody(answer, inject(authenticatorClass).linkIdentityAnswerModel);
-            await this.authService.confirmLinkIdentity(authenticatorClass, answer);
+            const read: unknown = await AuthControllerUtilities.resolveBody(answer, inject(authenticatorClass).linkIdentityAnswerModel);
+            await this.authService.confirmLinkIdentity(authenticatorClass, read);
         }
 
         // eslint-disable-next-line jsdoc/require-jsdoc
@@ -993,9 +996,9 @@ export function AuthController<
             data: object | undefined
         ): Promise<unknown> {
             const instance: AnyTwoFactorMethod = inject(AuthControllerUtilities.resolveNamed(twoFactorMethods, method, 'method'));
-            // a method that takes nothing is sent nothing, or an empty object
-            await AuthControllerUtilities.validateBody(data ?? {}, instance.registrationRequestModel);
-            return await this.twoFactorService.requestTwoFactorRegistration(user, instance, data);
+            // a method that takes nothing is sent nothing, or an empty object, and is handed what it was sent
+            const read: unknown = await AuthControllerUtilities.resolveBody(data ?? {}, instance.registrationRequestModel);
+            return await this.twoFactorService.requestTwoFactorRegistration(user, instance, data == undefined ? undefined : read);
         }
 
         // eslint-disable-next-line jsdoc/require-jsdoc
@@ -1011,8 +1014,11 @@ export function AuthController<
             data: object
         ): Promise<void> {
             const instance: AnyTwoFactorMethod = inject(AuthControllerUtilities.resolveNamed(twoFactorMethods, method, 'method'));
-            await AuthControllerUtilities.validateBody(data, instance.registrationConfirmModel);
-            await this.twoFactorService.confirmTwoFactorRegistration(user, instance, data);
+            await this.twoFactorService.confirmTwoFactorRegistration(
+                user,
+                instance,
+                await AuthControllerUtilities.resolveBody(data, instance.registrationConfirmModel)
+            );
         }
 
         // with the factor itself rather than a recent login: a password alone must not take it away
@@ -1072,8 +1078,12 @@ export function AuthController<
             data: object | undefined
         ): Promise<unknown> {
             const instance: AnyTwoFactorMethod = inject(AuthControllerUtilities.resolveNamed(twoFactorMethods, method, 'method'));
-            await AuthControllerUtilities.validateBody(data ?? {}, instance.registrationRequestModel);
-            return await this.authService.requestTwoFactorRegistrationAtLogin(this.resolveLoginTicket(), instance, data);
+            const read: unknown = await AuthControllerUtilities.resolveBody(data ?? {}, instance.registrationRequestModel);
+            return await this.authService.requestTwoFactorRegistrationAtLogin(
+                this.resolveLoginTicket(),
+                instance,
+                data == undefined ? undefined : read
+            );
         }
 
         // the login continues at /login/2fa/confirm, which the code that turned the factor on passes too
@@ -1088,8 +1098,11 @@ export function AuthController<
             data: object
         ): Promise<void> {
             const instance: AnyTwoFactorMethod = inject(AuthControllerUtilities.resolveNamed(twoFactorMethods, method, 'method'));
-            await AuthControllerUtilities.validateBody(data, instance.registrationConfirmModel);
-            await this.authService.confirmTwoFactorRegistrationAtLogin(this.resolveLoginTicket(), instance, data);
+            await this.authService.confirmTwoFactorRegistrationAtLogin(
+                this.resolveLoginTicket(),
+                instance,
+                await AuthControllerUtilities.resolveBody(data, instance.registrationConfirmModel)
+            );
         }
 
         // on the login's budget: a factor is guessed at here, with a ticket a password already paid for

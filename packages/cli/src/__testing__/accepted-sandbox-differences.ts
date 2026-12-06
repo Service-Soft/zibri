@@ -43,6 +43,10 @@ export const acceptedSandboxDifferences: Record<string, string> = {
         '      "description": "",',
         '      "overrides": {',
         '          "glob@^13.0.0": "^14.0.2",',
+        // the ws of socket.io-client has an advisory. Only the sandbox installs socket.io-client, see below
+        '+         "engine.io-client": {',
+        '+             "ws": "^8.23.0"',
+        '+         },',
         '          "test-exclude": {',
         '              ".": "^8.0.0",',
         '              "minimatch": "^11.0.1"',

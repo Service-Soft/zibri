@@ -20,6 +20,10 @@ export type InvoiceQueryModel = {
      */
     search?: string,
     /**
+     * Only the invoices and credit notes of the recipient of this id, such as of a customer of the application.
+     */
+    recipientId?: string,
+    /**
      * Only the issued invoices, `true`, or only the drafts, `false`.
      */
     issued?: boolean,

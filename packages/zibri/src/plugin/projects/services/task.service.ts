@@ -6,12 +6,15 @@ import { type Transaction } from '../../../data-source/transaction/transaction.m
 import { repositoryTokenFor } from '../../../di/decorators/inject-repository.decorator';
 import { Inject } from '../../../di/decorators/inject.decorator';
 import { Injectable } from '../../../di/decorators/injectable.decorator';
+import { ZIBRI_DI_TOKENS } from '../../../di/default/zibri-di-tokens.default';
 import { inject } from '../../../di/inject.function';
 import { BadRequestError } from '../../../error-handling/errors/bad-request.error';
 import { ForbiddenError } from '../../../error-handling/errors/forbidden.error';
 import { InternalError } from '../../../error-handling/internal-error.model';
 import { $ts } from '../../../localization/translate.function';
+import { RecurrenceUtilities } from '../../../recurrence/recurrence.utilities';
 import { FilterUtilities } from '../../../routing/filter/filter.utilities';
+import { type ApprovedTaskWrite } from '../models/approved-task-write.model';
 import { type NewTaskComment } from '../models/new-task-comment.model';
 import { type NewTask } from '../models/new-task.model';
 import { type PositionPlacement } from '../models/position-placement.model';
@@ -19,6 +22,7 @@ import { type ProjectAccess } from '../models/project-access.model';
 import { ProjectColumn } from '../models/project-column.model';
 import { type ProjectRole } from '../models/project-role.model';
 import { type ProjectUser } from '../models/project-user.model';
+import { Project } from '../models/project.model';
 import { ZIBRI_PROJECTS_LIMITS } from '../models/projects-limits.model';
 import { type ProjectsPluginOptions } from '../models/projects-plugin-options.model';
 import { type TaskChange } from '../models/task-change.model';
@@ -27,11 +31,11 @@ import { TaskComment } from '../models/task-comment.model';
 import { type TaskFilter } from '../models/task-filter.model';
 import { TaskLabel } from '../models/task-label.model';
 import { type TaskMove } from '../models/task-move.model';
+import { type TaskPlacementOptions } from '../models/task-placement-options.model';
 import { Task } from '../models/task.model';
 import { ProjectEventUtilities } from '../project-event.utilities';
 import { ProjectPositionUtilities } from '../project-position.utilities';
 import { ZIBRI_PROJECTS_PLUGIN_DI_TOKENS } from '../projects.tokens';
-import { RecurrenceUtilities } from '../recurrence.utilities';
 import { type ProjectAccessServiceInterface } from './project-access-service.interface';
 import { type ProjectBoardUpdateServiceInterface } from './project-board-update-service.interface';
 import { type TaskServiceInterface } from './task-service.interface';
@@ -44,6 +48,10 @@ export class TaskService implements TaskServiceInterface {
     // read when used rather than injected, for the reason the bank plugin reads its repositories so
     private get taskRepository(): Repository<Task> {
         return inject(repositoryTokenFor(Task));
+    }
+
+    private get projectRepository(): Repository<Project> {
+        return inject(repositoryTokenFor(Project));
     }
 
     private get columnRepository(): Repository<ProjectColumn> {
@@ -76,6 +84,9 @@ export class TaskService implements TaskServiceInterface {
         const narrowed: Where<Task> = {
             ...filter.projectId == undefined ? {} : { projectId: filter.projectId },
             ...filter.assigneeId == undefined ? {} : { assigneeIds: { includes: [filter.assigneeId] } },
+            ...filter.dueOnOrBefore == undefined ? {} : { dueOn: { beforeOrOn: filter.dueOnOrBefore } },
+            // a task is done while it is in a column whose tasks are done
+            ...filter.done == undefined ? {} : { doneAt: filter.done ? { not: null } : null },
             // a project below an archived one is archived with it, so its tasks are left out as well
             ...filter.includeArchived === true ? {} : { project: { where: { archivedAt: null } } }
         };
@@ -94,23 +105,24 @@ export class TaskService implements TaskServiceInterface {
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
-    async createTask(projectId: string, task: NewTask): Promise<Task> {
-        await this.resolveWritable(projectId, 'editor');
+    async createTask(projectId: string, task: NewTask, approved?: ApprovedTaskWrite): Promise<Task> {
+        const options: TaskPlacementOptions = this.resolveWriteOptions(approved);
+        await this.validateWritable(projectId, 'editor', approved);
         if (task.dueOn != undefined) {
             RecurrenceUtilities.validateDay(task.dueOn, 'dueOn');
         }
-        const column: ProjectColumn = await this.resolveColumnOf(projectId, task.columnId);
+        const column: ProjectColumn = await this.resolveColumnOf(projectId, task.columnId, options);
         const labelIds: string[] = [...new Set(task.labelIds ?? [])];
         const assigneeIds: string[] = [...new Set(task.assigneeIds ?? [])];
-        await this.validateLabels(projectId, labelIds);
+        await this.validateLabels(projectId, labelIds, options);
         this.validateAssigneeCount(assigneeIds);
         await this.accessService.validateAssignees(projectId, assigneeIds);
         const parentTaskId: string | null = task.parentTaskId ?? null;
         if (parentTaskId != undefined) {
-            await this.validateParent(projectId, undefined, parentTaskId);
+            await this.validateParent(projectId, undefined, parentTaskId, options);
         }
         const created: Task = await ProjectPositionUtilities.withPlacementLease(`column:${column.id}`, async () => {
-            const placement: PositionPlacement = await this.resolveTaskPlacement(column.id, undefined, task.afterTaskId);
+            const placement: PositionPlacement = await this.resolveTaskPlacement(column.id, undefined, task.afterTaskId, options);
             return await this.taskRepository.create({
                 projectId,
                 columnId: column.id,
@@ -122,28 +134,31 @@ export class TaskService implements TaskServiceInterface {
                 labelIds,
                 doneAt: column.isDone ? new Date() : null,
                 parentTaskId
-            });
+            }, options);
+        }, approved?.transaction);
+        await this.runOnceWritten(approved, async () => {
+            await this.boardUpdateService.publish({ type: 'task-created', projectId, task: created });
+            await ProjectEventUtilities.emit(this.options.eventNames.taskCreated, [created]);
+            if (created.dueOn != undefined) {
+                await ProjectEventUtilities.emit(this.options.eventNames.taskDueDateChanged, [created]);
+            }
+            if (created.doneAt != undefined) {
+                await ProjectEventUtilities.emit(this.options.eventNames.taskDone, [created]);
+            }
         });
-        await this.boardUpdateService.publish({ type: 'task-created', projectId, task: created });
-        await ProjectEventUtilities.emit(this.options.eventNames.taskCreated, [created]);
-        if (created.dueOn != undefined) {
-            await ProjectEventUtilities.emit(this.options.eventNames.taskDueDateChanged, [created]);
-        }
-        if (created.doneAt != undefined) {
-            await ProjectEventUtilities.emit(this.options.eventNames.taskDone, [created]);
-        }
         return created;
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
-    async updateTask(taskId: string, change: TaskChange): Promise<Task> {
-        const task: Task = await this.taskRepository.findById(taskId);
-        await this.resolveWritable(task.projectId, 'editor');
+    async updateTask(taskId: string, change: TaskChange, approved?: ApprovedTaskWrite): Promise<Task> {
+        const options: TaskPlacementOptions = this.resolveWriteOptions(approved);
+        const task: Task = await this.taskRepository.findById(taskId, options);
+        await this.validateWritable(task.projectId, 'editor', approved);
         if (change.dueOn != undefined) {
             RecurrenceUtilities.validateDay(change.dueOn, 'dueOn');
         }
         if (change.labelIds != undefined) {
-            await this.validateLabels(task.projectId, [...new Set(change.labelIds)]);
+            await this.validateLabels(task.projectId, [...new Set(change.labelIds)], options);
         }
         if (change.assigneeIds != undefined) {
             const assigneeIds: string[] = [...new Set(change.assigneeIds)];
@@ -152,7 +167,7 @@ export class TaskService implements TaskServiceInterface {
             await this.accessService.validateAssignees(task.projectId, assigneeIds.filter(id => !task.assigneeIds.includes(id)));
         }
         if (change.parentTaskId != undefined) {
-            await this.validateParent(task.projectId, task.id, change.parentTaskId);
+            await this.validateParent(task.projectId, task.id, change.parentTaskId, options);
         }
         const data: Partial<Pick<Task, 'title' | 'description' | 'dueOn' | 'assigneeIds' | 'labelIds' | 'parentTaskId'>> = {
             ...change.title === undefined ? {} : { title: change.title },
@@ -165,33 +180,38 @@ export class TaskService implements TaskServiceInterface {
         if (!Object.keys(data).length) {
             return task;
         }
-        const updated: Task = await this.taskRepository.updateById(taskId, data);
-        await this.boardUpdateService.publish({ type: 'task-updated', projectId: updated.projectId, task: updated });
-        if (change.dueOn !== undefined && (task.dueOn?.getTime() ?? null) !== (updated.dueOn?.getTime() ?? null)) {
-            await ProjectEventUtilities.emit(this.options.eventNames.taskDueDateChanged, [updated]);
-        }
+        const updated: Task = await this.taskRepository.updateById(taskId, data, options);
+        await this.runOnceWritten(approved, async () => {
+            await this.boardUpdateService.publish({ type: 'task-updated', projectId: updated.projectId, task: updated });
+            if (change.dueOn !== undefined && (task.dueOn?.getTime() ?? null) !== (updated.dueOn?.getTime() ?? null)) {
+                await ProjectEventUtilities.emit(this.options.eventNames.taskDueDateChanged, [updated]);
+            }
+        });
         return updated;
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
-    async moveTask(taskId: string, move: TaskMove): Promise<Task> {
-        const task: Task = await this.taskRepository.findById(taskId);
-        await this.resolveWritable(task.projectId, 'editor');
-        const column: ProjectColumn = await this.resolveColumnOf(task.projectId, move.columnId);
+    async moveTask(taskId: string, move: TaskMove, approved?: ApprovedTaskWrite): Promise<Task> {
+        const options: TaskPlacementOptions = this.resolveWriteOptions(approved);
+        const task: Task = await this.taskRepository.findById(taskId, options);
+        await this.validateWritable(task.projectId, 'editor', approved);
+        const column: ProjectColumn = await this.resolveColumnOf(task.projectId, move.columnId, options);
         const moved: Task = await ProjectPositionUtilities.withPlacementLease(`column:${column.id}`, async () => {
-            const placement: PositionPlacement = await this.resolveTaskPlacement(column.id, task.id, move.afterTaskId ?? null);
+            const placement: PositionPlacement = await this.resolveTaskPlacement(column.id, task.id, move.afterTaskId ?? null, options);
             // the moment it was done stays while it moves between columns of done tasks
             const doneAt: Date | null = column.isDone ? task.doneAt ?? new Date() : null;
             // the task alone, a column and a position: the tasks around it keep theirs
-            return await this.taskRepository.updateById(task.id, { columnId: column.id, position: placement.position, doneAt });
+            return await this.taskRepository.updateById(task.id, { columnId: column.id, position: placement.position, doneAt }, options);
+        }, approved?.transaction);
+        await this.runOnceWritten(approved, async () => {
+            await this.boardUpdateService.publish({ type: 'task-moved', projectId: moved.projectId, task: moved });
+            if (moved.columnId !== task.columnId) {
+                await ProjectEventUtilities.emit(this.options.eventNames.taskMoved, [moved]);
+            }
+            if (task.doneAt == undefined && moved.doneAt != undefined) {
+                await ProjectEventUtilities.emit(this.options.eventNames.taskDone, [moved]);
+            }
         });
-        await this.boardUpdateService.publish({ type: 'task-moved', projectId: moved.projectId, task: moved });
-        if (moved.columnId !== task.columnId) {
-            await ProjectEventUtilities.emit(this.options.eventNames.taskMoved, [moved]);
-        }
-        if (task.doneAt == undefined && moved.doneAt != undefined) {
-            await ProjectEventUtilities.emit(this.options.eventNames.taskDone, [moved]);
-        }
         return moved;
     }
 
@@ -228,16 +248,19 @@ export class TaskService implements TaskServiceInterface {
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
-    async createComment(taskId: string, comment: NewTaskComment): Promise<TaskComment> {
-        const task: Task = await this.taskRepository.findById(taskId);
-        await this.resolveWritable(task.projectId, 'commenter');
+    async createComment(taskId: string, comment: NewTaskComment, approved?: ApprovedTaskWrite): Promise<TaskComment> {
+        const options: TaskPlacementOptions = this.resolveWriteOptions(approved);
+        const task: Task = await this.taskRepository.findById(taskId, options);
+        await this.validateWritable(task.projectId, 'commenter', approved);
         const created: TaskComment = await this.commentRepository.create({
             taskId,
-            authorId: await this.resolveCurrentUserId(),
+            authorId: approved?.proposedBy ?? await this.resolveCurrentUserId(),
             text: comment.text,
             editedAt: null
+        }, options);
+        await this.runOnceWritten(approved, async () => {
+            await this.boardUpdateService.publish({ type: 'comment-created', projectId: task.projectId, comment: created });
         });
-        await this.boardUpdateService.publish({ type: 'comment-created', projectId: task.projectId, comment: created });
         return created;
     }
 
@@ -281,6 +304,53 @@ export class TaskService implements TaskServiceInterface {
     }
 
     /**
+     * Validates that a project's board is written: by the caller, holding a role on it, or by an approval request,
+     * which is the access itself. Either way the project is not archived.
+     * @param projectId - The id of the project.
+     * @param role - The least role the caller needs.
+     * @param approved - The approval request that approved the write, if one did.
+     */
+    private async validateWritable(projectId: string, role: ProjectRole, approved: ApprovedTaskWrite | undefined): Promise<void> {
+        if (approved == undefined) {
+            await this.resolveWritable(projectId, role);
+            return;
+        }
+        this.accessService.validateNotArchived(await this.projectRepository.findById(projectId, this.resolveWriteOptions(approved)));
+    }
+
+    /**
+     * Resolves how a write reads and writes: as the caller, or in the transaction of the approval request that
+     * approved it, past what the caller sees.
+     * @param approved - The approval request that approved the write, if one did.
+     * @returns The transaction, and whether it reaches past what the caller sees.
+     */
+    private resolveWriteOptions(approved: ApprovedTaskWrite | undefined): TaskPlacementOptions {
+        return approved == undefined ? { transaction: undefined, unscoped: false } : { transaction: approved.transaction, unscoped: true };
+    }
+
+    /**
+     * Runs what follows a write, such as its events, once it is stored: at once, or after the commit of the transaction
+     * of the approval request that approved it, so a write rolled back with its decision is told to nobody.
+     * @param approved - The approval request that approved the write, if one did.
+     * @param work - What follows the write.
+     */
+    private async runOnceWritten(approved: ApprovedTaskWrite | undefined, work: () => Promise<void>): Promise<void> {
+        if (approved == undefined) {
+            await work();
+            return;
+        }
+        approved.transaction.afterCommit(async () => {
+            try {
+                await work();
+            }
+            catch (error) {
+                // the write landed either way
+                inject(ZIBRI_DI_TOKENS.LOGGER).error(new InternalError('Telling of an approved write of a task failed.', { cause: error }));
+            }
+        });
+    }
+
+    /**
      * Resolves the id of the user the request is made by, who writes a comment.
      * @returns The id.
      * @throws When nobody is logged in, which the routes refuse before.
@@ -297,11 +367,12 @@ export class TaskService implements TaskServiceInterface {
      * Resolves a column of the board of a project.
      * @param projectId - The id of the project.
      * @param columnId - The id of the column.
+     * @param options - The transaction to read in, and whether it reaches past what the caller sees.
      * @returns The column.
      * @throws A BadRequestError for a column of another board, or none.
      */
-    private async resolveColumnOf(projectId: string, columnId: string): Promise<ProjectColumn> {
-        const column: ProjectColumn | undefined = await this.columnRepository.findById(columnId, { required: false });
+    private async resolveColumnOf(projectId: string, columnId: string, options: TaskPlacementOptions): Promise<ProjectColumn> {
+        const column: ProjectColumn | undefined = await this.columnRepository.findById(columnId, { ...options, required: false });
         if (column?.projectId !== projectId) {
             throw new BadRequestError($ts`The column "${columnId}" needs to be a column of the board of the task's project.`);
         }
@@ -312,16 +383,17 @@ export class TaskService implements TaskServiceInterface {
      * Validates that labels are labels of a project.
      * @param projectId - The id of the project.
      * @param labelIds - The ids of the labels, each once.
+     * @param options - The transaction to read in, and whether it reaches past what the caller sees.
      * @throws A BadRequestError for too many labels, or one of another project.
      */
-    private async validateLabels(projectId: string, labelIds: string[]): Promise<void> {
+    private async validateLabels(projectId: string, labelIds: string[], options: TaskPlacementOptions): Promise<void> {
         if (labelIds.length > ZIBRI_PROJECTS_LIMITS.LABELS_MAX_COUNT) {
             throw new BadRequestError($ts`A task needs to carry at most ${ZIBRI_PROJECTS_LIMITS.LABELS_MAX_COUNT} labels.`);
         }
         if (!labelIds.length) {
             return;
         }
-        if (await this.labelRepository.count({ where: { projectId, id: { oneOf: labelIds } } }) !== labelIds.length) {
+        if (await this.labelRepository.count({ ...options, where: { projectId, id: { oneOf: labelIds } } }) !== labelIds.length) {
             throw new BadRequestError($ts`Each label of a task needs to be a label of its project.`);
         }
     }
@@ -342,14 +414,21 @@ export class TaskService implements TaskServiceInterface {
      * @param projectId - The id of the project.
      * @param taskId - The id of the task, or undefined for one being created.
      * @param parentTaskId - The id of the task it is to be a part of.
+     * @param options - The transaction to read in, and whether it reaches past what the caller sees.
      * @throws A BadRequestError for another one.
      */
-    private async validateParent(projectId: string, taskId: string | undefined, parentTaskId: string): Promise<void> {
+    private async validateParent(
+        projectId: string,
+        taskId: string | undefined,
+        parentTaskId: string,
+        options: TaskPlacementOptions
+    ): Promise<void> {
         const seen: string[] = [];
         // one read per task up the parts, which end at a task that is a part of nothing
         for (let currentId: string | null | undefined = parentTaskId; currentId != undefined && !seen.includes(currentId);) {
             const current: Pick<Task, 'id' | 'projectId' | 'parentTaskId'> | undefined = await this.taskRepository.findById(currentId, {
                 select: { id: true, projectId: true, parentTaskId: true },
+                ...options,
                 required: false
             });
             if (current?.projectId !== projectId || current.id === taskId) {
@@ -368,19 +447,16 @@ export class TaskService implements TaskServiceInterface {
      * @param columnId - The column.
      * @param taskId - The task moved, left out of the others, or undefined for a new one.
      * @param afterTaskId - The task to put it after, null for first, undefined for last.
+     * @param options - The transaction to read and write in, and whether it reaches past what the caller sees.
      * @returns Where it goes.
      * @throws A BadRequestError for a task to put it after that is not in the column.
      */
     private async resolveTaskPlacement(
         columnId: string,
         taskId: string | undefined,
-        afterTaskId: string | null | undefined
+        afterTaskId: string | null | undefined,
+        options: TaskPlacementOptions
     ): Promise<PositionPlacement> {
-        return await ProjectPositionUtilities.resolveTaskPlacement(
-            columnId,
-            taskId,
-            afterTaskId,
-            { transaction: undefined, unscoped: false }
-        );
+        return await ProjectPositionUtilities.resolveTaskPlacement(columnId, taskId, afterTaskId, options);
     }
 }

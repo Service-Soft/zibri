@@ -42,6 +42,20 @@ import { ServiceAccountController } from './service-account.controller';
 import { type ServiceAccount } from './service-account.model';
 import { ZibriServiceAccountPlatformPermissions } from './zibri-service-account-permissions.model';
 
+/**
+ * The roles of the suite: an administrator of the platform, somebody who reads the service accounts only, somebody
+ * who manages them and hands out no role, and the roles of a team.
+ */
+enum AccountRoles {
+    ADMIN = 'admin',
+    READER = 'reader',
+    MANAGER = 'manager',
+    NOBODY = 'nobody',
+    OWNER = 'owner',
+    MEMBER = 'member',
+    EXPORTER = 'exporter'
+}
+
 @Entity()
 class AccountTask extends BaseTenantEntity() {
     @Property.string()
@@ -63,6 +77,14 @@ class AppServiceAccountController extends ServiceAccountController {
     protected readonly userEntity: Newable<BaseUser<string>> = JwtUser;
 }
 
+// the service accounts of an application that gives its AI assistants one role in the tenant and none of their own
+@Controller('/assistants', { versions: 'all' })
+class AppAssistantController extends ServiceAccountController {
+    protected readonly userEntity: Newable<BaseUser<string>> = JwtUser;
+    protected override readonly allowedRoles: string[] | undefined = [];
+    protected override readonly allowedTenantRoles: string[] | undefined = [AccountRoles.MEMBER];
+}
+
 @Controller('/service-account-tools', { versions: 'all' })
 class AppServiceAccountMcpToolController extends ServiceAccountMcpToolController {}
 
@@ -77,20 +99,6 @@ const TaskPermissions: DefinedPermissions<typeof TASK_PERMISSIONS> = definePermi
 const PERMISSIONS: Permission[] = [...Object.values(ZibriPermissions), ...Object.values(TaskPermissions)];
 
 const PLATFORM_PERMISSIONS: PlatformPermission[] = [...Object.values(ZibriPlatformPermissions), ...Object.values(ZibriServiceAccountPlatformPermissions)];
-
-/**
- * The roles of the suite: an administrator of the platform, somebody who reads the service accounts only, somebody
- * who manages them and hands out no role, and the roles of a team.
- */
-enum AccountRoles {
-    ADMIN = 'admin',
-    READER = 'reader',
-    MANAGER = 'manager',
-    NOBODY = 'nobody',
-    OWNER = 'owner',
-    MEMBER = 'member',
-    EXPORTER = 'exporter'
-}
 
 const roles: TestServerRole[] = [
     { name: AccountRoles.ADMIN, level: 'platform', permissions: ['*'], description: undefined },
@@ -144,7 +152,7 @@ beforeAll(async () => {
         ],
         authStrategies: [JwtAuthStrategy, ApiKeyAuthStrategy],
         twoFactorMethods: [OtpTwoFactorMethod],
-        controllers: [JwtTestAuthController, AppServiceAccountController, AppServiceAccountMcpToolController, AppMcpController],
+        controllers: [JwtTestAuthController, AppServiceAccountController, AppAssistantController, AppServiceAccountMcpToolController, AppMcpController],
         plugins: [
             new ZibriMcpPlugin({
                 allowedOrigins: [],
@@ -310,6 +318,26 @@ describe('the routes of the service accounts', () => {
         expect((await call({ ...admin, tenantId: undefined }, 'POST', '/service-accounts', { name: uniqueName('importer'), roles: [], tenantRoles: [AccountRoles.MEMBER] })).status).toBe(400);
         // the second of one name
         expect((await call(admin, 'POST', '/service-accounts', { name, roles: [], tenantRoles: [] })).status).toBe(409);
+    });
+
+    it('refuse a role an application does not let a service account hold, which it may still lose', async () => {
+        const tenantId: string = await createTenant();
+        const admin: Caller = await logInPerson(AccountRoles.ADMIN, tenantId);
+
+        const owner: Response = await call(admin, 'POST', '/assistants', { name: uniqueName('assistant'), roles: [], tenantRoles: [AccountRoles.OWNER] });
+        expect(owner.status).toBe(400);
+        expect((await owner.json() as { message: string }).message).toBe(`A service account cannot hold the role '${AccountRoles.OWNER}'.`);
+        expect((await call(admin, 'POST', '/assistants', { name: uniqueName('assistant'), roles: [AccountRoles.NOBODY], tenantRoles: [] })).status).toBe(400);
+        const created: Response = await call(admin, 'POST', '/assistants', { name: uniqueName('assistant'), roles: [], tenantRoles: [AccountRoles.MEMBER] });
+        expect(created.status).toBe(200);
+        const assistant: ServiceAccount = await created.json() as ServiceAccount;
+        expect((await call(admin, 'PUT', `/assistants/${assistant.id}/roles`, { roles: [], tenantRoles: [AccountRoles.MEMBER, AccountRoles.EXPORTER] })).status).toBe(400);
+
+        // one given before through routes that let it, which it keeps or loses
+        const importer: ServiceAccount = await createAccount(admin, uniqueName('importer'), [AccountRoles.MEMBER, AccountRoles.EXPORTER]);
+        const kept: Response = await call(admin, 'PUT', `/assistants/${importer.id}/roles`, { roles: [], tenantRoles: [AccountRoles.EXPORTER] });
+        expect(kept.status).toBe(200);
+        expect(await kept.json()).toEqual(expect.objectContaining({ tenantRoles: [AccountRoles.EXPORTER] }));
     });
 
     it('let a reader list the service accounts and the tools they can use, and nothing else', async () => {

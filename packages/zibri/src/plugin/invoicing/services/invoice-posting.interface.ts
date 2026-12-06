@@ -2,9 +2,11 @@ import { type RepositoryTransaction } from '../../../data-source/transaction/rep
 import { Invoice } from '../models/invoice.model';
 
 /**
- * Something that books invoices once they are issued, such as the bookkeeping plugin. Registered with the variant
- * `INVOICE_POSTING_DI_VARIANT`, and handed every invoice a write issues, however the repository got to it.
+ * Something handed every invoice a write issues, however the repository got to it, such as the bookkeeping plugin
+ * booking them or the invoice mirror copying them. Registered with the variant `INVOICE_POSTING_DI_VARIANT`.
  */
+// TODO 4.0: rename to IssuedInvoiceObserverInterface, along with INVOICE_POSTING_DI_VARIANT and postIssuedInvoices, as
+// not every one of them books the invoices
 export interface InvoicePostingInterface {
     /**
      * Posts the invoices and credit notes a write issues, before the write is made and in its transaction, so that

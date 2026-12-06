@@ -9,9 +9,12 @@ import { type GermanCompanyShareholderModel } from './german-company-shareholder
  */
 export type GermanBookkeepingCompanyModel = BookkeepingCompanyModel & {
     /**
-     * The legal form as the GCD module of the HGB taxonomy names it, such as `GmbH` or `UG`.
+     * The legal form as the GCD module of the HGB taxonomy names it, such as `GmbH` or `UG`. Ignored: the E-Bilanz of a
+     * fiscal year states the legal form of the history of the bookkeeping settings on its last day, in its field
+     * `genInfo.company.id.legalStatus`.
+     * @deprecated Removed in 4.0. Change the legal form through the history of the bookkeeping settings.
      */
-    legalStatus: string,
+    legalStatus?: string | null,
     /**
      * The tax number in the 13 digit format of ELSTER, such as `1121081508150`.
      */

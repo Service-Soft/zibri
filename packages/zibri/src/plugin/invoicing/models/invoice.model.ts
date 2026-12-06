@@ -5,6 +5,7 @@ import { Property } from '../../../entity/decorators/property.decorator';
 import { type CurrencyCode } from '../../../localization/models/currency-code.model';
 import { InvoiceAddress } from './invoice-address.model';
 import { InvoiceItem } from './invoice-item.model';
+import { InvoicePerformancePeriod } from './invoice-performance-period.model';
 import { InvoiceReference } from './invoice-reference.model';
 import { InvoiceType } from './invoice-type.enum';
 
@@ -35,10 +36,18 @@ export class Invoice extends BaseEntity {
     @Property.date({ default: () => new Date() })
     date!: Date;
     /**
-     * The date at which the invoice items were/will be done.
+     * The date at which the invoice items were/will be done. With a `performancePeriod`, the invoice states the period
+     * instead.
      */
+    // TODO 4.0: optional, as an invoice of a period states no day of its own
     @Property.date()
     performanceDate!: Date;
+    /**
+     * The period the items were or will be done in, such as the month a monthly invoice is for, which the pdf and the
+     * electronic invoice state instead of the `performanceDate`. Null for an invoice of a day.
+     */
+    @Property.object({ cls: () => InvoicePerformancePeriod, required: false })
+    performancePeriod?: InvoicePerformancePeriod | null;
     /**
      * The date at which the invoice has to be paid.
      */
@@ -50,6 +59,14 @@ export class Invoice extends BaseEntity {
      */
     @Property.object({ cls: () => InvoiceAddress })
     customerAddressData!: InvoiceAddress;
+    /**
+     * The id the application keeps the recipient of the invoice by, such as of its customer: what the invoice number
+     * service draws the number of the invoice for, and what the invoices of one recipient are found by. A credit note
+     * has that of the invoice it corrects. Null for an invoice of no recipient the application keeps.
+     */
+    // TODO 4.0: required, as every invoice is numbered for a recipient
+    @Property.string({ required: false })
+    recipientId?: string | null;
     /**
      * The text that is displayed before the invoice items.
      * Is an array of strings that represent paragraphs.
@@ -83,6 +100,12 @@ export class Invoice extends BaseEntity {
      */
     @Property.date({ required: false })
     issuedAt?: Date | null;
+    /**
+     * Whether the invoice is self-billed: issued by the company for what it buys of the customer, who is the seller and
+     * is paid its total, as with a credit note in the self-billing procedure. `false` by default.
+     */
+    @Property.boolean({ required: false, default: () => false })
+    selfBilled?: boolean | null;
 }
 
 // the invoices stored before were all invoices, and none referenced another. When one was issued is
@@ -90,5 +113,9 @@ export class Invoice extends BaseEntity {
 FrameworkColumnRegistry.register(
     { entity: Invoice, property: 'type', storedValue: () => InvoiceType.INVOICE, meansAbsent: value => value === InvoiceType.INVOICE },
     { entity: Invoice, property: 'precedingInvoices', meansAbsent: value => Array.isArray(value) && value.length === 0 },
-    { entity: Invoice, property: 'issuedAt' }
+    { entity: Invoice, property: 'issuedAt' },
+    // the invoices stored before named no recipient
+    { entity: Invoice, property: 'recipientId' },
+    // the invoices stored before were all issued to a customer, as one holding none is
+    { entity: Invoice, property: 'selfBilled', meansAbsent: value => value === false }
 );

@@ -227,6 +227,19 @@ export async function queueInvoiceEmail(invoicePath: FsPath): Promise<void> {
 
 The content is part of the queued mail, so whichever instance sends it has the file, and you can delete yours once the mail is queued.
 
+## Queueing an email with what it is about
+A mail about something you write, such as the invoice it sends, belongs to the write: `queue` takes a transaction as its second parameter, and the mail is queued in it. It is sent once the transaction is committed, and never when it is rolled back, so no mail names an invoice that was never written, and no invoice written lacks its mail.
+
+```ts
+// src/services/invoice-email.service.ts - one more function
+import { EmailServiceInterface, inject, RepositoryTransaction, ZIBRI_DI_TOKENS } from 'zibri';
+
+export async function queueIssuedInvoiceEmail(recipient: string, invoiceNumber: string, transaction: RepositoryTransaction): Promise<void> {
+    const emailService: EmailServiceInterface = inject(ZIBRI_DI_TOKENS.EMAIL_SERVICE);
+    await emailService.queue({ recipients: [recipient], subject: `Invoice ${invoiceNumber}`, html: '<p>Your invoice is attached.</p>' }, transaction);
+}
+```
+
 ## What happens to the row
 
 A queued mail is a row in the `Email` table, and what becomes of it depends on how the send went.

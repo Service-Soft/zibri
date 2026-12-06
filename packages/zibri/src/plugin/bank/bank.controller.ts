@@ -128,9 +128,15 @@ export class BankController {
         @Param.query('until', { type: 'date', required: false })
         until: Date | undefined,
         @Param.query('status', { type: 'string', enum: BankTransactionStatus, required: false })
-        status: BankTransactionStatus | undefined
+        status: BankTransactionStatus | undefined,
+        @Param.query('awaitingApproval', { type: 'boolean', required: false })
+        awaitingApproval: boolean | undefined
     ): Promise<PaginationResult<BankTransactionDetails>> {
-        return await this.bankMatchService.findTransactionDetails(page, limit, { accountId, statementId, from, until, status });
+        return await this.bankMatchService.findTransactionDetails(
+            page,
+            limit,
+            { accountId, statementId, from, until, status, awaitingApproval }
+        );
     }
 
     @Auth.hasPermission(ZibriBankPermissions.BANK_TRANSACTIONS_READ)

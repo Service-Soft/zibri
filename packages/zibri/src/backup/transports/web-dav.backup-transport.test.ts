@@ -2,12 +2,11 @@ import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { InMemoryDataSource } from 'zibri-testing';
+import { InMemoryDataSource, InProcessWebDavServer } from 'zibri-testing';
 
 import { TestTimeouts } from '../../__testing__/constants';
 import { defaultTestServerEntities, defaultTestServerRepositories } from '../../__testing__/test-server/create-test-data-source.function';
 import { StartedTestServer, startTestServer } from '../../__testing__/test-server/start-test-server.function';
-import { InProcessWebDavServer } from '../../__testing__/web-dav/in-process-web-dav-server.model';
 import { DataSource } from '../../data-source/decorators/data-source.decorator';
 import { Repository } from '../../data-source/repository/repository';
 import { RepositoryClass } from '../../data-source/repository/repository-class.type';

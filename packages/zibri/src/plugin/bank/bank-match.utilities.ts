@@ -51,10 +51,25 @@ export abstract class BankMatchUtilities {
         if (this.isRecipient(transaction.counterpartyName, invoice.customerAddressData)) {
             reasons.push(BankMatchReason.COUNTERPARTY_NAME);
         }
-        if (candidate.recipientsPaidByIban.has(this.resolveRecipientKey(invoice.customerAddressData))) {
+        // the account the counterparty matched before as the recipient's, or the one the invoice names as theirs, such
+        // as the account a self-billed invoice is paid to
+        if (
+            candidate.recipientsPaidByIban.has(this.resolveRecipientKey(invoice.customerAddressData))
+            || this.isSameIban(transaction.counterpartyIban, invoice.customerAddressData.iban)
+        ) {
             reasons.push(BankMatchReason.COUNTERPARTY_IBAN);
         }
         return this.resolveScoreOf(reasons);
+    }
+
+    /**
+     * Whether two IBANs are the same account, however they are spaced or cased.
+     * @param a - One IBAN, such as `DE89 3704 0044 0532 0130 00`.
+     * @param b - The other, such as `de89370400440532013000`.
+     * @returns Whether both are given and the same.
+     */
+    static isSameIban(a: string | null | undefined, b: string | null | undefined): boolean {
+        return !a || !b ? false : a.replaceAll(/\s/g, '').toUpperCase() === b.replaceAll(/\s/g, '').toUpperCase();
     }
 
     /**

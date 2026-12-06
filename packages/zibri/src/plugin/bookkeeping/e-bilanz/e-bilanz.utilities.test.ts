@@ -59,6 +59,7 @@ function booksOf(resultLines: EBilanzResultLine[]): EBilanzBooks {
         adapter: new Hgb6EBilanzTaxonomyAdapter(),
         fiscalYear: { id: 'fiscal-year', start: new Date('2026-01-01T00:00:00.000Z'), end: new Date('2026-12-31T00:00:00.000Z') },
         previousFiscalYear: undefined,
+        legalForm: 'GmbH',
         company: COMPANY,
         accountingStandard: EBilanzAccountingStandard.UNIFIED,
         incomeStatementForm: EBilanzIncomeStatementForm.TOTAL_COST,

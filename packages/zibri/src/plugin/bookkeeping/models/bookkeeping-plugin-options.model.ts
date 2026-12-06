@@ -21,5 +21,13 @@ export type BookkeepingPluginOptions = TenantsWithoutBooksOptions & {
      * How long each receipt of an expense is kept, counted from the end of the year it was uploaded in.
      * @default { years: 8 }
      */
-    readonly receiptRetention: ArchiveRetention
+    readonly receiptRetention: ArchiveRetention,
+    /**
+     * The legal forms the bookkeeping settings may name besides those a registered conformance applies to: legal forms
+     * the books are kept for without rules of their own. A legal form that is neither is logged as a warning when
+     * settings naming it are created or changed.
+     * @default ['e.K.', 'GbR', 'OHG', 'KG', 'PartG', 'PartG mbB']
+     */
+    // TODO 4.0: required. Optional so that options written out whole for 3.3 stay valid
+    readonly legalFormsWithoutConformance?: readonly string[]
 };

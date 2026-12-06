@@ -30,6 +30,8 @@ export const SKR03_CLASS_8_ACCOUNTS: ChartOfAccountsRow[] = [
     ['8192', 'Erlöse eines Kleinunternehmers nach § 19 Abs. 1 UStG, steuerfrei', REVENUE, 'income-statement.1'],
     ['8193', 'Umsätze nach §§ 25 und 25a UStG ohne Umsatzsteuer', REVENUE, 'income-statement.1'],
     ['8194', 'Reiseleistungen nach § 25 Abs. 2 UStG, steuerfrei', REVENUE, 'income-statement.1'],
+    // the account of before the Jahressteuergesetz 2024, which DATEV keeps for the years until 2024
+    ['8195', 'Erlöse als Kleinunternehmer nach § 19 Abs. 1 UStG a. F.', REVENUE, 'income-statement.1'],
     ['8197', 'Umsätze der Differenzbesteuerung nach § 25a UStG ohne Umsatzsteuer', REVENUE, 'income-statement.1'],
     ['8198', 'Umsätze aus Reiseleistungen nach § 25 UStG mit 19 % Umsatzsteuer', REVENUE, 'income-statement.1'],
     ['8199', 'Umsätze der Differenzbesteuerung nach § 25a UStG mit 19 % Umsatzsteuer', REVENUE, 'income-statement.1'],

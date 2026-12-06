@@ -595,8 +595,9 @@ describe('idempotency keys', () => {
         expect(received[1]?.[KnownHeader.IDEMPOTENCY_KEY]).toBe(key);
     });
 
-    it('does not repeat a POST whose answer was lost without a key', async () => {
-        await expect(clientWith({}).post(`${baseUrl}/lost-once`, {}, { attempts: 2 })).rejects.toBeInstanceOf(HttpClientError);
+    it('does not repeat a POST whose answer was lost without a key, and says it may have been sent', async () => {
+        await expect(clientWith({}).post(`${baseUrl}/lost-once`, {}, { attempts: 2 }))
+            .rejects.toMatchObject({ name: 'HttpClientError', mayHaveBeenSent: true });
         expect(received).toHaveLength(1);
     });
 
@@ -608,6 +609,68 @@ describe('idempotency keys', () => {
         await clientWith({}).post(`${baseUrl}/lost-once`, {}, { attempts: 2, idempotencyKey: { value: 'order-2', header: 'PayPal-Request-Id' } });
         expect(received.map(h => h['paypal-request-id'])).toEqual(['order-2', 'order-2']);
         expect(received[0]?.[KnownHeader.IDEMPOTENCY_KEY]).toBeUndefined();
+    });
+});
+
+describe('a request that could not connect', () => {
+    let refusedUrl: string;
+
+    beforeAll(async () => {
+        // a port that was just let go, which refuses the connection. Not port 1: fetch refuses it as a bad port
+        // before connecting at all
+        const closed: Server = createServer();
+        await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve));
+        refusedUrl = `http://127.0.0.1:${(closed.address() as AddressInfo).port}/payments`;
+        await new Promise<void>((resolve, reject) => closed.close((err) => err ? reject(err) : resolve()));
+    });
+
+    it('says it was not sent', async () => {
+        await expect(clientWith({ circuitBreaker: false }).post(refusedUrl, {}))
+            .rejects.toMatchObject({ name: 'HttpClientError', mayHaveBeenSent: false, requestData: { method: HttpMethod.POST, url: refusedUrl } });
+    });
+
+    it('repeats a POST, as nothing of it was sent', async () => {
+        let dispatches: number = 0;
+        const agent: Agent = new Agent();
+        const counting: HttpClientDispatcher = {
+            dispatch: (...args: Parameters<Agent['dispatch']>): boolean => {
+                dispatches++;
+                return agent.dispatch(...args);
+            }
+        };
+
+        await expect(clientWith({ circuitBreaker: false }).post(refusedUrl, {}, { attempts: 3, dispatcher: counting }))
+            .rejects.toMatchObject({ mayHaveBeenSent: false });
+        expect(dispatches).toBe(3);
+        await agent.close();
+    });
+});
+
+describe('the signal of a call', () => {
+    let server: Server;
+    let baseUrl: string;
+
+    beforeAll(async () => {
+        const app: express.Express = express();
+        app.post('/slow', (_req, res) => {
+            setTimeout(() => res.json({}), 2000);
+        });
+        server = createServer(app);
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+        baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
+    });
+
+    it('ends the call with its reason once it aborts, outside any request', async () => {
+        const controller: AbortController = new AbortController();
+        const reason: Error = new Error('The job gave up.');
+        setTimeout(() => controller.abort(reason), 100);
+
+        await expect(clientWith({}).post(`${baseUrl}/slow`, {}, { signal: controller.signal })).rejects.toBe(reason);
     });
 });
 
@@ -791,6 +854,15 @@ describe('retries, body reads and the dispatcher', () => {
             if (req.url === '/oversized-declared-body') {
                 res.writeHead(200, { 'content-type': 'application/json', 'content-length': String(oversizedBodyBytes) });
                 res.end(`"${'x'.repeat(oversizedBodyBytes - 2)}"`);
+                return;
+            }
+            if (req.url === '/slow-head') {
+                // the whole answer, once the upstream is done thinking. Well past the 200 ms of the Agent below, as
+                // undici checks its timeouts about once a second
+                setTimeout(() => {
+                    res.writeHead(200, { 'content-type': 'application/json' });
+                    res.end('{}');
+                }, 2500);
                 return;
             }
             if (req.url === '/slow-body') {
@@ -983,6 +1055,36 @@ describe('retries, body reads and the dispatcher', () => {
 
             expect(res.status).toBe(200);
             expect(received).toHaveLength(1);
+        }
+        finally {
+            await agent.close();
+        }
+    });
+
+    // undici's own headersTimeout and bodyTimeout are five minutes each, and ended a request with a longer timeout
+    // before it did. An Agent with 200 ms stands in for them, so the case takes seconds rather than five minutes: the
+    // same timeouts of undici, which a timeout above its default replaces
+    it('waits as long as a timeout longer than undici\'s own says, on the dispatcher it is sent over', async () => {
+        responseStatus = 200;
+        const agent: Agent = new Agent({ headersTimeout: 200, bodyTimeout: 200 });
+        try {
+            const http: HttpClientInterface = clientWith({ circuitBreaker: false, dispatcher: agent });
+
+            const res: HttpClientResponse = await http.get(`${baseUrl}/slow-head`, { timeoutInMs: Ms.MINUTE * 10 });
+
+            expect(res.status).toBe(200);
+        }
+        finally {
+            await agent.close();
+        }
+    });
+
+    it('leaves the timeouts of the dispatcher to a request with a timeout no longer than undici\'s own', async () => {
+        const agent: Agent = new Agent({ headersTimeout: 200, bodyTimeout: 200 });
+        try {
+            const http: HttpClientInterface = clientWith({ circuitBreaker: false, dispatcher: agent });
+
+            await expect(http.get(`${baseUrl}/slow-head`, { timeoutInMs: Ms.MINUTE * 5 })).rejects.toThrow();
         }
         finally {
             await agent.close();

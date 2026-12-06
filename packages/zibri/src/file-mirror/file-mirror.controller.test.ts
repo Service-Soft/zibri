@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { createInMemoryDataSource } from 'zibri-testing';
+import { createInMemoryDataSource, InProcessWebDavServer } from 'zibri-testing';
 
 import { TestTimeouts } from '../__testing__/constants';
 import { JwtUser } from '../__testing__/mocks/entities/jwt-user.entity';
@@ -9,7 +9,6 @@ import { DefaultTestServerMembershipRepository } from '../__testing__/test-serve
 import { defaultTestServerProviders, rolesAndPermissionsProviders, TestServerRole } from '../__testing__/test-server/providers';
 import { StartedTestServer, startTestServer } from '../__testing__/test-server/start-test-server.function';
 import { waitUntil } from '../__testing__/wait-until.function';
-import { InProcessWebDavServer } from '../__testing__/web-dav/in-process-web-dav-server.model';
 import { type AuthServiceInterface } from '../auth/auth-service.interface';
 import { definePermissions } from '../auth/roles/define-permissions.function';
 import { type Permission } from '../auth/roles/permission.type';

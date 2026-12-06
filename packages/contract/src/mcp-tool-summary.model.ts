@@ -15,7 +15,8 @@ export type McpToolSummaryModel = {
      */
     description: string,
     /**
-     * Whether the tool reads, or proposes an approval request that a person approves before anything is written.
+     * Whether the tool reads, or proposes an approval request, which a person approves, or a policy of its action at
+     * once, before anything is written.
      */
     kind: 'read' | 'write',
     /**

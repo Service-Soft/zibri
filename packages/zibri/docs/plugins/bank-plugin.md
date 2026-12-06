@@ -40,6 +40,9 @@ keywords: [camt, camt.053, iso 20022, bank statements, bank import, account stat
 | `BankMatchInput`, `BankMatchReason` | class, enum | What `'bank.match'` runs with: the `transactionId`, `targetType`, `targetId`, `amount`, `confidence` and `reasons`. And the reasons, see [scoring a suggestion](#scoring-a-suggestion) |
 | `BankMatchFilter` | type | Which matches `findMatches` answers: by `transactionId` and `invoiceId` |
 | `ZIBRI_BANK_PERMISSIONS`, `ZibriBankPermissions` | constant, constant | The tenant permissions of the routes, to spread into yours, and the same by name |
+| `provideBankMcpTools`, `BANK_MCP_READ_TOOLS`, `resolveProposeBankMatchTool` | function, constant, function | Provides the MCP tools of the plugin, the tools that read alone, and the tool proposing a match of the action registered, see [working with an AI assistant](#working-with-an-ai-assistant) |
+| `findBankTransactionsTool`, `findBankTransactionSuggestionsTool`, `PROPOSE_BANK_MATCH_TOOL_NAME` | constant, constant, constant | The tools `bank.transactions.find` and `bank.transactions.suggestions.find`, and the name of `bank.matches.propose` |
+| `AssistantBankTransaction`, `FindBankTransactionsInput`, `FoundBankTransactions`, `BankTransactionIdInput`, `FoundBankTransactionSuggestions` | class | What the MCP tools take and answer |
 
 `zibri-contract` has the models of the routes for your frontend: `BankAccountModel`, `NewBankAccountModel`, `BankStatementModel`, `BankStatementImportModel`, `BankTransactionModel`, `BankTransactionDetailsModel`, `BankTransactionQueryModel` for the query of `GET /transactions`, `BankTransactionStatus`, `BankTransactionSuggestionModel`, `ArchivedFileModel`, `BankMatchModel`, `BankMatchTargetType`, `BankMatchInputModel` for the input of the requests of `'bank.match'`, `BankMatchReason` and the permissions.
 
@@ -229,7 +232,7 @@ A statement keeps the `retainUntil` it was imported with, and its file the store
 `readFile` of the archive service reads the original file of a statement, see [keeping copies of the files](../data/archive.md#keeping-copies-of-the-files).
 
 ## Matching transactions with invoices
-A match says which invoice of the [invoicing plugin](./invoicing-plugin.md) a transaction of money received pays, and how much of it. The plugin suggests matches, and each suggestion is an [approval request](./approval-plugin.md) a person confirms. Set `matching` in the options, add `ZibriApprovalPlugin` and `ZibriInvoicingPlugin` to the `plugins` of your application, and `BankMatch` to the data source of `ApprovalRequest`:
+A match says which invoice of the [invoicing plugin](./invoicing-plugin.md) a transaction of money received pays, and how much of it. A [self-billed invoice](./invoicing-plugin.md#issuing-a-self-billed-invoice) is paid by the company, and is matched with money paid instead. The plugin suggests matches, and each suggestion is an [approval request](./approval-plugin.md) a person confirms. Set `matching` in the options, add `ZibriApprovalPlugin` and `ZibriInvoicingPlugin` to the `plugins` of your application, and `BankMatch` to the data source of `ApprovalRequest`:
 
 ```ts
 // src/providers.ts
@@ -248,8 +251,9 @@ export const bankMatchingProviders: DiProvider<unknown>[] = [
 |---|---|
 | `paymentDifferenceTolerance` | The most of an invoice a match may leave open for the invoice to count as paid, in its currency, see [accepting a payment a little short](#accepting-a-payment-a-little-short). `0` leaves every difference open. Required |
 | `autoApproveConfidence` | The confidence from which a suggestion is approved without a person, see [approving matches automatically](#approving-matches-automatically). Every suggestion waits for a person by default |
+| `proposerMayApprove` | Whether a user may approve a match they proposed themselves, such as the one person of a company, who has no second pair of eyes. False by default: another person approves it |
 
-Once an import is committed, each transaction of money received it stored is compared with the open invoices of the tenant in its currency: invoices with an `issuedAt`, whatever their number, no credit notes, and something left to pay after their credit notes and matches. Each invoice it is likely to pay is proposed as a request of the action `'bank.match'`, by the system `bank-matching`:
+Once an import is committed, each transaction it stored is compared with the open invoices of the tenant in its currency, money received with the invoices and money paid with the self-billed invoices: invoices with an `issuedAt`, whatever their number, no credit notes, and something left to pay after their credit notes and matches. Each invoice it is likely to pay is proposed as a request of the action `'bank.match'`, by the system `bank-matching`:
 
 ```json
 {
@@ -286,11 +290,11 @@ Each suggestion has a `confidence` from 0 to 1, the sum of its `reasons`:
 | `INVOICE_NUMBER` | The remittance information or the end-to-end id names the invoice number | 0.6 |
 | `AMOUNT` | What is left of the transaction is what is left of the invoice | 0.25 |
 | `COUNTERPARTY_NAME` | The name of the payer is the name of the recipient of the invoice | 0.15 |
-| `COUNTERPARTY_IBAN` | The account of the payer paid an invoice of the same recipient before | 0.15 |
+| `COUNTERPARTY_IBAN` | The account of the payer paid an invoice of the same recipient before, or is the `iban` of the recipient of the invoice | 0.15 |
 | `DOCUMENT_NUMBER` | The remittance information or the end-to-end id names the document number of an expense | 0.6 |
 | `ACCOUNT_RULE` | An account match rule names the counterparty or the text of the transaction | 0.5 for each of the two it names |
 
-`DOCUMENT_NUMBER` and `ACCOUNT_RULE` are the reasons of the matchers of the bookkeeping plugin, which score an expense the way an invoice is scored, by its document number, its amount and the name of its supplier. The payer adds 0.15 once, by its name or its account. An invoice below 0.4 is not suggested: the invoice number alone is enough, and so are the amount and the payer together. A transaction naming the number of an invoice and paying all of it, from an account of the recipient, scores 1.
+`DOCUMENT_NUMBER` and `ACCOUNT_RULE` are the reasons of the matchers of the bookkeeping plugin, which score an expense the way an invoice is scored, by its document number, its amount and the name of its supplier. The payer adds 0.15 once, by its name or its account. An invoice below 0.4 is not suggested: the invoice number alone is enough, and so are the amount and the payer together. A transaction naming the number of an invoice and paying all of it, from an account of the recipient, scores 1. A self-billed invoice is scored the same way, with the payee of the money paid in place of the payer.
 
 The number is found as a word of its own, with or without its separators: `2026 SIEMEN 0002` and `2026SIEMEN0002` name `2026-SIEMEN-0002`, and `2026-SIEMEN-00021` does not. A name matches when every word of the company name of the recipient, without its legal form such as `GmbH` or `AG`, is a word of the name of the payer, or the last name of a private recipient is. Case and accents do not count.
 
@@ -401,6 +405,8 @@ curl 'https://api.example.com/bank/transactions?page=1&limit=20&status=OPEN&from
 
 `from` and `until` are days, such as `2026-11-30`, and a booking at any time of `until` is on it. A day with a time, and an `until` before `from`, are refused with a `400`. The list is read from the stored state of each transaction, see [keeping what is left to match](#keeping-what-is-left-to-match). Without `matching`, every transaction is open by its amount.
 
+`awaitingApproval=true` narrows the list to the transactions a pending request of `'bank.match'` proposes a match of, and `awaitingApproval=false` to those without one. With `status=OPEN`, the latter are the transactions a person still has to match, such as for a dashboard. Without `matching`, no transaction awaits an approval.
+
 `GET /transactions/:id/suggestions` answers the pending suggestions of a transaction, the most likely first, each with the `requestId` the [approval request routes](./approval-plugin.md#approving-and-rejecting) approve or reject it by:
 
 ```json
@@ -436,13 +442,34 @@ A [backup](../data/backup.md) holds the states with the rest of the data. A rest
 | `GET /accounts` | The accounts of the tenant, by name | `bank.transactions.read` |
 | `POST /statements` | Imports a CAMT.053 file, see [importing a statement](#importing-a-statement) | `bank.statements.import` |
 | `GET /statements` | A page of the statements, the latest period first. Takes `page`, `limit` and `accountId` | `bank.transactions.read` |
-| `GET /transactions` | A page of the transactions with what of each is open, the latest booking first, and the count of all matching. Takes `page`, `limit`, `accountId`, `statementId`, the days `from` and `until` of the booking and `status`, `BankTransactionQueryModel` of `zibri-contract`, see [reviewing what is left to match](#reviewing-what-is-left-to-match) | `bank.transactions.read` |
+| `GET /transactions` | A page of the transactions with what of each is open, the latest booking first, and the count of all matching. Takes `page`, `limit`, `accountId`, `statementId`, the days `from` and `until` of the booking, `status` and `awaitingApproval`, `BankTransactionQueryModel` of `zibri-contract`, see [reviewing what is left to match](#reviewing-what-is-left-to-match) | `bank.transactions.read` |
 | `GET /transactions/:id/suggestions` | The pending suggestions of a transaction, see [reviewing what is left to match](#reviewing-what-is-left-to-match) | `bank.transactions.read` |
 | `GET /matches` | A page of the matches, the latest confirmed first. Takes `page`, `limit`, `transactionId` and `invoiceId` | `bank.matches.read` |
 | `POST /matches/suggestions` | Suggests matches again, see [suggesting matches again](#suggesting-matches-again) | `bank.matches.suggest` |
 | `POST /matches/:id/reversal` | Reverses a match, see [reversing a match](#reversing-a-match) | `bank.matches.confirm` |
 
 Every route answers the accounts, statements, transactions and matches of the tenant of the request alone. A page holds at most 100 rows.
+
+## Working with an AI assistant
+The plugin has [MCP tools](./mcp-plugin.md) for an AI assistant calling as a service account:
+
+| Tool | What it does | Permission |
+|---|---|---|
+| `bank.transactions.find` | Finds the transactions with what of each is open: those left to match, those matched in full, those a suggestion awaits a decision for, or those booked on the days of a range. 50 a page | `bank.transactions.read` |
+| `bank.transactions.suggestions.find` | Reads the pending suggestions of a transaction | `bank.transactions.read` |
+| `bank.matches.propose` | Proposes a match of a transaction with an invoice, an expense or an account, as a request of `'bank.match'` | `bank.matches.suggest` |
+
+What a tool answers is sent to the provider of the model, so a transaction is answered as an `AssistantBankTransaction`: its day, amount, currency, purpose and open amount, the name of the counterparty and the last 4 characters of its IBAN, and nothing else of it. A match the assistant proposes always waits for a person holding `bank.matches.confirm`, as the policy of `autoApproveConfidence` approves the suggestions of the system alone, whatever confidence the assistant names. A role of the assistant holds `bank.transactions.read` and `bank.matches.suggest`, and no `bank.matches.confirm`.
+
+Provide the tools with `provideBankMcpTools`, beside `ZibriMcpPlugin`, and `ZibriApprovalPlugin` and `matching` of the options for proposing matches, without which every proposal is refused:
+
+```ts
+// src/providers.ts
+import { DiProvider } from 'zibri';
+import { provideBankMcpTools } from 'zibri/plugin/bank';
+
+export const providers: DiProvider<unknown>[] = [...provideBankMcpTools()];
+```
 
 ## Requirements
 Your data source declares these entities:
@@ -464,3 +491,4 @@ How large each table grows, and what deletes its rows, is in [framework tables](
 - [Files](../data/files.md) — the file stores the original files are kept in
 - [Plugins](../application/plugin.md) — registering a plugin, and writing your own
 - [Tenancy](../data/tenancy.md) — the tenant an account belongs to
+- [Serving AI assistants over MCP](./mcp-plugin.md) — the endpoint the tools of an AI assistant are called at

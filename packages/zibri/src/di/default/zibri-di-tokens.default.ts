@@ -17,6 +17,7 @@ import { FidoMetadataServiceInterface } from '../../auth/authenticators/passkey/
 import { PasskeyOptions } from '../../auth/authenticators/passkey/passkey-options.model';
 import { PasskeyServiceInterface } from '../../auth/authenticators/passkey/passkey-service.interface';
 import { PasswordResetEmailTemplate } from '../../auth/authenticators/password/password-reset-email-template.model';
+import { AuthorizationCodeServiceInterface } from '../../auth/authorization-server/authorization-code/authorization-code-service.interface';
 import { AuthorizationServerServiceInterface } from '../../auth/authorization-server/authorization-server-service.interface';
 import { DpopServiceInterface } from '../../auth/dpop/dpop-service.interface';
 import { EmailVerificationOptions } from '../../auth/email-verification/email-verification-options.model';
@@ -73,6 +74,7 @@ import { TenantFileStoreOptions } from '../../file/tenant/tenant-file-store-opti
 import { type FileMirrorServiceInterface } from '../../file-mirror/file-mirror-service.interface';
 import { HandlebarOptions } from '../../handlebars/handlebar.utilities';
 import { CompressionOptions } from '../../http/compression.middleware';
+import { HttpServerLimitsInput } from '../../http/http-server-limits-input.model';
 import { HttpServerLimits } from '../../http/http-server-limits.model';
 import { HttpClientOptions, HttpClientOptionsInput } from '../../http-client/http-client-options.model';
 import { HttpClientInterface } from '../../http-client/http-client.interface';
@@ -207,6 +209,7 @@ export const ZIBRI_DI_TOKENS = {
      */
     ACCESS_TOKEN_REVOCATION: ziToken<AccessTokenRevocation>('zi.access_token_revocation'),
     AUTHORIZATION_SERVER_SERVICE: ziToken<AuthorizationServerServiceInterface>('zi.authorization_server_service'),
+    AUTHORIZATION_CODE_SERVICE: ziToken<AuthorizationCodeServiceInterface>('zi.authorization_code_service'),
     // eslint-disable-next-line typescript/no-explicit-any
     AUTH_RATE_LIMITER: ziToken<RateLimiterInterface<any>>('zi.auth_rate_limiter'),
     AUTH_RATE_LIMIT_OPTIONS: ziToken<AuthRateLimitOptions>('zi.auth_rate_limit_options'),
@@ -249,6 +252,7 @@ export const ZIBRI_DI_TOKENS = {
     VAL_KEY_TRANSACTION_LOCK_TIMEOUT_IN_MS: ziToken<number>('zi.val_key_transaction_lock_timeout_in_ms'),
     VAL_KEY_TRANSACTION_LOCK_HOLD_IN_MS: ziToken<number>('zi.val_key_transaction_lock_hold_in_ms'),
     HTTP_DRAIN_TIMEOUT_IN_MS: ziToken<number>('zi.http_drain_timeout_in_ms'),
+    HTTP_SERVER_LIMITS_INPUT: ziToken<HttpServerLimitsInput>('zi.http_server_limits_input'),
     HTTP_SERVER_LIMITS: ziToken<HttpServerLimits>('zi.http_server_limits'),
     COMPRESSION_OPTIONS: ziToken<CompressionOptions>('zi.compression_options'),
     LEASE_SERVICE: ziToken<LeaseServiceInterface>('zi.lease_service'),

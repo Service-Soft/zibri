@@ -1,9 +1,9 @@
 ---
-keywords: [authorization server, oauth, oauth2, client credentials, machine to machine, service to service, access token]
+keywords: [authorization server, oauth, oauth2, client credentials, machine to machine, service to service, access token, authorization code, pkce, refresh token, consent, client id metadata document, cimd, protected resource metadata, mcp]
 ---
 
 # Issuing tokens to services
-A service calls your API, or another service of yours, with an access token your application issues: it exchanges its [API key](./api-keys.md) for a short-lived token at your token endpoint, the OAuth2 client credentials grant. The token acts as the user of the key, for the services it names. A service receiving a token asks your application whether it is active, and whoever holds a token can revoke it.
+A service calls your API, or another service of yours, with an access token your application issues: it exchanges its [API key](./api-keys.md) for a short-lived token at your token endpoint, the OAuth2 client credentials grant. The token acts as the user of the key, for the services it names. A service receiving a token asks your application whether it is active, and whoever holds a token can revoke it. A client that holds no key, such as the connector of an AI assistant, gets one through a person instead: the person grants it a [service account](./api-keys.md#service-accounts) of yours on a consent page, the OAuth2 authorization code grant.
 
 ## Key exports
 | Export | Kind | Purpose |
@@ -20,6 +20,12 @@ A service calls your API, or another service of yours, with an access token your
 | `AccessTokenRevocation` | type | `'onExpiry'` or `'immediately'` |
 | `JwtRevokedAccessToken` | entity | The revoked tokens of clients, until they expire |
 | `OAuth2Error`, `OAuth2ErrorCode`, `OAuth2ErrorOptions` | class, enum, type | An error answered the way OAuth2 says errors look |
+| `AuthorizationCodeOptions` | type | The clients a person may grant access to and where they consent, as `authorizationCode` of the controller, see [letting a person grant a client access](#letting-a-person-grant-a-client-access) |
+| `OAuth2AuthorizationRequest`, `OAuth2RefreshToken` | entity | The requests a person decides on, with their codes, and the refresh tokens of the grants |
+| `OAuth2AuthorizationRequestCreateData`, `OAuth2AuthorizationRequestConsentData`, `OAuth2RefreshTokenCreateData` | class | What the service of the grant stores those rows with |
+| `ZIBRI_DI_TOKENS.AUTHORIZATION_CODE_SERVICE` | DI token | The service of the authorization code grant, replaceable |
+| `AuthorizationCodeService` | class | Takes the requests, the decisions, the codes and the refresh tokens of the grant. Replaceable through `ZIBRI_DI_TOKENS.AUTHORIZATION_CODE_SERVICE` |
+| `AuthorizationCodeServiceInterface`, `RedeemedAuthorizationGrant`, `AuthorizationRequestParameters`, `PendingAuthorizationRequest`, `AuthorizationConsent`, `AuthorizationDecision`, `ProtectedResourceMetadata` | type | What a service of your own implements, and what the routes of the grant take and answer |
 | `ZIBRI_DI_TOKENS.AUTHORIZATION_SERVER_SERVICE` | DI token | The service answering the routes, replaceable |
 | `AuthorizationServerService` | class | Answers the routes of the authorization server. Replaceable through `ZIBRI_DI_TOKENS.AUTHORIZATION_SERVER_SERVICE` |
 | `AuthorizationServerServiceInterface`, `AuthorizationServerEndpoint`, `TokenRequest`, `TokenPresentation`, `OAuth2ClientCredentials`, `TokenResponse`, `IntrospectionResponse`, `IntrospectedConfirmation`, `AuthorizationServerMetadata` | type | What a service of your own implements, and what it is handed and answers |
@@ -60,6 +66,7 @@ export class CompanyAuthorizationServerController extends AuthorizationServerCon
 | `maxClientAssertionLifetimeInMs` | How far ahead a [JWT a client signs](#clients) may expire. A JWT is taken once. One hour by default |
 | `acceptedClockSkewInMs` | How far a client's clock may differ from your application's when the times in a JWT it signs are checked. One minute by default |
 | `accessTokenExpiresInMs` | How long a token issued to a client lasts. As long as the access tokens of logins by default, `accessTokenExpiresInMs` of `JWT_AUTH_OPTIONS_INPUT` |
+| `authorizationCode` | Turns on the authorization code grant, see [letting a person grant a client access](#letting-a-person-grant-a-client-access). Off by default |
 
 The issuer of every token is your application's `baseUrl`, so set it to the URL your clients and services reach.
 
@@ -70,6 +77,11 @@ The issuer of every token is your application's `baseUrl`, so set it to the URL 
 | `POST /introspect` | Answers whether a token is active, and what it says |
 | `POST /revoke` | Revokes a token |
 | `GET /.well-known/oauth-authorization-server` | What the authorization server is and where its routes are, at the root of your application |
+| `GET /authorize` | Sends a person a client sent to the consent page. With `authorizationCode` |
+| `GET /authorization-requests/:authorizationRequestId` | What the client asks for, for the consent page. With `authorizationCode` |
+| `POST /authorization-requests/:authorizationRequestId/consent` | Grants the client a service account, and answers where the person goes next. With `authorizationCode` |
+| `POST /authorization-requests/:authorizationRequestId/deny` | Refuses the client, and answers where the person goes next. With `authorizationCode` |
+| `GET /.well-known/oauth-protected-resource` | What your application is as a protected resource, at the root of your application. With `authorizationCode` |
 
 They read `application/x-www-form-urlencoded` bodies. `/token` and `/revoke` share the budget of the [built-in auth endpoints](./auth.md#how-often-a-caller-may-try).
 
@@ -95,11 +107,11 @@ or both in the body, beside `grant_type`. The answer:
 }
 ```
 
-A token lasts for the `accessTokenExpiresInMs` of your controller, and as long as the access tokens of logins without it, see [how long a login lasts](./auth.md#how-long-a-login-lasts). A client asks for a new one when it expires; there is no refresh token.
+A token lasts for the `accessTokenExpiresInMs` of your controller, and as long as the access tokens of logins without it, see [how long a login lasts](./auth.md#how-long-a-login-lasts). A client asks for a new one when it expires. A client of the [authorization code grant](#letting-a-person-grant-a-client-access) uses its refresh token for that.
 
 | Parameter | What it is |
 |---|---|
-| `grant_type` | `client_credentials`. Required |
+| `grant_type` | `client_credentials`, or `authorization_code` and `refresh_token` with `authorizationCode`. Required |
 | `scope` | The [permissions](./roles-and-permissions.md) the token may use, separated by spaces. Each one is a permission of the API key that a role of its user carries. Without it, the token may use all of them |
 | `resource` | A service the token is for, one of `resources` or your `baseUrl`. Send it more than once for several. Without it, the token is for your application |
 
@@ -125,6 +137,55 @@ A JWT a client signs names the key's id as `iss` and `sub`, your `baseUrl`, the 
 A token issued over a client certificate is bound to it: it carries the certificate's thumbprint as `cnf`, and a request sending it is taken only beside the same certificate. The certificate is read by the registered strategy implementing `ClientCertificateAuthStrategyInterface`, see [client certificates](./client-certificates.md).
 
 A request whose client cannot be authenticated, whatever the reason, is answered `401` with `invalid_client`.
+
+## Letting a person grant a client access
+Some clients connect only through the OAuth2 authorization code grant, such as the connectors of AI assistants that speak [MCP](../plugins/mcp-plugin.md). The client sends a person to your application, the person logs in and consents on a page of your frontend, and the client is handed a code it exchanges for tokens. What the person grants is a [service account](./api-keys.md#service-accounts) of yours, in one [tenant](../glossary.md#tenant), with permissions of its roles. Turn the grant on with `authorizationCode`:
+
+```ts
+// src/controllers/assistant-authorization-server.controller.ts
+import { AuthorizationServerController, Controller, Ms } from 'zibri';
+
+import { PlatformPermissions } from '../models/permissions';
+
+@Controller('/oauth2')
+export class AssistantAuthorizationServerController extends AuthorizationServerController({
+    introspectionPermission: PlatformPermissions.TOKENS_INTROSPECT,
+    resources: [],
+    authorizationCode: {
+        allowedClientIdMetadataUrls: ['https://claude.ai/oauth/mcp-oauth-client-metadata'],
+        consentPageUrl: 'https://app.example.com/oauth/consent',
+        refreshTokenExpiresInMs: Ms.DAY * 30
+    }
+}) {}
+```
+
+| Option | What it is |
+|---|---|
+| `allowedClientIdMetadataUrls` | The clients that may ask for access, each by the URL of its client ID metadata document, which is its `client_id`. An https URL with a path, or one on the loopback interface. Required |
+| `consentPageUrl` | The page of your frontend where the person logs in and decides. Required |
+| `refreshTokenExpiresInMs` | How long a refresh token lasts. Required |
+| `authorizationRequestExpiresInMs` | How long the person has to decide. 10 minutes by default |
+| `codeExpiresInMs` | How long the client has to exchange the code. 1 minute by default |
+
+A client ID metadata document is a JSON document a client publishes about itself, at the URL that is its id: its name, and the URLs it may be sent back to, its `redirect_uris`. A client names no secret, and authenticates by its code and its refresh tokens alone.
+
+The steps:
+
+1. The client finds your authorization server. Every `401` of your application carries `WWW-Authenticate: Bearer resource_metadata="<baseUrl>/.well-known/oauth-protected-resource"`, and that document names your `baseUrl` as the resource and as its authorization server.
+2. It sends the person to `/authorize` with `response_type=code`, its `client_id`, a `redirect_uri` its document lists, a PKCE `code_challenge` made with `code_challenge_method=S256`, a `state`, and `resource`, your `baseUrl`.
+3. `/authorize` reads the document and sends the person to `consentPageUrl` with the query parameter `authorizationRequestId`.
+4. The consent page logs the person in, reads the request at `GET /authorization-requests/:authorizationRequestId`, and sends their decision: `POST /authorization-requests/:authorizationRequestId/consent` with the `serviceAccountId`, the `tenantId` and the `permissions`, or `POST /authorization-requests/:authorizationRequestId/deny`. Both answer the `redirectUrl` the page sends the person to: the `redirect_uri` of the client with the `code`, or with `error=access_denied`, and the `state` and `iss`.
+5. The client exchanges the code at `/token` with `grant_type=authorization_code`, its `client_id`, the `code`, the `code_verifier` and the `redirect_uri`, and gets an access token and a `refresh_token`.
+6. Once the access token expires, the client sends `grant_type=refresh_token` with its `client_id` and the `refresh_token`, and gets a new access token and a new refresh token.
+
+Consenting needs the platform permission `service-accounts.manage` and a [second factor](../glossary.md#second-factor) or a [recent login](./two-factor.md#accepting-a-recent-login-instead), as creating a key does. Reading a request and refusing one need a login. `zibri-contract` has `PendingAuthorizationRequestModel`, `AuthorizationConsentModel` and `AuthorizationDecisionModel` for the page.
+
+The grant is an API key of the service account, with the `authenticationMethod` `none`, named after the client and bound to the tenant. It is listed and revoked beside the other keys of the account. Each refresh token is used once, and a refresh moves the expiry of the key to that of the new refresh token, so the grant ends once its client has not refreshed for `refreshTokenExpiresInMs`. A refresh token presented a second time revokes the key, as only a copy of it can be presented again. Revoking the key stops the refresh tokens at once, and the access tokens as [when access tokens stop working](#when-access-tokens-stop-working) says.
+
+> [!WARNING]
+> A request whose client is not in `allowedClientIdMetadataUrls`, or whose `redirect_uri` the document of the client does not list, sends the person to `consentPageUrl` with `error` and `error_description` in the query, never back to the client. Show them there.
+
+Clients look for `/.well-known/oauth-protected-resource` at the root of the host, like the [metadata](#metadata) of the authorization server: forward it at your proxy when your `baseUrl` has a path.
 
 ## Services receiving tokens
 A token names who it is for in `aud`: your `baseUrl`, or the services the client asked for. Your application takes only tokens for itself, and refuses a token for another service with a `401`.
@@ -222,7 +283,7 @@ A service that checks tokens by the keys learns of none of this. It asks `/intro
 }
 ```
 
-It also lists the methods `/introspect` and `/revoke` take. `jwks_uri` is there when you declare `JwksController` or a class extending it, and names where that controller publishes the keys. `tls_client_certificate_bound_access_tokens` is `true` when a client certificate strategy is registered.
+It also lists the methods `/introspect` and `/revoke` take. With `authorizationCode`, it names the `authorization_endpoint`, the response type `code`, the grants `authorization_code` and `refresh_token`, the authentication method `none`, `code_challenge_methods_supported` `S256`, and `true` for `client_id_metadata_document_supported` and `authorization_response_iss_parameter_supported`. `jwks_uri` is there when you declare `JwksController` or a class extending it, and names where that controller publishes the keys. `tls_client_certificate_bound_access_tokens` is `true` when a client certificate strategy is registered.
 
 Clients look for the metadata at the root of your `baseUrl`'s host. When your `baseUrl` has a path, such as `https://example.com/api`, they ask `https://example.com/.well-known/oauth-authorization-server/api`. Forward that URL to `{baseUrl}/.well-known/oauth-authorization-server` at your proxy.
 
@@ -254,7 +315,10 @@ A refused request answers the way OAuth2 says errors look, and is never cached:
 | `invalid_request` | `400` | A parameter is missing, or the client authenticates in more than one way |
 | `invalid_client` | `401` | The client could not be authenticated. With `WWW-Authenticate: Basic` when it sent the `Authorization` header |
 | `unauthorized_client` | `400` | A client revokes a token that is not its own |
-| `unsupported_grant_type` | `400` | `grant_type` is not `client_credentials` |
+| `unsupported_grant_type` | `400` | `grant_type` is not one tokens are issued for |
+| `invalid_grant` | `400` | The code or the refresh token is not valid, has expired or was used, or the client, the `redirect_uri` or the `code_verifier` does not match |
+| `access_denied` | In the `redirectUrl` | The person refused the client |
+| `unsupported_response_type` | In the `redirectUrl` | `response_type` at `/authorize` is not `code` |
 | `invalid_scope` | `400` | `scope` names a permission the client may not use |
 | `invalid_target` | `400` | `resource` names a service tokens are not issued for |
 | `unsupported_token_type` | `400` | An access token is revoked while access tokens work until they expire |
@@ -277,6 +341,7 @@ Your data source declares these entities:
 |---|---|
 | `ApiKey` | The authorization server is registered, since its clients are API keys |
 | `JwtRevokedAccessToken` | `ClientAccessTokenAuthStrategy` is registered and `ACCESS_TOKEN_REVOCATION` is not `'onExpiry'` |
+| `OAuth2AuthorizationRequest`, `OAuth2RefreshToken` | The controller has `authorizationCode` |
 
 How large each table grows, and what deletes its rows, is in [framework tables](../data/framework-tables.md).
 

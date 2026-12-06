@@ -6,6 +6,7 @@ import { CiiNamespace } from './cii-namespace.enum';
 import { CiiPaymentMeans } from './cii-payment-means.model';
 import { CiiPaymentTerms } from './cii-payment-terms.model';
 import { CiiReferencedDocument } from './cii-referenced-document.model';
+import { CiiSpecifiedPeriod } from './cii-specified-period.model';
 import { CiiTradeTax } from './cii-trade-tax.model';
 
 /**
@@ -33,6 +34,13 @@ export class CiiHeaderTradeSettlement {
     @XmlElement('ApplicableTradeTax')
     @Property.array({ items: { type: 'object', cls: () => CiiTradeTax } })
     taxes!: CiiTradeTax[];
+
+    /**
+     * The period the invoice is for (BG-14), which the schema places between the taxes and the payment terms.
+     */
+    @XmlElement('BillingSpecifiedPeriod')
+    @Property.object({ cls: () => CiiSpecifiedPeriod, required: false })
+    period?: CiiSpecifiedPeriod;
 
     /**
      * When the invoice has to be paid.
