@@ -1,3 +1,5 @@
+import { GERMAN_CORPORATION_LEGAL_FORMS } from 'zibri-contract';
+
 import { Repository } from '../../../../data-source/repository/repository';
 import { repositoryTokenFor } from '../../../../di/decorators/inject-repository.decorator';
 import { Injectable } from '../../../../di/decorators/injectable.decorator';
@@ -11,7 +13,6 @@ import { type BookkeepingConformance, type BookkeepingConformanceServiceInterfac
 import { EBilanzDeadlineUtilities } from '../e-bilanz-deadline.utilities';
 import { ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS } from '../e-bilanz.tokens';
 import { EBilanzUtilities } from '../e-bilanz.utilities';
-import { EBilanzFilingKind } from '../models/e-bilanz-filing-kind.enum';
 import { EBilanzFiling } from '../models/e-bilanz-filing.model';
 
 /**
@@ -30,7 +31,7 @@ export class EBilanzConformanceService implements BookkeepingConformanceServiceI
     /**
      * The legal forms it applies to, those keeping balance sheets whatever their size.
      */
-    protected readonly legalForms: string[] = ['GmbH', 'UG', 'AG', 'KGaA', 'SE'];
+    protected readonly legalForms: string[] = [...GERMAN_CORPORATION_LEGAL_FORMS];
 
     private get filingRepository(): Repository<EBilanzFiling> {
         return inject(repositoryTokenFor(EBilanzFiling));
@@ -65,7 +66,7 @@ export class EBilanzConformanceService implements BookkeepingConformanceServiceI
     }
 
     /**
-     * Resolves the filing of the E-Bilanz of a closed fiscal year, done once it is transmitted or filed by hand. Its
+     * Resolves the filing of the E-Bilanz of a closed fiscal year, done once it is transmitted, filed by hand or elsewhere. Its
      * deadline is the later one of a tax advisor only when the company of the bookkeeping settings says it has one.
      * @param context - The fiscal year.
      * @returns The obligation, none for an open fiscal year.
@@ -79,8 +80,7 @@ export class EBilanzConformanceService implements BookkeepingConformanceServiceI
             order: { chainSequence: 'ASC' },
             limit: 'all'
         });
-        const filed: EBilanzFiling | undefined = filings.find(f => (f.kind === EBilanzFilingKind.TRANSMISSION && f.succeeded)
-            || f.kind === EBilanzFilingKind.MANUAL_FILING);
+        const filed: EBilanzFiling | undefined = filings.find(f => EBilanzUtilities.isFiled(f));
         return [
             {
                 conformance: this.name,

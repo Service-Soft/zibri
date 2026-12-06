@@ -1,8 +1,8 @@
 import assert from 'node:assert';
 
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { InProcessWebDavServer } from 'zibri-testing';
 
-import { InProcessWebDavServer } from '../../__testing__/web-dav/in-process-web-dav-server.model';
 import { WebDavTestServerUtilities } from '../../__testing__/web-dav/web-dav-test-server.utilities';
 import { InternalError } from '../../error-handling/internal-error.model';
 import { GlobalRegistry } from '../../global/global-registry';

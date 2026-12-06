@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { InMemoryDataSource } from 'zibri-testing';
+import { InMemoryDataSource, InProcessWebDavServer } from 'zibri-testing';
 
 import { InProcessSftpServer } from '../../__testing__/backup/in-process-sftp-server.model';
 import { testFileFolder, TestTimeouts } from '../../__testing__/constants';
@@ -9,7 +9,6 @@ import { defaultTestServerEntities, defaultTestServerRepositories } from '../../
 import { DefaultTestServerMembershipRepository } from '../../__testing__/test-server/membership-repository';
 import { defaultTestServerProviders, rolesAndPermissionsProviders, TestServerRole } from '../../__testing__/test-server/providers';
 import { StartedTestServer, startTestServer } from '../../__testing__/test-server/start-test-server.function';
-import { InProcessWebDavServer } from '../../__testing__/web-dav/in-process-web-dav-server.model';
 import { type AuthServiceInterface } from '../../auth/auth-service.interface';
 import { definePermissions } from '../../auth/roles/define-permissions.function';
 import { type Permission } from '../../auth/roles/permission.type';

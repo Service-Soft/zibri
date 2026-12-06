@@ -64,7 +64,13 @@ import { JournalEntry } from './models/journal-entry.model';
 import { ZibriBookkeepingPermissions, ZibriBookkeepingPlatformPermissions } from './models/zibri-bookkeeping-permissions.model';
 
 @Controller('/bookkeeping', { versions: 'all' })
-class AppBookkeepingController extends BookkeepingController {}
+class AppBookkeepingController extends BookkeepingController {
+    protected override readonly expenseReceiptFileRoute: boolean = true;
+}
+
+// as an application of 3.3 extends it, without the route added since
+@Controller('/bookkeeping-of-3-3', { versions: 'all' })
+class BookkeepingControllerOf33 extends BookkeepingController {}
 
 const PERMISSIONS: Permission[] = Object.values(ZibriBookkeepingPermissions);
 
@@ -121,7 +127,7 @@ beforeAll(async () => {
         authStrategies: [JwtAuthStrategy, ApiKeyAuthStrategy],
         // the second factor reopening a fiscal year asks for
         twoFactorMethods: [OtpTwoFactorMethod],
-        controllers: [AppBookkeepingController],
+        controllers: [AppBookkeepingController, BookkeepingControllerOf33],
         plugins: [new ZibriBookkeepingPlugin()],
         providers: [
             ...defaultTestServerProviders,
@@ -491,6 +497,18 @@ describe('the routes of the books', () => {
         form.append('file', new Blob(['%PDF-1.4 rent'], { type: 'application/pdf' }), 'rent-2026-03.pdf');
         const receipt: Answer<ExpenseReceiptModel> = await call('expense-receipts', admin, 'POST', form);
         expect(receipt).toMatchObject({ status: 200, body: { file: { name: 'rent-2026-03.pdf', mimeType: 'application/pdf' } } });
+        // read back as it was uploaded, by whoever reads the books
+        const file: Response = await fetch(`${baseUrl}/bookkeeping/expense-receipts/${receipt.body.id}/file`, {
+            headers: { 'x-api-key': admin.key, 'x-tenant-id': admin.tenantId ?? '' }
+        });
+        expect(file.status).toBe(200);
+        expect(file.headers.get('content-type')).toContain('application/pdf');
+        expect(await file.text()).toBe('%PDF-1.4 rent');
+        // a route added to a released controller is the application's to turn on
+        const withoutRoute: Response = await fetch(`${baseUrl}/bookkeeping-of-3-3/expense-receipts/${receipt.body.id}/file`, {
+            headers: { 'x-api-key': admin.key, 'x-tenant-id': admin.tenantId ?? '' }
+        });
+        expect(withoutRoute.status).toBe(404);
 
         const data: ExpenseDataModel = {
             supplier: { name: 'Landlord GmbH' },
@@ -530,7 +548,15 @@ describe('the routes of the books', () => {
                 [3, null, expect.objectContaining({ credit: '595' })]
             ]);
         expect((await call(`expenses/${draft.body.id}/correction`, admin, 'POST', changedData)).status).toBe(409);
-        expect((await call<PaginationResult<ExpenseModel>>('expenses?page=1&limit=10', admin)).body.totalAmount).toBe(2);
+        // the corrected expense names its correction, which no other expense corrects yet
+        expect(correction.body.correctedByExpenseId).toBeNull();
+        expect((await call<ExpenseModel>(`expenses/${draft.body.id}`, admin)).body.correctedByExpenseId).toBe(correction.body.id);
+        const expensePage: Answer<PaginationResult<ExpenseModel>> = await call('expenses?page=1&limit=10', admin);
+        expect(expensePage.body.items.map(e => [e.id, e.correctedByExpenseId])).toEqual(expect.arrayContaining([
+            [draft.body.id, correction.body.id],
+            [correction.body.id, null]
+        ]));
+        expect(expensePage.body.totalAmount).toBe(2);
         // found by the document number or the supplier, such as to pick the one a bank transaction pays
         expect((await call<PaginationResult<ExpenseModel>>('expenses?page=1&limit=10&search=LANDLORD', admin)).body.totalAmount).toBe(2);
         expect((await call<PaginationResult<ExpenseModel>>('expenses?page=1&limit=10&search=2026-03', admin)).body.totalAmount).toBe(2);

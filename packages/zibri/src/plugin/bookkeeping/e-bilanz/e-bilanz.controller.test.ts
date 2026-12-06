@@ -19,6 +19,7 @@ import { defaultTestServerEntities, defaultTestServerRepositories } from '../../
 import { DefaultTestServerMembershipRepository } from '../../../__testing__/test-server/membership-repository';
 import { defaultTestServerProviders, rolesAndPermissionsProviders, TestServerRole } from '../../../__testing__/test-server/providers';
 import { StartedTestServer, startTestServer } from '../../../__testing__/test-server/start-test-server.function';
+import { ZipTestEntry, ZipTestUtilities } from '../../../__testing__/zip-test.utilities';
 import { OtpCredentials, type OtpCredentialsCreateData } from '../../../auth/2fa/methods/otp/otp-credentials.model';
 import { OtpTwoFactorMethod } from '../../../auth/2fa/methods/otp/otp.two-factor-method';
 import { type AuthServiceInterface } from '../../../auth/auth-service.interface';
@@ -62,6 +63,7 @@ import { EBilanzFiling, type EBilanzFilingCreateData } from './models/e-bilanz-f
 import { EBilanzSettings } from './models/e-bilanz-settings.model';
 import { EBilanzTransmissionStatus } from './models/e-bilanz-transmission-status.enum';
 import { ZibriEBilanzPermissions, ZibriEBilanzPlatformPermissions } from './models/zibri-e-bilanz-permissions.model';
+import { EBilanzMultiFileExporterInterface } from './services/e-bilanz-multi-file-exporter.interface';
 import { XbrlEBilanzExporter } from './services/xbrl.e-bilanz-exporter';
 
 @Controller('/bookkeeping', { versions: 'all' })
@@ -90,6 +92,19 @@ const OTP_SECRET: string = 'JBSWY3DPEHPK3PXPJBSWY3DP';
 const xbrlExporter: DiProvider<XbrlEBilanzExporter> = {
     token: new InjectionToken<XbrlEBilanzExporter>('test.e_bilanz.xbrl_exporter'),
     useFactory: () => new XbrlEBilanzExporter(),
+    variants: [E_BILANZ_EXPORTER_DI_VARIANT]
+};
+
+// an exporter of several files, such as the input and the accounts another program reads apart
+const twoFileExporter: DiProvider<EBilanzMultiFileExporterInterface> = {
+    token: new InjectionToken<EBilanzMultiFileExporterInterface>('test.e_bilanz.two_file_exporter'),
+    useFactory: () => ({
+        name: 'two-files',
+        resolveFiles: async content => [
+            { name: 'e-bilanz.xbrl', data: await new XbrlEBilanzExporter().resolveFile(content) },
+            { name: 'accounts/readme.txt', data: Buffer.from('Konten', 'latin1') }
+        ]
+    }),
     variants: [E_BILANZ_EXPORTER_DI_VARIANT]
 };
 
@@ -336,7 +351,7 @@ async function createTransmittableBooks(): Promise<Books> {
 }
 
 describe('the routes of the E-Bilanz', () => {
-    beforeAll(async () => await start([...eBilanzTestProviders, xbrlExporter]), TestTimeouts.inMemory.start);
+    beforeAll(async () => await start([...eBilanzTestProviders, xbrlExporter, twoFileExporter]), TestTimeouts.inMemory.start);
 
     afterAll(async () => await stop(), TestTimeouts.inMemory.shutdown);
 
@@ -360,9 +375,9 @@ describe('the routes of the E-Bilanz', () => {
         expect(created.body.company).toStrictEqual(COMPANY);
 
         // the company is replaced whole, so the change needs all the German company requires
-        const incomplete: Answer<ErrorResponseBody> = await call('bookkeeping/settings', admin, 'PATCH', { company: { ...COMPANY, legalStatus: undefined } });
+        const incomplete: Answer<ErrorResponseBody> = await call('bookkeeping/settings', admin, 'PATCH', { company: { ...COMPANY, taxNumber: undefined } });
         expect(incomplete.status).toBe(400);
-        expect(JSON.stringify(incomplete.body)).toContain('legalStatus');
+        expect(JSON.stringify(incomplete.body)).toContain('taxNumber');
 
         const changed: Answer<BookkeepingSettingsModel> = await call('bookkeeping/settings', admin, 'PATCH', { company: { ...COMPANY, taxAdvisor: true } });
         expect(changed.status).toBe(200);
@@ -548,7 +563,10 @@ describe('the routes of the E-Bilanz', () => {
         await call(`${base}/preparation`, admin, 'POST', { accountingStandard: 'unified' });
 
         const state: Answer<EBilanzStateModel> = await call(base, admin);
-        expect(state.body.exporters).toStrictEqual([{ name: 'xbrl', mimeType: 'application/xml', fileExtension: 'xbrl' }]);
+        expect(state.body.exporters).toStrictEqual([
+            { name: 'xbrl', mimeType: 'application/xml', fileExtension: 'xbrl' },
+            { name: 'two-files', mimeType: 'application/zip', fileExtension: 'zip' }
+        ]);
         const res: Response = await download();
 
         expect([res.status, res.headers.get('content-type'), res.headers.get('content-disposition')])
@@ -559,6 +577,24 @@ describe('the routes of the E-Bilanz', () => {
         expect(xml).toContain('<de-gcd:genInfo.company.id.name contextRef="duration">Acme Software GmbH</de-gcd:genInfo.company.id.name>');
         expect(xml).toContain('<de-gaap-ci:bs.ass contextRef="instant" unitRef="EUR" decimals="2">33800.00</de-gaap-ci:bs.ass>');
         expect((await call(`${base}/export?exporter=json`, admin)).status).toBe(409);
+    });
+
+    it('download the files of an exporter of several files as one zip archive named after the fiscal year', async () => {
+        const { admin, fiscalYear } = await createBooks();
+        const base: string = `e-bilanz/fiscal-years/${fiscalYear.id}`;
+        await call(`${base}/preparation`, admin, 'POST', { accountingStandard: 'unified' });
+
+        const res: Response = await fetch(`${baseUrl}/${base}/export?exporter=two-files`, {
+            headers: { 'x-api-key': admin.key, 'x-tenant-id': admin.tenantId ?? '' }
+        });
+
+        expect([res.status, res.headers.get('content-type'), res.headers.get('content-disposition')])
+            .toStrictEqual([200, 'application/zip', 'attachment; filename="e-bilanz-2026-01-01-2026-12-31.zip"']);
+        const entries: ZipTestEntry[] = ZipTestUtilities.unpack(Buffer.from(await res.arrayBuffer()));
+        const [xbrl, readme] = entries;
+        expect(entries.map(e => e.name)).toStrictEqual(['e-bilanz.xbrl', 'accounts/readme.txt']);
+        expect(xbrl?.content.toString('utf8')).toContain('<de-gaap-ci:bs.ass contextRef="instant" unitRef="EUR" decimals="2">33800.00</de-gaap-ci:bs.ass>');
+        expect(readme?.content.toString('latin1')).toBe('Konten');
     });
 
     it('keep the certificate with its PIN stored encrypted, answering neither', async () => {

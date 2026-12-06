@@ -14,6 +14,7 @@ import { ZIBRI_DI_TOKENS } from '../../di/default/zibri-di-tokens.default';
 import { getDiTokenName } from '../../di/get-di-token-name.function';
 import { getRegisteredProvidersOfVariant } from '../../di/get-registered-providers-of-variant.function';
 import { inject } from '../../di/inject.function';
+import { BadRequestError } from '../../error-handling/errors/bad-request.error';
 import { ConflictError } from '../../error-handling/errors/conflict.error';
 import { InternalError } from '../../error-handling/internal-error.model';
 import { OnAppInit } from '../../global/on-app-init.interface';
@@ -160,6 +161,7 @@ export class InvoiceWriteObserver implements EntityWriteObserver, OnAppInit {
         if (this.isPassedThrough()) {
             return;
         }
+        this.validatePerformancePeriods(write);
         if (write.operation !== 'insert') {
             await this.validateChange(write);
         }
@@ -169,6 +171,25 @@ export class InvoiceWriteObserver implements EntityWriteObserver, OnAppInit {
         }
         if (this.handlesIssued() && write.operation !== 'remove') {
             await this.handleIssued(write);
+        }
+    }
+
+    /**
+     * Validates that the performance period a write gives an invoice ends on or after its start.
+     * @param write - The write about to be made.
+     * @throws A BadRequestError for a period that ends before it starts.
+     */
+    // what is written is enough: a period is only ever written whole, as the object it is
+    private validatePerformancePeriods(write: ObservedWrite): void {
+        for (const data of write.data) {
+            const period: unknown = Reflect.get(data, 'performancePeriod');
+            if (typeof period === 'object' && period != null) {
+                const start: unknown = Reflect.get(period, 'start');
+                const end: unknown = Reflect.get(period, 'end');
+                if (start instanceof Date && end instanceof Date && end.getTime() < start.getTime()) {
+                    throw new BadRequestError($ts`The end of the performance period of an invoice needs to be on or after its start.`);
+                }
+            }
         }
     }
 

@@ -1,4 +1,5 @@
 import { type PostingRuleBankAccountModel } from './posting-rule-bank-account.model';
+import { type PostingRulePurchaseAccountModel } from './posting-rule-purchase-account.model';
 import { type PostingRuleRevenueAccountModel } from './posting-rule-revenue-account.model';
 import { type PostingRuleTaxAccountModel } from './posting-rule-tax-account.model';
 
@@ -19,6 +20,11 @@ export type PostingRulesModel = {
      * The revenue account of each VAT category and rate of the items of an invoice.
      */
     revenueAccounts: PostingRuleRevenueAccountModel[],
+    /**
+     * The purchase account of each VAT category and rate of the items of a self-billed invoice, which the company issued
+     * for what it buys of its customer. None by default.
+     */
+    purchaseAccounts?: PostingRulePurchaseAccountModel[] | null,
     /**
      * The account of the output tax of each VAT rate.
      */

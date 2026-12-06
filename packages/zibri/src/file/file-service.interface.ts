@@ -45,10 +45,11 @@ export interface FileServiceInterface {
     /**
      * Reads the bytes of a file of the current tenant, once they match the SHA-256 they were stored with.
      * @param id - The id of the file.
+     * @param transaction - The transaction to read its row in, which may have stored it.
      * @returns The bytes.
      * @throws A NotFoundError when the tenant has no such file, a FileHashMismatchError when the bytes do not match.
      */
-    read: (id: string) => Promise<Buffer>,
+    read: (id: string, transaction?: RepositoryTransaction) => Promise<Buffer>,
     /**
      * Reads the bytes of a file of the current tenant as a stream, which fails at its end with a FileHashMismatchError
      * when the bytes do not match the SHA-256 they were stored with.

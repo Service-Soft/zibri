@@ -38,4 +38,10 @@ export type ApiKeyClientAuthentication = {
      * The certificate, PEM encoded.
      */
     certificate: string
+} | {
+    /**
+     * By nothing of its own: a key a person granted a client at the authorization endpoint, which the
+     * client reaches through the refresh tokens of the grant.
+     */
+    method: ApiKeyAuthenticationMethod.NONE
 };

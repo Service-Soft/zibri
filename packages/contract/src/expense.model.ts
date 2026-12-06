@@ -24,5 +24,10 @@ export type ExpenseModel = ExpenseDataModel & {
     /**
      * The id of the expense this one corrects, or null for none.
      */
-    correctsExpenseId?: string | null
+    correctsExpenseId?: string | null,
+    /**
+     * The id of the expense that corrects this one, or null while none does. An expense is corrected once.
+     */
+    // TODO 4.0: required. Optional so that an ExpenseModel a frontend builds itself for 3.3 still compiles
+    correctedByExpenseId?: string | null
 };

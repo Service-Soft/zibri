@@ -1,6 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises';
 
-import { FormData as UndiciFormData, fetch as undiciFetch } from 'undici';
+import { type Dispatcher, FormData as UndiciFormData, getGlobalDispatcher, fetch as undiciFetch } from 'undici';
 
 import { AlsUtilities } from '../context/als.utilities';
 import { Inject } from '../di/decorators/inject.decorator';
@@ -48,6 +48,12 @@ import { HttpClientResult } from './http-client-result.type';
 import { HttpClientError } from './http-client.error';
 import { HttpClientHeaderValue, HttpClientInterface, HttpOptionsInput, HttpClientRequestBody, HttpClientRequestBodyMimeType, HttpOptionsWithoutResponseBodyInput } from './http-client.interface';
 import { WebDavMethod } from './web-dav-method.enum';
+
+/**
+ * How long undici waits for the headers of an answer and between two pieces of its body, unless its dispatcher says
+ * otherwise: five minutes each.
+ */
+const UNDICI_DEFAULT_TIMEOUT_IN_MS: number = Ms.MINUTE * 5;
 
 /**
  * A request that is on its way, and the means to end the deadline it was sent under.
@@ -188,6 +194,22 @@ const retryableStatuses: number[] = [
  * accepting work. Neither can have charged a card.
  */
 const notYetProcessedStatuses: number[] = [HttpStatus.TOO_MANY_REQUESTS, HttpStatus.SERVICE_UNAVAILABLE];
+
+/**
+ * The codes of the errors a connection fails with before it is made: refused, a name that does not resolve, a host or
+ * network out of reach, and a connect that timed out.
+ *
+ * Nothing of a request is written before its connection is made, so a request failing with one of them was not sent.
+ * Every other error, such as a reset, may have come after it was written, and the server may have carried it out.
+ */
+const notConnectedErrorCodes: string[] = [
+    'ECONNREFUSED',
+    'ENOTFOUND',
+    'EAI_AGAIN',
+    'EHOSTUNREACH',
+    'ENETUNREACH',
+    'UND_ERR_CONNECT_TIMEOUT'
+];
 
 /**
  * Statuses that count toward opening the circuit of the origin that answered them.
@@ -617,8 +639,10 @@ export class HttpClient implements HttpClientInterface {
 
         // read once, because a request that is answered while this is retrying should stop retrying.
         // Not an option a call passes: a deadline is a fact about the request this runs inside, and
-        // asking every call site to thread it down is asking for the ones that forget
-        const requestSignal: AbortSignal | undefined = AlsUtilities.findCurrentRequestSignal();
+        // asking every call site to thread it down is asking for the ones that forget. The signal of
+        // the call is its own, such as of work that runs outside any request, and ends it as well
+        const requestSignals: AbortSignal[] = [AlsUtilities.findCurrentRequestSignal(), options?.signal].filter(s => s != undefined);
+        const requestSignal: AbortSignal | undefined = requestSignals.length > 1 ? AbortSignal.any(requestSignals) : requestSignals[0];
 
         const redirect: HttpClientRedirect = options?.redirect ?? this.clientOptions.redirect;
         const attempts: number = options?.attempts ?? 1;
@@ -990,13 +1014,13 @@ export class HttpClient implements HttpClientInterface {
      * {@link retryableStatuses} stops here. **Is repeating this request safe** - which depends on the
      * method, because a second `POST /payments` is a second payment.
      *
-     * A non-idempotent request is repeated in exactly one case: the server said it had not looked at
-     * it yet. A 429 counted the request and refused it, a 503 was not accepting work, and neither can
-     * have charged anything. A network error or a timeout is the opposite situation and is never
+     * A non-idempotent request is repeated in two cases: the server said it had not looked at it yet,
+     * or no connection to it was ever made. A 429 counted the request and refused it, a 503 was not
+     * accepting work, and neither can have charged anything; a connection that was refused, or to a
+     * name that did not resolve, carried nothing. Any other network error, or a timeout, is never
      * repeated for those methods - the request may well have arrived and been carried out, with only
-     * the answer lost, and there is no way from here to tell that from a request that never landed.
-     * Unless it carries an idempotency key: then the server answers a repeat like the first, and the
-     * request is as safe to repeat as a PUT.
+     * the answer lost. Unless it carries an idempotency key: then the server answers a repeat like the
+     * first, and the request is as safe to repeat as a PUT.
      * @param method - The method the request was sent with.
      * @param hasIdempotencyKey - Whether the request carries an idempotency key.
      * @param error - What the attempt failed with.
@@ -1013,7 +1037,9 @@ export class HttpClient implements HttpClientInterface {
         if (status != undefined && !retryableStatuses.includes(status)) {
             return undefined;
         }
-        const repeatable: boolean = hasIdempotencyKey || idempotentMethods.includes(method);
+        // a request that was never sent cannot have been carried out, whatever its method
+        const notSent: boolean = error instanceof HttpClientError && !error.mayHaveBeenSent;
+        const repeatable: boolean = hasIdempotencyKey || idempotentMethods.includes(method) || notSent;
         if (!repeatable && (status == undefined || !notYetProcessedStatuses.includes(status))) {
             return undefined;
         }
@@ -1097,7 +1123,21 @@ export class HttpClient implements HttpClientInterface {
                 Math.max(0, timeoutInMs - (Date.now() - startedAt)),
                 dispatcher,
                 requestSignal
-            );
+            ).catch((error: unknown) => {
+                // only the first hop: once a server answered with a redirect, the request reached it
+                if (redirects > 0 || !this.isNotConnected(error)) {
+                    throw error;
+                }
+                throw new HttpClientError(
+                    `Could not connect to send ${method} ${UrlUtilities.withoutQuery(url)}, so nothing was sent`,
+                    {
+                        responseData: undefined,
+                        requestData: { method, url, body: requestBody, headers: {} },
+                        mayHaveBeenSent: false
+                    },
+                    { cause: error }
+                );
+            });
             const location: string | undefined = redirectStatuses.includes(sent.response.status)
                 ? sent.response.headers.get(KnownHeader.LOCATION) ?? undefined
                 : undefined;
@@ -1135,6 +1175,27 @@ export class HttpClient implements HttpClientInterface {
             hopInit = this.resolveRedirectedInit(hopInit, sent.response.status, from, to);
             hopUrl = to.href;
         }
+    }
+
+    /**
+     * Whether a request failed before its connection was made, so that nothing of it was sent. Fetch wraps the error of
+     * the connection as its cause, and one to a name of several addresses holds the error of each.
+     * @param error - What the request failed with.
+     * @returns True when every connection it tried failed before it was made.
+     */
+    private isNotConnected(error: unknown): boolean {
+        // read by shape rather than by instanceof: the error of a socket is made by node, in a realm of its own where
+        // the code is run in a vm, such as by jest
+        if (typeof error !== 'object' || error == undefined) {
+            return false;
+        }
+        if ('code' in error && typeof error.code === 'string' && notConnectedErrorCodes.includes(error.code)) {
+            return true;
+        }
+        return 'errors' in error
+            && Array.isArray(error.errors)
+            ? error.errors.length > 0 && error.errors.every(inner => this.isNotConnected(inner))
+            : 'cause' in error && this.isNotConnected(error.cause);
     }
 
     /**
@@ -1283,10 +1344,13 @@ export class HttpClient implements HttpClientInterface {
             const sendable: DispatchedRequestInit = init.body instanceof HttpClientBufferedBody
                 ? { ...init, body: init.body.createStream(), duplex: 'half' }
                 : { ...init, body: init.body };
+            const sentOver: HttpClientDispatcher | undefined = timeoutInMs > UNDICI_DEFAULT_TIMEOUT_IN_MS
+                ? this.resolveDispatcherWithTimeout(dispatcher, timeoutInMs)
+                : dispatcher;
             // omitted entirely when there is none, so an unconfigured client sends exactly what a
             // plain fetch would
-            const request: DispatchedRequestInit = dispatcher
-                ? { ...sendable, signal, dispatcher }
+            const request: DispatchedRequestInit = sentOver
+                ? { ...sendable, signal, dispatcher: sentOver }
                 : { ...sendable, signal };
             return { response: await sendFetch(url, request), release };
         }
@@ -1294,6 +1358,28 @@ export class HttpClient implements HttpClientInterface {
             release();
             throw error;
         }
+    }
+
+    /**
+     * Resolves what a request with a timeout longer than undici's own is sent over: the dispatcher it would be sent
+     * over, dispatching it with the timeout as how long its headers and the pauses of its body may take.
+     * @param dispatcher - What the request would be sent over, or undefined for undici's default.
+     * @param timeoutInMs - How long the whole answer may take.
+     * @returns The dispatcher.
+     */
+    private resolveDispatcherWithTimeout(dispatcher: HttpClientDispatcher | undefined, timeoutInMs: number): HttpClientDispatcher {
+        // undici's headersTimeout and bodyTimeout, five minutes each on its global dispatcher and on an Agent that names
+        // neither, ended the request before its own timeout did. Both are taken from each dispatch, over those of the
+        // dispatcher. The deadline above still ends the request, these only no longer end it first.
+        // The one cast to undici's type: an HttpClientDispatcher is described without it, see its declaration, and
+        // every dispatcher undici takes dispatches this way
+        const inner: Pick<Dispatcher, 'dispatch'> = dispatcher ?? getGlobalDispatcher();
+        return {
+            dispatch: (options: Dispatcher.DispatchOptions, handler: Dispatcher.DispatchHandler): boolean => inner.dispatch(
+                { ...options, headersTimeout: timeoutInMs, bodyTimeout: timeoutInMs },
+                handler
+            )
+        };
     }
 
 }

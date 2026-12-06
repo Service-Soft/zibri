@@ -12,6 +12,7 @@ export type InvoiceItemModel = {
     /**
      * How many of the unit it is.
      */
+    // TODO 4.0: quantity, with amount of InvoiceItem
     amount: number,
     /**
      * The unit of the amount.

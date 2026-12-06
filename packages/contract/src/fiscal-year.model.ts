@@ -29,6 +29,11 @@ export type FiscalYearModel = {
      */
     conformances?: string[] | null,
     /**
+     * The names of the conformances that apply to the fiscal year beside those of `conformances`, or of the legal form,
+     * such as `ustg-small-business`, or null for none.
+     */
+    additionalConformances?: string[] | null,
+    /**
      * The average number of employees during the fiscal year, such as for the size class of a company, or null while
      * it is not known.
      */

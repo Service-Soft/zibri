@@ -32,13 +32,13 @@ import { PostgresSchema } from './postgres-schema.model';
 const ENTITIES: Newable<BaseEntity>[] = [JwtUser, ApiKey, ChainedAuditEntry, Invoice, NumberInvoices];
 
 /**
- * The columns 3.3 added to these entities, by entity.
+ * The columns 3.3 and 3.4 added to these entities, by entity.
  */
 const ADDED: ReadonlyMap<Newable<BaseEntity>, readonly string[]> = new Map<Newable<BaseEntity>, readonly string[]>([
     [JwtUser, ['locale', 'kind']],
     [ApiKey, ['userKind']],
     [ChainedAuditEntry, ['userKind', 'approvalRequestId']],
-    [Invoice, ['type', 'precedingInvoices', 'issuedAt']],
+    [Invoice, ['type', 'precedingInvoices', 'issuedAt', 'selfBilled']],
     [NumberInvoices, ['scope']]
 ]);
 
@@ -73,7 +73,7 @@ let dataSource: ExternalDataSource;
 
 /**
  * The columns a database holds of the tables of the entities, as postgres lists them: those of 3.2 alone, without
- * what 3.3 added.
+ * what 3.3 and 3.4 added.
  * @param schema - The schema of the entities.
  * @param tables - The entities whose tables the database holds, every one by default.
  * @returns The columns, as `table` and `name`.
@@ -90,7 +90,7 @@ beforeAll(() => {
 });
 
 describe('the columns a schema of 3.2 lacks', () => {
-    it('are exactly those 3.3 added, each with the statements that add it as the framework creates it', () => {
+    it('are exactly those 3.3 and 3.4 added, each with the statements that add it as the framework creates it', () => {
         const [schema, manager] = dataSource.resolveSchemaAndManager();
 
         const missing: MissingFrameworkColumn[] = manager.resolveMissingFrameworkColumnsIn(storedOfThreeTwo(schema));

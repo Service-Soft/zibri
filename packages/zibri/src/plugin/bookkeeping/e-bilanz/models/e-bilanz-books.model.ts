@@ -25,6 +25,12 @@ export type EBilanzBooks = {
     // eslint-disable-next-line jsdoc/require-jsdoc
     readonly previousFiscalYear: { readonly start: Date, readonly end: Date } | undefined,
     /**
+     * The legal form of the history of the bookkeeping settings on the last day of the fiscal year, which the E-Bilanz
+     * states, or undefined for none.
+     */
+    // TODO 4.0: required. Optional so that books built by hand for 3.3, such as in the test of an adapter, still compile
+    readonly legalForm?: string | undefined,
+    /**
      * The company of the bookkeeping settings, or undefined for none. It states what the GCD module asks of it once it
      * is a `GermanBookkeepingCompany`.
      */

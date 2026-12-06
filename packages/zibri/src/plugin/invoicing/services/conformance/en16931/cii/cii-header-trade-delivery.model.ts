@@ -10,9 +10,9 @@ import { CiiSupplyChainEvent } from './cii-supply-chain-event.model';
 @XmlNamespace(CiiNamespace.RAM)
 export class CiiHeaderTradeDelivery {
     /**
-     * When the delivery happened.
+     * When the delivery happened (BT-72). None for an invoice of a period.
      */
     @XmlElement('ActualDeliverySupplyChainEvent')
-    @Property.object({ cls: () => CiiSupplyChainEvent })
-    event!: CiiSupplyChainEvent;
+    @Property.object({ cls: () => CiiSupplyChainEvent, required: false })
+    event?: CiiSupplyChainEvent;
 }

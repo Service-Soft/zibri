@@ -34,6 +34,12 @@ export class InvoiceAddress {
     @Property.object({ cls: () => ElectronicAddress, required: false })
     electronicAddress?: ElectronicAddress | null;
     /**
+     * The phone number of the customer. Stated with their email as whom to contact at the seller of a self-billed
+     * invoice, which an XRechnung requires.
+     */
+    @Property.string({ required: false })
+    phone?: string | null;
+    /**
      * The street of the address.
      */
     @Property.string()
@@ -69,4 +75,24 @@ export class InvoiceAddress {
      */
     @Property.string({ required: false })
     companyName?: string | null;
+    /**
+     * The VAT number of the customer, such as `DE123456789`. Stated as the seller's of a self-billed invoice.
+     */
+    @Property.string({ required: false })
+    vatNumber?: string | null;
+    /**
+     * The tax number of the customer. Stated as the seller's of a self-billed invoice without a `vatNumber`.
+     */
+    @Property.string({ required: false })
+    taxNumber?: string | null;
+    /**
+     * The IBAN of the customer, which a self-billed invoice is paid to.
+     */
+    @Property.string({ required: false })
+    iban?: string | null;
+    /**
+     * The BIC of the customer's bank.
+     */
+    @Property.string({ required: false })
+    bic?: string | null;
 }

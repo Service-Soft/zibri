@@ -146,6 +146,32 @@ export abstract class BookkeepingStatementUtilities {
     }
 
     /**
+     * Resolves a position of a shortened structure that keeps a position of a full one whole: it and every position
+     * below it, each the sum of the full position of the same id, but those replaced.
+     * @param full - The full structure.
+     * @param id - The id of the position of the full structure.
+     * @param replaced - The positions of the shortened structure in place of the full ones of the same id, with what
+     * is below them.
+     * @returns The position.
+     * @throws An InternalError when the full structure has no such position.
+     */
+    static resolveRolledUpTree(
+        full: BookkeepingStatementStructure,
+        id: string,
+        replaced: readonly BookkeepingStatementPositionDefinition[] = []
+    ): BookkeepingStatementPositionDefinition {
+        const replacement: BookkeepingStatementPositionDefinition | undefined = replaced.find(position => position.id === id);
+        if (replacement != undefined) {
+            return replacement;
+        }
+        const below: readonly BookkeepingStatementPositionDefinition[] | undefined = this.resolvePositionEntries(full)
+            .get(id)?.definition.positions;
+        return below == undefined || below.length === 0
+            ? this.resolveRolledUpPosition(full, id)
+            : this.resolveRolledUpPosition(full, id, below.map(position => this.resolveRolledUpTree(full, position.id, replaced)));
+    }
+
+    /**
      * Validates that structures hold together: unique ids, sums of positions that exist without a cycle, a shortened
      * structure rolling up from a full one of its type, a result position that exists, and the positions accounts
      * are mapped to unique among the full structures.

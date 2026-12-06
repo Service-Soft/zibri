@@ -1,25 +1,22 @@
-import { DataSourceInterface, inject, Newable, PasswordCredentials, PasswordCredentialsCreateData, Repository, repositoryTokenFor, RoleCreateData, TenantServiceInterface, Transaction, ZIBRI_DI_TOKENS } from 'zibri';
+import { DataSourceInterface, inject, LoggerInterface, Newable, PasswordCredentials, PasswordCredentialsCreateData, Repository, repositoryTokenFor, RoleCreateData, TenantServiceInterface, Transaction, ZIBRI_DI_TOKENS } from 'zibri';
 
-import { logger } from '.';
 import { env } from './env';
-import { Permissions, PlatformPermissions, PlatformRoles, Role, Roles, Tenant, User } from './models';
+import { PlatformRoles, Role, Roles, Tenant, User } from './models';
 import { MembershipRepository, RoleRepository, UserRepository } from './repositories';
 
-// the roles the application starts with. Administrators create more, and change these, at runtime
+// the roles the application starts with. Administrators create more, and change these, at runtime. The admins carry
+// every permission of their level by the wildcard, so a permission a release declares reaches them without a change
+// of their rows
 const defaultRoles: RoleCreateData<Role>[] = [
     { name: PlatformRoles.USER, level: 'platform', permissions: [], description: 'Everybody with an account' },
-    {
-        name: PlatformRoles.ADMIN,
-        level: 'platform',
-        permissions: Object.values(PlatformPermissions),
-        description: 'Administers the application'
-    },
+    { name: PlatformRoles.ADMIN, level: 'platform', permissions: ['*'], description: 'Administers the application' },
     { name: Roles.USER, level: 'tenant', permissions: [], description: 'Everybody in a tenant' },
-    { name: Roles.ADMIN, level: 'tenant', permissions: Object.values(Permissions), description: 'Administers a tenant' }
+    { name: Roles.ADMIN, level: 'tenant', permissions: ['*'], description: 'Administers a tenant' }
 ];
 
 export async function createDefaultData(dataSourceClass: Newable<DataSourceInterface>): Promise<void> {
     const dataSource: DataSourceInterface = inject(dataSourceClass);
+    const logger: LoggerInterface = inject(ZIBRI_DI_TOKENS.LOGGER);
     logger.info('Creates default data if missing');
 
     // one transaction, so that a start failing halfway leaves nothing behind for the next one to trip over
@@ -43,7 +40,7 @@ async function createDefaultRoles(transaction: Transaction): Promise<void> {
     if (!missing.length) {
         return;
     }
-    logger.info('  - default roles');
+    inject(ZIBRI_DI_TOKENS.LOGGER).info('  - default roles');
     await roleRepository.createAll(missing, { transaction });
 }
 
@@ -59,7 +56,7 @@ async function createDefaultAdmin(transaction: Transaction): Promise<void> {
         return;
     }
 
-    logger.info('  - default admin');
+    inject(ZIBRI_DI_TOKENS.LOGGER).info('  - default admin');
     const user: User = await userRepository.create({ name: 'root', email, roles: [PlatformRoles.ADMIN] }, { transaction });
     await credentialsRepository.create(
         { password: env.defaultAdmin.password, userId: user.id },
@@ -77,5 +74,5 @@ async function createDefaultTenant(admin: User, transaction: Transaction): Promi
     await tenantService.runAs(tenant.id, async () => {
         await inject(MembershipRepository).create({ userId: admin.id, roles: [Roles.ADMIN] }, { transaction });
     });
-    logger.info(`  - default tenant ${tenant.id}, administered by the default admin`);
+    inject(ZIBRI_DI_TOKENS.LOGGER).info(`  - default tenant ${tenant.id}, administered by the default admin`);
 }

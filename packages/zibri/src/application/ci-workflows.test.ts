@@ -1190,6 +1190,21 @@ describe('the check of the E-Bilanz taxonomies', () => {
         expect(built).toBeLessThan(checked);
     });
 
+    // the check read the taxonomies from the main entry point after they moved to the one of the bookkeeping plugin,
+    // and failed every week until somebody read its log. Reads the build, as the workflow does: CI builds before it
+    // tests, and locally this needs `npm run build:cjs -w zibri`
+    it('reads the versions shipped from the entry point the built package exports them from', () => {
+        const res: { version: string, mandatoryFrom: string }[] = inResolverProcess(`
+            const { readShippedTaxonomies } = await import('${pathToFileURL(scriptPath).href}');
+            console.log(JSON.stringify(readShippedTaxonomies()));
+        `);
+
+        expect(res.map(t => t.version)).toEqual(expect.arrayContaining(['6.9', '6.10']));
+        for (const taxonomy of res) {
+            expect(taxonomy.mandatoryFrom).toMatch(/^\d{4}-01-01$/);
+        }
+    });
+
     it('reads the versions published from the pages of XBRL Deutschland', () => {
         const res: { pages: string[], versions: unknown[] } = inResolverProcess(`
             const { parseTaxonomyPages, parsePublishedVersions } = await import('${pathToFileURL(scriptPath).href}');

@@ -8,8 +8,11 @@ import { StartedTestServer, startTestServer } from '../../__testing__/test-serve
 import { defineProvider, DiProvider } from '../../di/models/di-provider.model';
 import { BaseEntity } from '../../entity/base-entity.model';
 import { FsFileStore } from '../../file/stores/fs.file-store';
+import { FileMirrorRequest } from '../../file-mirror/file-mirror-request.model';
+import { MirroredFile } from '../../file-mirror/mirrored-file.model';
 import { Newable } from '../../types/newable.type';
 import { FsUtilities } from '../../utilities/fs.utilities';
+import { TenantWebDavConnection } from '../../web-dav/tenant-web-dav-connection.model';
 import { invoiceArchiveTestEntities,
     invoiceArchiveTestProviders,
     InvoiceDocumentsFileStore,
@@ -17,6 +20,7 @@ import { invoiceArchiveTestEntities,
 import { ZibriInvoicingPlugin } from './invoicing.plugin';
 import { ZIBRI_INVOICING_PLUGIN_DI_TOKENS } from './invoicing.tokens';
 import { InvoiceDocument } from './models/invoice-document.model';
+import { InvoiceMirror } from './models/invoice-mirror.model';
 
 // a file of its own, as each case starts an application that refuses to start. In memory, as nothing here depends on
 // where the rows are stored
@@ -73,5 +77,15 @@ describe('archiving the documents of issued invoices', () => {
     it('starts with all of it, and without any of it', async () => {
         await start(invoiceArchiveTestEntities, invoiceArchiveTestProviders, [InvoiceDocumentsFileStore]);
         await start(invoiceArchiveTestEntities.filter(e => e !== InvoiceDocument), invoiceArchiveTestProviders.slice(1), []);
+    }, TestTimeouts.inMemory.start);
+});
+
+describe('mirroring the pdfs of issued invoices', () => {
+    it('refuses to start with InvoiceMirror and without the files the file mirror queues, and starts with them', async () => {
+        const mirror: Newable<BaseEntity>[] = [InvoiceMirror, MirroredFile, TenantWebDavConnection];
+
+        await expect(start([...invoiceArchiveTestEntities, ...mirror], invoiceArchiveTestProviders, [InvoiceDocumentsFileStore]))
+            .rejects.toThrow('FileMirrorRequest');
+        await start([...invoiceArchiveTestEntities, ...mirror, FileMirrorRequest], invoiceArchiveTestProviders, [InvoiceDocumentsFileStore]);
     }, TestTimeouts.inMemory.start);
 });

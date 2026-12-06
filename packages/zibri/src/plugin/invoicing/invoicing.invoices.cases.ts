@@ -43,6 +43,16 @@ export const invoiceListTestEntities: Newable<BaseEntity>[] = [Invoice, NumberIn
 const PAID: Map<string, BigNumber> = new Map();
 
 /**
+ * Records what a payment of the cases paid of an invoice, which the payment source of {@link invoiceListTestProviders}
+ * answers.
+ * @param invoiceId - The id of the invoice.
+ * @param amount - What is paid of it.
+ */
+export function recordTestPayment(invoiceId: string, amount: BigNumber): void {
+    PAID.set(invoiceId, amount);
+}
+
+/**
  * The payments an application records itself, such as those of a shop, as a payment source of the invoices.
  */
 class RecordedPaymentSource implements InvoicePaymentSourceInterface {
@@ -196,6 +206,21 @@ export function describeInvoiceList(dataSourceName: string): void {
                 .toEqual(['2026-SIEMEN-0001', 'TEMP-2026-SIEMEN-0002']);
             const second: PaginationResult<Invoice> = await findInvoices(tenantId, { type: InvoiceType.INVOICE }, 2, 1);
             expect([second.totalAmount, second.items.map(i => i.number)]).toEqual([2, ['2026-SIEMEN-0001']]);
+        });
+
+        it('narrows to the invoices of a recipient, with the credit notes of them', async () => {
+            const tenantId: string = UUIDUtilities.generate();
+            const cancelled: Invoice = await createInvoice(tenantId, '2026-SIEMEN-0001', '2026-03-01', { recipientId: 'siemens' });
+            await createInvoice(tenantId, 'TEMP-2026-SIEMEN-0002', '2026-03-02', { recipientId: 'siemens', issuedAt: null });
+            await createInvoice(tenantId, '2026-MUSTER-0001', '2026-03-03', { recipientId: 'mustermann', customerAddressData: mustermann });
+            // imported from another program, of no recipient the application keeps
+            await createInvoice(tenantId, '2021-SIEMEN-0001', '2021-03-01');
+            await inTenant(tenantId, async () => await cancellations().cancelInvoice(cancelled.id));
+
+            expect((await findNumbers(tenantId, { recipientId: 'siemens' })).sort())
+                .toEqual(['2026-SIEMEN-0001', '2026-SIEMEN-0001-C1', 'TEMP-2026-SIEMEN-0002']);
+            expect(await findNumbers(tenantId, { recipientId: 'siemens', issued: false })).toEqual(['TEMP-2026-SIEMEN-0002']);
+            expect(await findNumbers(tenantId, { recipientId: 'mustermann' })).toEqual(['2026-MUSTER-0001']);
         });
 
         it('narrows to the invoices with something left to pay, or with nothing, after their credit notes and payments', async () => {

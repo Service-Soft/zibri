@@ -25,9 +25,11 @@ import { type CompanyInfo } from './models/company-info.model';
 import { type InvoiceArchiveOptions } from './models/invoice-archive-options.model';
 import { type InvoiceDocument } from './models/invoice-document.model';
 import { InvoiceType } from './models/invoice-type.enum';
+import { InvoiceWithTotals } from './models/invoice-with-totals.model';
 import { Invoice } from './models/invoice.model';
 import { ZibriInvoicingPermissions, ZibriInvoicingPlatformPermissions } from './models/zibri-invoicing-permissions.model';
 import { type InvoiceConformance } from './services/conformance/invoice-conformance-service.interface';
+import { type InvoiceCalcServiceInterface } from './services/invoice-calc-service.interface';
 import { type InvoiceDocumentServiceInterface } from './services/invoice-document-service.interface';
 import { type InvoiceServiceInterface } from './services/invoice-service.interface';
 
@@ -88,7 +90,7 @@ export class InvoicingController {
     }
 
     @Auth.hasAnyLevelPermission(READ)
-    @Response.paginated(Invoice)
+    @Response.paginated(InvoiceWithTotals)
     @Get('/invoices')
     async findInvoices(
         @Param.query('page', { type: 'number', format: 'integer', min: 1 })
@@ -99,6 +101,8 @@ export class InvoicingController {
         search: string | undefined,
         @Param.query('issued', { type: 'boolean', required: false })
         issued: boolean | undefined,
+        @Param.query('recipientId', { type: 'string', required: false })
+        recipientId: string | undefined,
         @Param.query('type', { type: 'string', enum: InvoiceType, required: false })
         type: InvoiceType | undefined,
         @Param.query('open', { type: 'boolean', required: false })
@@ -107,7 +111,7 @@ export class InvoicingController {
         tenantId: string | undefined,
         @CurrentUser()
         user: CurrentUser
-    ): Promise<PaginationResult<Invoice>> {
+    ): Promise<PaginationResult<InvoiceWithTotals>> {
         return await this.runInTenantOf(
             user,
             // eslint-disable-next-line typescript/require-await
@@ -117,20 +121,46 @@ export class InvoicingController {
                 }
                 return tenantId;
             },
-            async () => await this.invoiceService.findInvoices(page, limit, { search, issued, type, open })
+            async () => {
+                const found: PaginationResult<Invoice>
+                    = await this.invoiceService.findInvoices(page, limit, { search, recipientId, issued, type, open });
+                return { ...found, items: await Promise.all(found.items.map(async invoice => await this.resolveWithTotals(invoice))) };
+            }
         );
     }
 
     @Auth.hasAnyLevelPermission(READ)
-    @Response.object(Invoice)
+    @Response.object(InvoiceWithTotals)
     @Get('/invoices/:id')
     async findInvoice(
         @Param.path('id', { type: 'string', format: 'uuid' })
         id: string,
         @CurrentUser()
         user: CurrentUser
-    ): Promise<Invoice> {
-        return await this.runInTenantOfInvoice(user, id, async () => await this.invoiceRepository.findById(id));
+    ): Promise<InvoiceWithTotals> {
+        return await this.runInTenantOfInvoice(
+            user,
+            id,
+            async () => await this.resolveWithTotals(await this.invoiceRepository.findById(id))
+        );
+    }
+
+    /**
+     * Resolves what an invoice totals, by the calc service its pdf is rendered with, which the routes reading it answer.
+     * @param invoice - The invoice.
+     * @returns The invoice with its totals.
+     */
+    protected async resolveWithTotals(invoice: Invoice): Promise<InvoiceWithTotals> {
+        const calc: InvoiceCalcServiceInterface<Invoice>
+            = inject<InvoiceCalcServiceInterface<Invoice>>(ZIBRI_INVOICING_PLUGIN_DI_TOKENS.INVOICE_CALC_SERVICE);
+        return {
+            ...invoice,
+            totals: {
+                totalBeforeTax: await calc.getTotalBeforeTax(invoice),
+                totalTax: await calc.getTotalTax(invoice),
+                totalAfterTax: await calc.getTotalAfterTax(invoice)
+            }
+        };
     }
 
     @Auth.hasAnyLevelPermission(READ)

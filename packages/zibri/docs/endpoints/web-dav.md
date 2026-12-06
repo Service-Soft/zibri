@@ -28,6 +28,7 @@ WebDAV is the protocol Nextcloud, ownCloud and many other self-hosted storages s
 | `TenantWebDavConnectionTest` | type | What `validateConnection` tests: the `kind`, `url`, `username` and `password` of a connection |
 | `WebDavTenantConnectionOptions` | type | What the connections of tenants may reach: `allowedHosts` and `allowPrivateNetworks` |
 | `ZIBRI_DI_TOKENS.WEB_DAV_TENANT_CONNECTION_OPTIONS` | DI token | The `WebDavTenantConnectionOptions`. Defaults to any public host, over https |
+| `WebDavRouteErrorUtilities` | class | Answers what a WebDAV server refused in a route of yours: `resolveRouteError` makes a `404`, `400` or `503` of it |
 | `WebDavRequestOptions` | type | What every request of a client is sent with, for a [class building on it](#building-on-the-client) |
 | `TenantWebDavConnectionController` | class | The routes a tenant [manages its connections](#letting-tenants-manage-their-connections) with, which your controller extends |
 | `TenantWebDavConnectionServiceInterface`, `TenantWebDavConnectionService` | interface, class | Lists, adds, changes and deletes the connections of the tenant, and tests one with `validateConnection`. Replaceable through `ZIBRI_DI_TOKENS.TENANT_WEB_DAV_CONNECTION_SERVICE` |
@@ -185,6 +186,8 @@ A request the server refuses throws an error of the status it answered with. Eac
 
 Any other status, such as a `401` for a wrong password or a `507` for a full storage, throws the `HttpClientError` itself.
 
+In a route of yours, `WebDavRouteErrorUtilities.resolveRouteError(error)` turns such an error into one the caller can act on: a `404` for a path that holds nothing, a `400` for a path the user of the connection may not reach or another refused request, and a `503` for a server that cannot be reached or answers with a `5xx`. Any other error comes back as it is.
+
 A server answering a folder or a move with another status, such as Apache with a `403` for a folder that exists or a `500` for a move into a folder that does not exist, is answered by what it holds: the client reads the path once more, and throws the error of the table for what it finds. A put answered with a `404`, as Nextcloud answers one into a folder that does not exist, throws a `WebDavConflictError` too.
 
 A put, a move, a delete or a folder the server answers as locked with a `423`, as Nextcloud does while another request writes in the same folder, is tried again for about a second and a half, a put under its condition included, before the `423` is thrown. `NextcloudClient` also tries a move again that Nextcloud answers with a `500` naming its `LockedException`, as it answers a move into a folder another request holds.
@@ -259,7 +262,7 @@ export const Permissions: DefinedPermissions<typeof PERMISSIONS> = definePermiss
 A connection is tested with a `PROPFIND` of its folder, at most 15 seconds long, before it is stored. A url that is no https url, a url of a Nextcloud that is not below `/remote.php/dav/`, a host that may not be reached, a username or password the server refuses, and a url where the server has no folder are each refused with a `400` that says which. A name another connection of the tenant has is refused with a `409`.
 
 ## Keeping a connection that is in use
-A connection a feature uses, such as the calendar of a project, is not deleted: `DELETE /:connectionId` is refused with a `409`, whose paragraphs name each use. The [projects plugin](../plugins/projects-plugin.md#writing-due-dates-into-a-calendar) keeps a connection while a working calendar names it, and a [backup transport of the tenant](../data/backup.md#letting-a-tenant-back-up-to-its-webdav-server) while it is kept through it.
+A connection a feature uses, such as the calendar of a project, is not deleted: `DELETE /:connectionId` is refused with a `409`, whose paragraphs name each use. The [projects plugin](../plugins/projects-plugin.md#writing-due-dates-into-a-calendar) keeps a connection while a working calendar names it, the [invoicing plugin](../plugins/invoicing-plugin.md#mirroring-issued-invoices) while the pdfs of the issued invoices are mirrored through it, and a [backup transport of the tenant](../data/backup.md#letting-a-tenant-back-up-to-its-webdav-server) while it is kept through it.
 
 Events written through a connection keep no connection, and neither do files mirrored through it. Deleting it removes their links, the [mirrored files](./file-mirror.md#deleting-a-connection) and the files queued to mirror in the same transaction, and the events and files stay on the server: a connection whose server is gone for good can be deleted all the same.
 

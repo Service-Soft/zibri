@@ -31,6 +31,8 @@ export const SKR04_CLASS_4_ACCOUNTS: ChartOfAccountsRow[] = [
     ['4165', 'Steuerfreie Umsätze ohne Vorsteuerabzug, Teil des Gesamtumsatzes', REVENUE, 'income-statement.1'],
     ['4180', 'Erlöse, versteuert nach den Durchschnittssätzen des § 24 UStG', REVENUE, 'income-statement.1'],
     ['4184', 'Erlöse eines Kleinunternehmers nach § 19 Abs. 1 UStG, steuerfrei', REVENUE, 'income-statement.1'],
+    // the account of before the Jahressteuergesetz 2024, which DATEV keeps for the years until 2024
+    ['4185', 'Erlöse als Kleinunternehmer nach § 19 Abs. 1 UStG a. F.', REVENUE, 'income-statement.1'],
 
     // taxable revenue
     ['4200', 'Erlöse', REVENUE, 'income-statement.1'],

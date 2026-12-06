@@ -10,6 +10,7 @@ import { ZIBRI_DI_TOKENS } from '../../di/default/zibri-di-tokens.default';
 import { inject } from '../../di/inject.function';
 import { InternalError } from '../../error-handling/internal-error.model';
 import { AfterAppInit } from '../../global/after-app-init.interface';
+import { GlobalRegistry } from '../../global/global-registry';
 import { OnAppInit } from '../../global/on-app-init.interface';
 import { HttpMethod } from '../../http/http-method.enum';
 import { HttpClientInterface } from '../../http-client/http-client.interface';
@@ -19,6 +20,8 @@ import { AuditAction, AuditOutcome, AuditReason } from '../../logging/audit-even
 import { AuditUtilities } from '../../logging/audit.utilities';
 import { type LoggerInterface } from '../../logging/logger.interface';
 import { Ms } from '../../utilities/ms';
+import { UrlUtilities } from '../../utilities/url.utilities';
+import { validateEntitiesRegistered } from '../../utilities/validate-entities-registered.function';
 import { type AuthServiceInterface } from '../auth-service.interface';
 import { type CurrentUser } from '../decorators/current-user.decorator';
 import { type DpopServiceInterface } from '../dpop/dpop-service.interface';
@@ -41,6 +44,11 @@ import { JwtUtilities } from '../strategies/jwt/jwt.utilities';
 import { isTokenIntrospectingAuthStrategy, TokenIntrospectingAuthStrategyInterface } from '../strategies/token-introspecting-auth-strategy.interface';
 import { UserKindUtilities } from '../user/user-kind.utilities';
 import { type UserServiceInterface } from '../user/user-service.interface';
+import { AuthorizationCodeOptions } from './authorization-code/authorization-code-options.model';
+import { AuthorizationCodeServiceInterface, RedeemedAuthorizationGrant } from './authorization-code/authorization-code-service.interface';
+import { OAuth2AuthorizationRequest } from './authorization-code/oauth2-authorization-request.model';
+import { OAuth2RefreshToken } from './authorization-code/oauth2-refresh-token.model';
+import { ProtectedResourceMetadata } from './authorization-code/protected-resource-metadata.model';
 import { AuthorizationServerControllerClass } from './authorization-server-controller-class.type';
 import { AuthorizationServerControllerOptions } from './authorization-server-controller-options.model';
 import { isAuthorizationServerControllerClass } from './authorization-server-controller.model';
@@ -57,9 +65,19 @@ import { TokenRequest } from './token-request.model';
 import { TokenResponse } from './token-response.model';
 
 /**
- * The only grant the token endpoint issues tokens for.
+ * The grant of a client exchanging its own credentials.
  */
 const CLIENT_CREDENTIALS_GRANT: string = 'client_credentials';
+
+/**
+ * The grant of a client exchanging an authorization code a person had it handed (RFC 6749, 4.1).
+ */
+const AUTHORIZATION_CODE_GRANT: string = 'authorization_code';
+
+/**
+ * The grant of a client exchanging a refresh token (RFC 6749, 6).
+ */
+const REFRESH_TOKEN_GRANT: string = 'refresh_token';
 
 /**
  * The kind of a jwt a client signed to authenticate itself (RFC 7523, 2.2).
@@ -229,6 +247,36 @@ export class AuthorizationServerService implements AuthorizationServerServiceInt
                 this.authService.resolveStrategies(isClientCertificateAuthStrategy).length > 0
             )
         });
+        if (controller.authorizationServerOptions.authorizationCode != undefined) {
+            this.registerProtectedResourceMetadata(controller);
+        }
+    }
+
+    /**
+     * Publishes what the application is as a protected resource, at `/.well-known/oauth-protected-resource`, and has
+     * every `401` it answers point there, so that a client sent away for want of a token finds where to get one
+     * (RFC 9728, 5.1), as the clients of MCP do.
+     * @param controller - The authorization server.
+     */
+    private registerProtectedResourceMetadata(controller: AuthorizationServerControllerClass): void {
+        const issuer: string = controller.resolveEndpoint().issuer;
+        this.logger.info('registers the metadata of the protected resource at /.well-known/oauth-protected-resource');
+        inject(ZIBRI_DI_TOKENS.ROUTER).registerRoute({
+            httpMethod: HttpMethod.GET,
+            route: '/.well-known/oauth-protected-resource',
+            versions: 'all',
+            openApi: { useInOpenApi: false },
+            // public, like the metadata of the authorization server
+            auth: { skip: true },
+            handler: (): ProtectedResourceMetadata => ({
+                // the application as a whole, which the tokens are issued for unless a client asks for another service
+                resource: issuer,
+                authorization_servers: [issuer],
+                bearer_methods_supported: ['header'],
+                resource_name: GlobalRegistry.getAppData('name')
+            })
+        });
+        GlobalRegistry.setProtectedResourceMetadataUrl(`${issuer}/.well-known/oauth-protected-resource`);
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
@@ -245,6 +293,12 @@ export class AuthorizationServerService implements AuthorizationServerServiceInt
         request: TokenRequest,
         authorization: string | undefined
     ): Promise<TokenResponse> {
+        if (
+            endpoint.authorizationCode != undefined
+            && (request.grant_type === AUTHORIZATION_CODE_GRANT || request.grant_type === REFRESH_TOKEN_GRANT)
+        ) {
+            return await this.issueGrantedToken(endpoint, request, authorization);
+        }
         let presented: PresentedClient | undefined;
         try {
             presented = this.findPresentedClient(request, authorization);
@@ -254,7 +308,9 @@ export class AuthorizationServerService implements AuthorizationServerServiceInt
             if (request.grant_type !== CLIENT_CREDENTIALS_GRANT) {
                 throw new OAuth2Error(
                     OAuth2ErrorCode.UNSUPPORTED_GRANT_TYPE,
-                    $ts`Tokens are issued for the client_credentials grant only.`
+                    endpoint.authorizationCode == undefined
+                        ? $ts`Tokens are issued for the client_credentials grant only.`
+                        : $ts`Tokens are issued for the client_credentials, authorization_code and refresh_token grants only.`
                 );
             }
             if (presented == undefined) {
@@ -262,30 +318,7 @@ export class AuthorizationServerService implements AuthorizationServerServiceInt
             }
             const client: AuthenticatedClient = await this.resolveClient(endpoint, presented, `${endpoint.url}/token`);
             const dpopKeyThumbprint: string | undefined = await this.resolveDpopKeyThumbprint(client);
-            const permissions: string[] = await this.resolveGrantedPermissions(client, request.scope);
-            const issued: IssuedClientAccessToken = await this.resolveIssuingStrategy().issueClientAccessToken(client.user, {
-                clientId: client.apiKey.id,
-                permissions,
-                tenantId: client.apiKey.tenantId ?? undefined,
-                audience: this.resolveAudience(endpoint, request.resource),
-                certificateThumbprint: client.certificateThumbprint,
-                dpopKeyThumbprint,
-                expiresInMs: endpoint.accessTokenExpiresInMs
-            });
-            this.auditService.record({
-                action: AuditAction.TOKEN_ISSUED,
-                outcome: AuditOutcome.SUCCESS,
-                subject: client.apiKey.id,
-                userId: client.user.id,
-                userKind: UserKindUtilities.getKind(client.user)
-            });
-            return {
-                access_token: issued.value,
-                // the scheme a request sends it with (RFC 9449, 5)
-                token_type: dpopKeyThumbprint == undefined ? 'Bearer' : 'DPoP',
-                expires_in: Math.floor(issued.expiresInMs / Ms.SECOND),
-                scope: permissions.join(' ')
-            };
+            return await this.issueClientToken(endpoint, client, request.scope, request.resource, dpopKeyThumbprint);
         }
         catch (error) {
             this.auditService.record({
@@ -296,6 +329,101 @@ export class AuthorizationServerService implements AuthorizationServerServiceInt
             });
             throw error;
         }
+    }
+
+    /**
+     * Issues an access token and a refresh token for a grant a person consented to: for an authorization code, or a
+     * refresh token of the grant.
+     * @param endpoint - Where the routes answer.
+     * @param request - What the client sent.
+     * @param authorization - The authorization header of the request.
+     * @returns The tokens.
+     * @throws An OAuth2Error saying why when they are not issued.
+     */
+    private async issueGrantedToken(
+        endpoint: AuthorizationServerEndpoint,
+        request: TokenRequest,
+        authorization: string | undefined
+    ): Promise<TokenResponse> {
+        try {
+            // a client of the grant holds no secret, and proves itself by the code and its verifier, or by the refresh
+            // token it was handed (OAuth 2.1, 2.1)
+            if (authorization != undefined || request.client_secret != undefined || request.client_assertion != undefined) {
+                throw new OAuth2Error(
+                    OAuth2ErrorCode.INVALID_CLIENT,
+                    $ts`A client of the authorization code grant authenticates with nothing but its tokens.`
+                );
+            }
+            const codeService: AuthorizationCodeServiceInterface = inject(ZIBRI_DI_TOKENS.AUTHORIZATION_CODE_SERVICE);
+            const redeemed: RedeemedAuthorizationGrant = request.grant_type === AUTHORIZATION_CODE_GRANT
+                ? await codeService.redeemCode(endpoint, request)
+                : await codeService.redeemRefreshToken(endpoint, request);
+            const user: BaseUser<string> | undefined = await this.userService.findById(redeemed.apiKey.userId, { required: false });
+            if (user == undefined || user.deactivatedAt != undefined) {
+                throw new OAuth2Error(OAuth2ErrorCode.INVALID_GRANT, $ts`The user the grant acts as is gone or deactivated.`);
+            }
+            await this.apiKeyService.recordUse(redeemed.apiKey);
+            const response: TokenResponse = await this.issueClientToken(
+                endpoint,
+                { apiKey: redeemed.apiKey, user, certificateThumbprint: undefined },
+                request.scope,
+                redeemed.resource,
+                undefined
+            );
+            return { ...response, refresh_token: redeemed.refreshToken };
+        }
+        catch (error) {
+            this.auditService.record({
+                action: AuditAction.TOKEN_ISSUED,
+                outcome: AuditOutcome.FAILURE,
+                reason: AuditUtilities.resolveReason(error),
+                subject: request.client_id
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Issues an access token to a client that proved itself.
+     * @param endpoint - Where the routes answer.
+     * @param client - The client.
+     * @param scope - The permissions it asks for, separated by spaces.
+     * @param resource - Who it asks the token to be for.
+     * @param dpopKeyThumbprint - The DPoP key the token is bound to, if any.
+     * @returns The token.
+     * @throws An OAuth2Error `invalid_scope` or `invalid_target` for what the client may not ask for.
+     */
+    private async issueClientToken(
+        endpoint: AuthorizationServerEndpoint,
+        client: AuthenticatedClient,
+        scope: string | undefined,
+        resource: string[] | undefined,
+        dpopKeyThumbprint: string | undefined
+    ): Promise<TokenResponse> {
+        const permissions: string[] = await this.resolveGrantedPermissions(client, scope);
+        const issued: IssuedClientAccessToken = await this.resolveIssuingStrategy().issueClientAccessToken(client.user, {
+            clientId: client.apiKey.id,
+            permissions,
+            tenantId: client.apiKey.tenantId ?? undefined,
+            audience: this.resolveAudience(endpoint, resource),
+            certificateThumbprint: client.certificateThumbprint,
+            dpopKeyThumbprint,
+            expiresInMs: endpoint.accessTokenExpiresInMs
+        });
+        this.auditService.record({
+            action: AuditAction.TOKEN_ISSUED,
+            outcome: AuditOutcome.SUCCESS,
+            subject: client.apiKey.id,
+            userId: client.user.id,
+            userKind: UserKindUtilities.getKind(client.user)
+        });
+        return {
+            access_token: issued.value,
+            // the scheme a request sends it with (RFC 9449, 5)
+            token_type: dpopKeyThumbprint == undefined ? 'Bearer' : 'DPoP',
+            expires_in: Math.floor(issued.expiresInMs / Ms.SECOND),
+            scope: permissions.join(' ')
+        };
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
@@ -402,6 +530,47 @@ export class AuthorizationServerService implements AuthorizationServerServiceInt
                     );
                 }
             }
+            if (options.authorizationCode != undefined) {
+                this.validateAuthorizationCodeSetup(app, options.authorizationCode);
+            }
+        }
+    }
+
+    /**
+     * Refuses an authorization code grant that cannot work, or would let in clients nobody named.
+     * @param app - The application.
+     * @param options - What the grant allows.
+     * @throws An InternalError naming what is wrong.
+     */
+    private validateAuthorizationCodeSetup(app: ZibriApplication, options: AuthorizationCodeOptions): void {
+        validateEntitiesRegistered(
+            'AuthorizationServerController with authorizationCode',
+            app,
+            OAuth2AuthorizationRequest,
+            OAuth2RefreshToken
+        );
+        if (!options.allowedClientIdMetadataUrls.length) {
+            throw new InternalError(
+                // eslint-disable-next-line stylistic/max-len
+                'The authorizationCode of the AuthorizationServerController names no allowedClientIdMetadataUrls, so no client could ever ask for a grant.'
+            );
+        }
+        for (const client of options.allowedClientIdMetadataUrls) {
+            // the id of a client is the url of its metadata document, at https and with a path
+            // (draft-ietf-oauth-client-id-metadata-document, 3), or on the loopback interface, as a client in development
+            const url: URL | undefined = URL.canParse(client) ? new URL(client) : undefined;
+            if (url == undefined || !UrlUtilities.isPrivate(url) || url.pathname === '/' || url.hash !== '') {
+                throw new InternalError(
+                    // eslint-disable-next-line stylistic/max-len
+                    `The url "${client}" in the allowedClientIdMetadataUrls of the authorizationCode is not an https url with a path and without a fragment.`
+                );
+            }
+        }
+        if (!URL.canParse(options.consentPageUrl)) {
+            throw new InternalError(`The consentPageUrl "${options.consentPageUrl}" of the authorizationCode is not an absolute url.`);
+        }
+        if (!(options.refreshTokenExpiresInMs > 0)) {
+            throw new InternalError('The refreshTokenExpiresInMs of the authorizationCode needs to be more than 0.');
         }
     }
 
@@ -417,15 +586,28 @@ export class AuthorizationServerService implements AuthorizationServerServiceInt
         jwksUri: string | undefined,
         bindsTokens: boolean
     ): AuthorizationServerMetadata {
+        const authorizationCode: boolean = endpoint.authorizationCode != undefined;
         return {
             issuer: endpoint.issuer,
+            ...authorizationCode ? { authorization_endpoint: `${endpoint.url}/authorize` } : {},
             token_endpoint: `${endpoint.url}/token`,
             introspection_endpoint: `${endpoint.url}/introspect`,
             revocation_endpoint: `${endpoint.url}/revoke`,
             ...jwksUri == undefined ? {} : { jwks_uri: jwksUri },
-            response_types_supported: [],
-            grant_types_supported: [CLIENT_CREDENTIALS_GRANT],
-            token_endpoint_auth_methods_supported: CLIENT_AUTHENTICATION_METHODS,
+            response_types_supported: authorizationCode ? ['code'] : [],
+            grant_types_supported: authorizationCode
+                ? [CLIENT_CREDENTIALS_GRANT, AUTHORIZATION_CODE_GRANT, REFRESH_TOKEN_GRANT]
+                : [CLIENT_CREDENTIALS_GRANT],
+            token_endpoint_auth_methods_supported: authorizationCode
+                ? [...CLIENT_AUTHENTICATION_METHODS, 'none']
+                : CLIENT_AUTHENTICATION_METHODS,
+            ...authorizationCode
+                ? {
+                    code_challenge_methods_supported: ['S256'],
+                    client_id_metadata_document_supported: true,
+                    authorization_response_iss_parameter_supported: true
+                }
+                : {},
             token_endpoint_auth_signing_alg_values_supported: ASSERTION_ALGORITHMS,
             introspection_endpoint_auth_methods_supported: CLIENT_AUTHENTICATION_METHODS,
             revocation_endpoint_auth_methods_supported: [...CLIENT_AUTHENTICATION_METHODS, 'none'],
@@ -722,7 +904,9 @@ export class AuthorizationServerService implements AuthorizationServerServiceInt
                 return thumbprint;
             }
             case ApiKeyAuthenticationMethod.SECRET:
-            case ApiKeyAuthenticationMethod.PRIVATE_KEY_JWT: {
+            case ApiKeyAuthenticationMethod.PRIVATE_KEY_JWT:
+            // a key a person granted a client is reached through its refresh tokens alone
+            case ApiKeyAuthenticationMethod.NONE: {
                 throw refused;
             }
         }

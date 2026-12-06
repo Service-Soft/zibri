@@ -11,7 +11,7 @@ import { type BookkeepingConformanceServiceInterface } from './bookkeeping-confo
 export abstract class BookkeepingConformanceUtilities {
     /**
      * Resolves the conformances that apply to a fiscal year: those it names, or else those that apply to the legal
-     * form the tenant has at its end.
+     * form the tenant has at its end, and those it names in `additionalConformances`.
      * @param services - The conformance services registered.
      * @param settings - The settings of the books.
      * @param fiscalYear - The fiscal year.
@@ -23,13 +23,12 @@ export abstract class BookkeepingConformanceUtilities {
         settings: BookkeepingSettings,
         fiscalYear: FiscalYear
     ): BookkeepingConformanceServiceInterface[] {
-        if (fiscalYear.conformances != undefined) {
-            this.validateConformanceNames(services, fiscalYear.conformances);
-            const names: string[] = fiscalYear.conformances;
-            return services.filter(service => names.includes(service.name));
-        }
+        const additional: string[] = fiscalYear.additionalConformances ?? [];
+        this.validateConformanceNames(services, [...fiscalYear.conformances ?? [], ...additional]);
         const legalForm: string | undefined = this.findLegalForm(settings, fiscalYear.end);
-        return legalForm == undefined ? [] : services.filter(service => service.isApplicable(legalForm));
+        return services.filter(service => additional.includes(service.name) || (fiscalYear.conformances == undefined
+            ? legalForm != undefined && service.isApplicable(legalForm)
+            : fiscalYear.conformances.includes(service.name)));
     }
 
     /**

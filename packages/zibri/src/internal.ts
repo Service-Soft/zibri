@@ -253,7 +253,7 @@ export { CLEANUP_AT_FILE_NAME, type FormDataValue } from './parsing/form-data/fo
 // http
 export { compressionMiddleware } from './http/compression.middleware';
 export { resolveContentDisposition } from './http/content-disposition.function';
-export { corsMiddleware } from './http/cors.middleware';
+export { corsMiddleware, resolveCorsAllowedHeaders, resolveSocketIoCors, type SocketIoCorsOptions } from './http/cors.middleware';
 export { httpMethodKey } from './http/http-method.enum';
 export * from './http/cookie-options.model';
 export * from './http/request-deadline.utilities';

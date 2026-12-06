@@ -3,14 +3,8 @@ import { Auth } from '../auth/decorators/auth.decorator';
 import { type PaginationResult } from '../data-source/models/pagination-result.model';
 import { ZIBRI_DI_TOKENS } from '../di/default/zibri-di-tokens.default';
 import { inject } from '../di/inject.function';
-import { BadRequestError } from '../error-handling/errors/bad-request.error';
-import { NotFoundError } from '../error-handling/errors/not-found.error';
-import { ServiceUnavailableError } from '../error-handling/errors/service-unavailable.error';
 import { type OnAppInit } from '../global/on-app-init.interface';
 import { HttpStatus } from '../http/http-status.enum';
-import { CircuitOpenError } from '../http-client/circuit-open.error';
-import { HttpClientError } from '../http-client/http-client.error';
-import { $ts } from '../localization/translate.function';
 import { Response } from '../open-api/decorators/response.decorator';
 import { Body } from '../routing/decorators/body.decorator';
 import { Delete } from '../routing/decorators/delete.decorator';
@@ -19,8 +13,7 @@ import { Param } from '../routing/decorators/param.decorator';
 import { Post } from '../routing/decorators/post.decorator';
 import { validateEntitiesRegistered } from '../utilities/validate-entities-registered.function';
 import { TenantWebDavConnection } from '../web-dav/tenant-web-dav-connection.model';
-import { WebDavForbiddenError } from '../web-dav/web-dav-forbidden.error';
-import { WebDavNotFoundError } from '../web-dav/web-dav-not-found.error';
+import { WebDavRouteErrorUtilities } from '../web-dav/web-dav-route-error.utilities';
 import { ZIBRI_FILE_MIRROR_LIMITS } from './file-mirror-limits.model';
 import { FileMirrorRequest } from './file-mirror-request.model';
 import { type FileMirrorServiceInterface } from './file-mirror-service.interface';
@@ -127,32 +120,7 @@ export class FileMirrorController implements OnAppInit {
             return await call();
         }
         catch (error) {
-            throw FileMirrorController.resolveServerError(error);
+            throw WebDavRouteErrorUtilities.resolveRouteError(error);
         }
-    }
-
-    /**
-     * Resolves what a refusal of the WebDAV server is answered with.
-     * @param error - What the call failed with.
-     * @returns The error of the route, or the error itself when it is none of the server.
-     */
-    private static resolveServerError(error: unknown): unknown {
-        // an error of the http client is a 500 otherwise, which tells the caller nothing of what to change
-        if (error instanceof WebDavNotFoundError) {
-            return new NotFoundError($ts`The WebDAV server has nothing at the path.`, { cause: error });
-        }
-        if (error instanceof WebDavForbiddenError) {
-            return new BadRequestError($ts`The WebDAV server refused the user of the connection access to the path.`, { cause: error });
-        }
-        const status: number | undefined = error instanceof HttpClientError ? error.responseData?.status : undefined;
-        if (
-            error instanceof CircuitOpenError
-            || (error instanceof HttpClientError && (status == undefined || status >= HttpStatus.INTERNAL_SERVER_ERROR))
-        ) {
-            return new ServiceUnavailableError($ts`The WebDAV server cannot be reached.`, { cause: error });
-        }
-        return error instanceof HttpClientError
-            ? new BadRequestError($ts`The WebDAV server refused the request with ${String(status)}.`, { cause: error })
-            : error;
     }
 }

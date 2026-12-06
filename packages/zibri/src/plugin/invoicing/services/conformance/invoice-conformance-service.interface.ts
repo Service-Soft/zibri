@@ -7,7 +7,7 @@ import { Invoice as BaseInvoice } from '../../models/invoice.model';
  * Defines the different conformance types.
  * Is loosely typed so that a custom string can be provided.
  */
-export type InvoiceConformance = 'x-rechnung' | 'peppol' | string & {};
+export type InvoiceConformance = 'x-rechnung' | 'peppol' | 'zugferd' | string & {};
 
 /**
  * Interface for a service that handles updating an invoice pdf in a way that it conforms to a certain standard like X-Rechnung.
@@ -28,7 +28,7 @@ export interface InvoiceConformanceServiceInterface<Invoice extends BaseInvoice>
         timezone: Timezone
     ) => void | Promise<void>,
     /**
-     * Updates the given finished pdf document.
+     * Updates the given pdf document, created from the definition and not yet ended.
      */
     updateDocument: (doc: PdfDocument) => void | Promise<void>,
     /**

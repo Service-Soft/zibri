@@ -1,15 +1,15 @@
-import { BadRequestError } from '../../error-handling/errors/bad-request.error';
-import { getZonedDate } from '../../localization/get-zoned-date.function';
-import { type Timezone } from '../../localization/models/timezone.model';
-import { type ZonedDate } from '../../localization/models/zoned-date.model';
-import { $ts } from '../../localization/translate.function';
-import { Ms } from '../../utilities/ms';
-import { type NonWorkingDayRule } from './models/non-working-day-rule.model';
-import { type TaskRecurrence } from './models/task-recurrence.model';
+import { BadRequestError } from '../error-handling/errors/bad-request.error';
+import { getZonedDate } from '../localization/get-zoned-date.function';
+import { type Timezone } from '../localization/models/timezone.model';
+import { type ZonedDate } from '../localization/models/zoned-date.model';
+import { $ts } from '../localization/translate.function';
+import { Ms } from '../utilities/ms';
+import { type NonWorkingDayRule } from './non-working-day-rule.model';
+import { type Recurrence } from './recurrence.model';
 
 /**
- * The days of the projects plugin: the days the recurrences of recurring tasks fall on, and the days tasks are due on. A
- * day is a `Date` at its midnight UTC, such as `2026-07-31`, so that it is the same day in every time zone.
+ * The days of recurrences, such as of recurring tasks and recurring invoices, and the days something is due on. A day is
+ * a `Date` at its midnight UTC, such as `2026-07-31`, so that it is the same day in every time zone.
  */
 export abstract class RecurrenceUtilities {
     /**
@@ -19,7 +19,7 @@ export abstract class RecurrenceUtilities {
      * @param until - The last day to resolve, or the `until` of the recurrence when that is earlier.
      * @returns The days, in their order, at most `count` of the recurrence.
      */
-    static resolveOccurrences(recurrence: TaskRecurrence, startsOn: Date, until: Date): Date[] {
+    static resolveOccurrences(recurrence: Recurrence, startsOn: Date, until: Date): Date[] {
         const end: number = Math.min(until.getTime(), recurrence.until?.getTime() ?? Number.POSITIVE_INFINITY);
         const limit: number = recurrence.count ?? Number.POSITIVE_INFINITY;
         const res: Date[] = [];
@@ -77,7 +77,7 @@ export abstract class RecurrenceUtilities {
      * @param startsOn - The first day it may fall on.
      * @throws A BadRequestError naming what does not fit.
      */
-    static validateRecurrence(recurrence: TaskRecurrence, startsOn: Date): void {
+    static validateRecurrence(recurrence: Recurrence, startsOn: Date): void {
         this.validateDay(startsOn, 'startsOn');
         if (recurrence.until != undefined) {
             this.validateDay(recurrence.until, 'until');
@@ -119,7 +119,7 @@ export abstract class RecurrenceUtilities {
      * @param end - The last moment to resolve.
      * @returns The days of the period, or undefined when it starts after the end.
      */
-    private static resolvePeriodDays(recurrence: TaskRecurrence, startsOn: Date, offset: number, end: number): Date[] | undefined {
+    private static resolvePeriodDays(recurrence: Recurrence, startsOn: Date, offset: number, end: number): Date[] | undefined {
         const year: number = startsOn.getUTCFullYear();
         const month: number = startsOn.getUTCMonth();
         switch (recurrence.unit) {

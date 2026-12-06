@@ -17,6 +17,14 @@ export class PeppolConformanceService extends EN16931ConformanceService {
     override readonly documentContextId: EN16931DocumentContextId = 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0';
 
     protected override async validateInvoice(invoice: Invoice): Promise<void> {
+        // the type codes of BIS Billing hold neither 389 nor 261 (PEPPOL-EN16931-P0100, P0101): Peppol exchanges
+        // self-billed invoices by its Self-Billing BIS, of another process and customization
+        if (invoice.selfBilled === true) {
+            throw new InternalError(
+                `Peppol BIS Billing has no self-billed invoice, and ${invoice.number} is one: Peppol exchanges them by its `
+                + 'Self-Billing BIS, which the plugin does not write. Use x-rechnung or zugferd for it.'
+            );
+        }
         await super.validateInvoice(invoice);
         for (const [i, item] of invoice.items.entries()) {
             // a line rounded to a currency without minor units can be half a unit from its quantity

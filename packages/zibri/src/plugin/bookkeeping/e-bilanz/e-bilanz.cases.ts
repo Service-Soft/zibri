@@ -1,8 +1,11 @@
 /* eslint-disable cspell/spellchecker */
 /* eslint-disable sonar/no-duplicate-string -- the position ids, columns, amounts and messages are the figures of the cases */
+import assert from 'node:assert';
+
 import { describe, expect, it } from '@jest/globals';
 
 import { Repository } from '../../../data-source/repository/repository';
+import { type Transaction } from '../../../data-source/transaction/transaction.model';
 import { repositoryTokenFor } from '../../../di/decorators/inject-repository.decorator';
 import { ZIBRI_DI_TOKENS } from '../../../di/default/zibri-di-tokens.default';
 import { inject } from '../../../di/inject.function';
@@ -159,7 +162,6 @@ export const COMPANY: GermanBookkeepingCompany = {
     seat: 'Berlin',
     registerCourt: 'Amtsgericht Charlottenburg',
     registerNumber: 'HRB 123456 B',
-    legalStatus: 'GmbH',
     taxNumber: '1121081508150',
     taxOfficeNumber: '1121',
     address: { street: 'Hauptstraße', houseNumber: '1', postalCode: '10115', city: 'Berlin', country: 'DE' },
@@ -267,7 +269,7 @@ export type EBilanzCaseBooksOptions = {
  */
 export const UG_LEGAL_RESERVE_BOOKS: EBilanzCaseBooksOptions = {
     legalForm: 'UG',
-    company: { ...COMPANY, legalStatus: 'UG' },
+    company: COMPANY,
     previousYearLines: [['bank', 'result', '500.00']],
     lines: [['allocation', 'legalReserve', '2200.00']]
 };
@@ -416,7 +418,7 @@ async function closeUgWithProposals(options: EBilanzCaseBooksOptions): Promise<{
     const books: EBilanzCaseBooks = await createBooks({
         ...options,
         legalForm: 'UG',
-        company: { ...COMPANY, legalStatus: 'UG' },
+        company: COMPANY,
         close: false
     });
     return await inTenant(books.tenantId, async () => {
@@ -464,6 +466,17 @@ type EBilanzTransmittableBooks = EBilanzCaseBooks & {
 
 function service(): EBilanzServiceInterface {
     return inject(ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.E_BILANZ_SERVICE);
+}
+
+async function recordFiledElsewhere(
+    fiscalYearId: string,
+    protocol: EBilanzFile | undefined,
+    actingUserId: string,
+    transaction?: Transaction
+): Promise<EBilanzFiling> {
+    const eBilanzService: EBilanzServiceInterface = service();
+    assert(eBilanzService.recordFiledElsewhere, 'the E-Bilanz service records no filing elsewhere');
+    return await eBilanzService.recordFiledElsewhere(fiscalYearId, protocol, actingUserId, transaction);
 }
 
 /**
@@ -925,6 +938,17 @@ export function describeEBilanz(dataSourceName: string): void {
             expect(preparation.content.company.name).toBe(COMPANY.name);
         });
 
+        it('states the legal form of the history on the last day of the fiscal year, not one taken since', async () => {
+            // a GmbH that became an AG after the year, whose company says so already, as stored before 3.4
+            const books: EBilanzCaseBooks = await createBooks({ company: { ...COMPANY, legalStatus: 'AG' } });
+            const preparation: EBilanzPreparation = await inTenant(books.tenantId, async () => {
+                await journal().updateSettings({ legalForm: { legalForm: 'AG', validFrom: day('2027-01-01') } });
+                return await service().resolvePreparation(books.fiscalYear.id, UNIFIED);
+            });
+
+            expect(preparation.content.fields.find(f => f.name === 'genInfo.company.id.legalStatus')?.value).toBe('GmbH');
+        });
+
         it('states an account mapped to a position of its own there', async () => {
             const books: EBilanzCaseBooks = await createBooks();
             const grossSales: string = 'is.netIncome.regular.operatingTC.grossTradingProfit.totalOutput.netSales.grossSales';
@@ -1168,6 +1192,21 @@ export function describeEBilanz(dataSourceName: string): void {
                         .toStrictEqual([EBilanzTransmissionStatus.FAILED, false, 'EBilanzNotSentError', 'Nothing was sent.']);
                     expect(notSent.result?.error?.paragraphs).toContain('    The certificate could not be opened.');
 
+                    // a diagnosis of several paragraphs of the transmitter's own, kept as they are
+                    recordingTransmitter.answer = async () => await Promise.reject(
+                        new EBilanzNotSentError(['The certificate could not be opened.', 'Check its PIN.'])
+                    );
+                    const diagnosed: EBilanzTransmissionSummary = await waitForTransmission(
+                        books.fiscalYear.id,
+                        (await service().transmit(books.fiscalYear.id, { test: true }, 'ada')).id
+                    );
+                    expect([diagnosed.mayHaveBeenSent, diagnosed.result?.error?.message, diagnosed.result?.error?.paragraphs])
+                        .toStrictEqual([
+                            false,
+                            'The certificate could not be opened.\nCheck its PIN.',
+                            ['The certificate could not be opened.', 'Check its PIN.']
+                        ]);
+
                     // nothing was sent, so it is sent again, and fails without saying
                     recordingTransmitter.answer = async () => await Promise.reject(runnerError);
                     const failed: EBilanzTransmissionSummary = await waitForTransmission(
@@ -1393,6 +1432,69 @@ export function describeEBilanz(dataSourceName: string): void {
                 expect((await send(false)).result?.preparationId).toBe(corrected.id);
                 await expect(service().transmit(books.fiscalYear.id, { test: false }, 'ada')).rejects.toThrow('filed as prepared');
                 await expect(service().transmit(books.fiscalYear.id, { test: true }, 'ada')).rejects.toThrow('filed as prepared');
+            });
+        });
+
+        it('records an E-Bilanz filed elsewhere as filed, which nothing prepares as an original or sends', async () => {
+            const open: EBilanzCaseBooks = await createBooks({ close: false });
+            await expect(inTenant(open.tenantId, async () => await recordFiledElsewhere(open.fiscalYear.id, undefined, 'ada')))
+                .rejects.toThrow('needs to be closed before its E-Bilanz is recorded as filed elsewhere');
+            const prepared: EBilanzCaseBooks = await createBooks();
+            await expect(inTenant(prepared.tenantId, async () => {
+                await service().prepare(prepared.fiscalYear.id, UNIFIED, 'ada');
+                return await recordFiledElsewhere(prepared.fiscalYear.id, PROTOCOL, 'ada');
+            })).rejects.toThrow('has records here already');
+            const books: EBilanzCaseBooks = await createBooks();
+            await inTenant(books.tenantId, async () => {
+                const filing: EBilanzFiling = await recordFiledElsewhere(books.fiscalYear.id, undefined, 'ada');
+
+                expect([filing.kind, filing.preparationId, filing.protocol, filing.createdBy])
+                    .toStrictEqual([EBilanzFilingKind.FILED_ELSEWHERE, null, null, 'ada']);
+                expect((await service().resolveState(books.fiscalYear.id)).filed).toBe(true);
+                expect((await journal().resolveObligations(books.fiscalYear.id)).map(o => o.fulfilledAt))
+                    .toStrictEqual([filing.createdAt]);
+                // nothing is sent without a preparation, and none is prepared as an original
+                await expect(service().prepare(books.fiscalYear.id, UNIFIED, 'ada')).rejects.toThrow('needs its revisionStatus');
+                await expect(recordFiledElsewhere(books.fiscalYear.id, undefined, 'ada')).rejects.toThrow('has records here already');
+                // a correction stays possible, deliberately
+                const correction: EBilanzFiling = await service().prepare(
+                    books.fiscalYear.id,
+                    { ...UNIFIED, revisionStatus: EBilanzRevisionStatus.CORRECTED },
+                    'ada'
+                );
+                expect(correction.correctsFilingId).toBe(filing.id);
+            });
+        });
+
+        it('records an E-Bilanz filed elsewhere in the transaction that closes its fiscal year, both or neither', async () => {
+            const books: EBilanzCaseBooks = await createBooks({ close: false });
+            const filings: Repository<EBilanzFiling> = inject(repositoryTokenFor(EBilanzFiling));
+            const closeAndRecord: (fail: boolean) => Promise<void> = async fail => {
+                await filings.dataSource.runInTransaction(
+                    async started => {
+                        for (const proposal of await journal().resolveClosingProposals(books.fiscalYear.id, started)) {
+                            await journal().post(proposal.entry, started);
+                        }
+                        await journal().closeFiscalYear(books.fiscalYear.id, { resultAccountId: books.accounts.result.id }, started);
+                        await recordFiledElsewhere(books.fiscalYear.id, PROTOCOL, 'ada', started);
+                        if (fail) {
+                            throw new Error('The import failed.');
+                        }
+                    },
+                    { maxAttempts: 1 }
+                );
+            };
+
+            await inTenant(books.tenantId, async () => {
+                await expect(closeAndRecord(true)).rejects.toThrow('The import failed.');
+                // neither the closing nor the record stayed
+                expect((await service().resolveState(books.fiscalYear.id)).filed).toBe(false);
+                expect(await filings.count({ where: { fiscalYearId: books.fiscalYear.id } })).toBe(0);
+
+                await closeAndRecord(false);
+                const [filing] = await filings.findAll({ where: { fiscalYearId: books.fiscalYear.id }, limit: 'all' });
+                expect([filing?.kind, filing?.protocol != undefined]).toStrictEqual([EBilanzFilingKind.FILED_ELSEWHERE, true]);
+                expect((await service().resolveState(books.fiscalYear.id)).filed).toBe(true);
             });
         });
 

@@ -1,3 +1,4 @@
+/* eslint-disable typescript/no-deprecated */
 import { describe, expect, it } from '@jest/globals';
 import * as Contract from 'zibri-contract';
 
@@ -112,7 +113,10 @@ describe('the types of zibri-contract', () => {
             true satisfies Equals<Json<Zibri.ServiceAccountRoles>, Json<Contract.ServiceAccountRolesModel>>,
             true satisfies Equals<Json<Zibri.NewServiceAccountApiKey>, Json<Contract.NewServiceAccountApiKeyModel>>,
             true satisfies Equals<Json<Zibri.CreatedServiceAccountApiKey>, Json<Contract.CreatedServiceAccountApiKeyModel>>,
-            true satisfies Equals<Json<Zibri.McpToolSummary>, Json<Contract.McpToolSummaryModel>>
+            true satisfies Equals<Json<Zibri.McpToolSummary>, Json<Contract.McpToolSummaryModel>>,
+            true satisfies Equals<Json<Zibri.PendingAuthorizationRequest>, Json<Contract.PendingAuthorizationRequestModel>>,
+            true satisfies Equals<Json<Zibri.AuthorizationConsent>, Json<Contract.AuthorizationConsentModel>>,
+            true satisfies Equals<Json<Zibri.AuthorizationDecision>, Json<Contract.AuthorizationDecisionModel>>
         ];
         expect(checks).not.toContain(false);
     });
@@ -196,6 +200,9 @@ describe('the types of zibri-contract', () => {
             // other, which the contract reads as the strings they are
             true satisfies Equals<Json<Omit<Zibri.Invoice, 'currency' | 'items'>>, Json<Omit<Contract.InvoiceModel, 'currency' | 'items'>>>,
             true satisfies Equals<Contract.InvoiceModel['currency'], string>,
+            // the totals the routes reading an invoice add to it
+            true satisfies Equals<Json<Zibri.InvoiceTotals>, Json<Contract.InvoiceTotalsModel>>,
+            true satisfies Equals<Json<Omit<Zibri.InvoiceWithTotals, 'currency' | 'items'>>, Json<Omit<Contract.InvoiceWithTotalsModel, 'currency' | 'items'>>>,
             true satisfies Equals<Json<Omit<Zibri.InvoiceItem, 'vat'>>, Json<Omit<Contract.InvoiceItemModel, 'vat'>>>,
             true satisfies Equals<Json<Omit<Zibri.Vat, 'categoryCode'>>, Json<Omit<Contract.VatModel, 'categoryCode'>>>,
             true satisfies Equals<Contract.VatModel['categoryCode'], string>,
@@ -203,6 +210,22 @@ describe('the types of zibri-contract', () => {
             true satisfies Equals<Json<Zibri.InvoiceAddress>, Json<Contract.InvoiceAddressModel>>,
             true satisfies Equals<Json<Zibri.ElectronicAddress>, Json<Contract.ElectronicAddressModel>>,
             true satisfies Equals<Json<Zibri.InvoiceReference>, Json<Contract.InvoiceReferenceModel>>,
+            // the bodies writing invoices and recurring invoices, whose currency and time zone zibri holds as one it knows
+            true satisfies Equals<Json<Omit<Zibri.NewInvoiceDraft, 'currency' | 'items'>>, Json<Omit<Contract.NewInvoiceDraftModel, 'currency' | 'items'>>>,
+            true satisfies Equals<Json<Omit<Zibri.InvoiceDraftChange, 'currency' | 'items'>>, Json<Omit<Contract.InvoiceDraftChangeModel, 'currency' | 'items'>>>,
+            true satisfies Equals<Zibri.RecurringInvoiceBillingTiming, Contract.RecurringInvoiceBillingTiming>,
+            true satisfies Equals<Zibri.RecurringInvoiceOutcome, Contract.RecurringInvoiceOutcome>,
+            true satisfies Equals<
+                Json<Omit<Zibri.RecurringInvoice, 'occurrences' | 'currency' | 'items' | 'timezone'>>,
+                Json<Omit<Contract.RecurringInvoiceModel, 'currency' | 'items' | 'timezone'>>
+            >,
+            true satisfies Equals<Json<Omit<Zibri.NewRecurringInvoice, 'currency' | 'items' | 'timezone'>>, Json<Omit<Contract.NewRecurringInvoiceModel, 'currency' | 'items' | 'timezone'>>>,
+            true satisfies Equals<
+                Json<Omit<Zibri.RecurringInvoiceChange, 'currency' | 'items' | 'timezone'>>,
+                Json<Omit<Contract.RecurringInvoiceChangeModel, 'currency' | 'items' | 'timezone'>>
+            >,
+            true satisfies Equals<Json<Zibri.InvoiceMirror>, Json<Contract.InvoiceMirrorModel>>,
+            true satisfies Equals<Json<Zibri.InvoiceMirrorInput>, Json<Contract.InvoiceMirrorInputModel>>,
             // the query of GET /invoices is the page and the tenant beside the filter of findInvoices
             true satisfies Equals<Zibri.InvoiceFilter, Omit<Contract.InvoiceQueryModel, 'page' | 'limit' | 'tenantId'>>
         ];
@@ -231,7 +254,14 @@ describe('the types of zibri-contract', () => {
             true satisfies Equals<Json<Zibri.ExpenseSupplier>, Json<Contract.ExpenseSupplierModel>>,
             true satisfies Equals<Json<Zibri.ExpenseTaxTotal>, Json<Contract.ExpenseTaxTotalModel>>,
             true satisfies Equals<Json<Omit<Zibri.ExpenseData, 'currency'>>, Json<Omit<Contract.ExpenseDataModel, 'currency'>>>,
-            true satisfies Equals<Json<Omit<Zibri.Expense, 'currency'>>, Json<Omit<Contract.ExpenseModel, 'currency'>>>,
+            // the routes answer an expense with the one that corrects it, which the contract reads as optional until 4.0
+            // TODO 4.0: compare the whole of it, once correctedByExpenseId of ExpenseModel is required
+            true satisfies Equals<
+                Json<Omit<Zibri.ExpenseDetails, 'currency' | 'correctedByExpenseId'>>,
+                Json<Omit<Contract.ExpenseModel, 'currency' | 'correctedByExpenseId'>>
+            >,
+            true satisfies Equals<Zibri.ExpenseDetails['correctedByExpenseId'], string | null>,
+            true satisfies Equals<Contract.ExpenseModel['correctedByExpenseId'], string | null | undefined>,
             true satisfies Equals<Contract.ExpenseModel['currency'] | Contract.ExpenseDataModel['currency'], string>,
             // a file kept in a file store is answered as its FileReference, in place of the id the row holds
             true satisfies Equals<Json<Omit<Zibri.ExpenseReceipt, 'file'>>, Json<Omit<Contract.ExpenseReceiptModel, 'file'>>>,
@@ -393,6 +423,7 @@ describe('the types of zibri-contract', () => {
             true satisfies Equals<Zibri.ProjectFilter, Omit<Contract.ProjectQueryModel, 'page' | 'limit'>>,
             true satisfies Equals<Zibri.TaskFilter, Omit<Contract.TaskQueryModel, 'page' | 'limit'>>,
             // recurring tasks and the working calendar, the occurrences of a recurring task kept by zibri alone
+            true satisfies Equals<Json<Zibri.Recurrence>, Json<Contract.RecurrenceModel>>,
             true satisfies Equals<Json<Zibri.TaskRecurrence>, Json<Contract.TaskRecurrenceModel>>,
             // zibri holds a time zone as one of the zones it knows, which the contract reads as the string it is
             true satisfies Equals<Json<Omit<Zibri.RecurringTask, 'project' | 'occurrences' | 'timezone'>>, Json<Omit<Contract.RecurringTaskModel, 'timezone'>>>,

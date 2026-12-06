@@ -145,10 +145,14 @@ export class ProjectsController {
         search: string | undefined,
         @Param.query('assigneeId', { type: 'string', format: 'uuid', required: false })
         assigneeId: string | undefined,
+        @Param.query('dueOnOrBefore', { type: 'date', required: false })
+        dueOnOrBefore: Date | undefined,
+        @Param.query('done', { type: 'boolean', required: false })
+        done: boolean | undefined,
         @Param.query('includeArchived', { type: 'boolean', required: false })
         includeArchived: boolean | undefined
     ): Promise<PaginationResult<Task>> {
-        return await this.taskService.findTasks(page, limit, { projectId, search, assigneeId, includeArchived });
+        return await this.taskService.findTasks(page, limit, { projectId, search, assigneeId, dueOnOrBefore, done, includeArchived });
     }
 
     @Auth.isLoggedIn()

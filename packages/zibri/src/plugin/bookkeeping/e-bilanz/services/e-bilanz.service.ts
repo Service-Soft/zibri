@@ -12,12 +12,14 @@ import { type DiVariant } from '../../../../di/models/di-variant.model';
 import { ConflictError } from '../../../../error-handling/errors/conflict.error';
 import { InternalError } from '../../../../error-handling/internal-error.model';
 import { type FileRecord } from '../../../../file/file-record.model';
+import { MimeType } from '../../../../http/mime-type.enum';
 import { type LeaseServiceInterface } from '../../../../leases/lease-service.interface';
 import { $ts } from '../../../../localization/translate.function';
 import { errorToLoggedError } from '../../../../logging/error-to-logged-error.function';
 import { type OmitStrict } from '../../../../types/omit-strict.type';
 import { Ms } from '../../../../utilities/ms';
 import { BigNumber, NumberUtilities } from '../../../../utilities/number.utilities';
+import { ZipUtilities } from '../../../../utilities/zip.utilities';
 import { BookkeepingDayUtilities } from '../../bookkeeping-day.utilities';
 import { ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS } from '../../bookkeeping.tokens';
 import { type BookkeepingAccountBalance } from '../../models/bookkeeping-account-balance.model';
@@ -35,6 +37,7 @@ import { JournalEntryLineRole } from '../../models/journal-entry-line-role.enum'
 import { JournalEntryLine } from '../../models/journal-entry-line.model';
 import { JournalEntry } from '../../models/journal-entry.model';
 import { type BookkeepingReportServiceInterface } from '../../services/bookkeeping-report-service.interface';
+import { BookkeepingConformanceUtilities } from '../../services/conformance/bookkeeping-conformance.utilities';
 import { HGB_MICRO_INCOME_STATEMENT } from '../../statements/hgb-micro-income-statement.model';
 import { EBilanzDeadlineUtilities } from '../e-bilanz-deadline.utilities';
 import { EBilanzNotSentError } from '../e-bilanz-not-sent.error';
@@ -45,6 +48,7 @@ import { type EBilanzAccountBalance } from '../models/e-bilanz-account-balance.m
 import { EBilanzAccountMapping, type EBilanzAccountMappingCreateData } from '../models/e-bilanz-account-mapping.model';
 import { type EBilanzBooks } from '../models/e-bilanz-books.model';
 import { type EBilanzEquityLine } from '../models/e-bilanz-equity-line.model';
+import { type EBilanzExportFile } from '../models/e-bilanz-export-file.model';
 import { EBilanzFilingKind } from '../models/e-bilanz-filing-kind.enum';
 import { EBilanzFiling, type EBilanzFilingCreateData } from '../models/e-bilanz-filing.model';
 import { EBilanzIncomeStatementForm } from '../models/e-bilanz-income-statement-form.enum';
@@ -58,6 +62,7 @@ import { type EBilanzTaxonomy } from '../models/e-bilanz-taxonomy.model';
 import { EBilanzTransmissionStatus } from '../models/e-bilanz-transmission-status.enum';
 import { type EBilanzTransmissionSummary } from '../models/e-bilanz-transmission-summary.model';
 import { type EBilanzExporterInterface } from './e-bilanz-exporter.interface';
+import { type EBilanzMultiFileExporterInterface } from './e-bilanz-multi-file-exporter.interface';
 import { type EBilanzExport, type EBilanzFile, type EBilanzServiceInterface } from './e-bilanz-service.interface';
 import { type EBilanzTaxonomyAdapterInterface } from './e-bilanz-taxonomy-adapter.interface';
 import { type EBilanzTransmission, type EBilanzTransmissionOptions, type EBilanzTransmitterInterface } from './e-bilanz-transmitter.interface';
@@ -287,6 +292,45 @@ export class EBilanzService implements EBilanzServiceInterface {
     }
 
     // eslint-disable-next-line jsdoc/require-jsdoc
+    async recordFiledElsewhere(
+        fiscalYearId: string,
+        protocol: EBilanzFile | undefined,
+        actingUserId: string,
+        transaction?: Transaction
+    ): Promise<EBilanzFiling> {
+        return await this.runInTransmissionLease(fiscalYearId, async () => {
+            const fiscalYear: FiscalYear = await this.fiscalYearRepository.findById(fiscalYearId, { transaction });
+            if (fiscalYear.closedAt == undefined) {
+                const [start, end] = [fiscalYear.start, fiscalYear.end].map(day => BookkeepingDayUtilities.formatDay(day));
+                throw new ConflictError(
+                    $ts`The fiscal year from ${start} to ${end} needs to be closed before its E-Bilanz is recorded as filed elsewhere.`
+                );
+            }
+            if ((await this.findFilings(fiscalYear, transaction)).length) {
+                throw new ConflictError(
+                    // eslint-disable-next-line stylistic/max-len -- a translated text stays one template, the key of its translations
+                    $ts`The E-Bilanz of the fiscal year has records here already, so it is recorded as filed by hand rather than as filed elsewhere.`
+                );
+            }
+            return await this.createFiling(fiscalYear, {
+                kind: EBilanzFilingKind.FILED_ELSEWHERE,
+                preparationId: null,
+                // nothing was prepared here, and no preparation has an empty hash
+                contentHash: '',
+                content: null,
+                input: null,
+                correctsFilingId: null,
+                ...NO_TRANSMISSION,
+                succeeded: true,
+                ticket: null,
+                messages: [],
+                protocol: protocol == undefined ? null : (await this.storeFile(protocol, actingUserId, transaction)).id,
+                createdBy: actingUserId
+            }, transaction);
+        });
+    }
+
+    // eslint-disable-next-line jsdoc/require-jsdoc
     async recordNotReceived(fiscalYearId: string, actingUserId: string): Promise<EBilanzFiling[]> {
         return await this.runInTransmissionLease(fiscalYearId, async () => {
             const fiscalYear: FiscalYear = await this.fiscalYearRepository.findById(fiscalYearId);
@@ -460,6 +504,7 @@ export class EBilanzService implements EBilanzServiceInterface {
             adapter,
             fiscalYear,
             previousFiscalYear: previous,
+            legalForm: bookkeeping == undefined ? undefined : BookkeepingConformanceUtilities.findLegalForm(bookkeeping, fiscalYear.end),
             company: bookkeeping?.company ?? undefined,
             accountingStandard: input.accountingStandard,
             incomeStatementForm: forms.incomeStatement === HGB_MICRO_INCOME_STATEMENT.id
@@ -644,13 +689,15 @@ export class EBilanzService implements EBilanzServiceInterface {
     /**
      * Finds the records of a fiscal year, the earliest first.
      * @param fiscalYear - The fiscal year.
+     * @param transaction - The transaction to read in, or undefined for none.
      * @returns The records.
      */
-    protected async findFilings(fiscalYear: FiscalYear): Promise<EBilanzFiling[]> {
+    protected async findFilings(fiscalYear: FiscalYear, transaction?: Transaction): Promise<EBilanzFiling[]> {
         return await this.filingRepository.findAll({
             where: { fiscalYearId: fiscalYear.id },
             order: { chainSequence: 'ASC' },
-            limit: 'all'
+            limit: 'all',
+            transaction
         });
     }
 
@@ -1005,11 +1052,13 @@ export class EBilanzService implements EBilanzServiceInterface {
      * Archives a record of a fiscal year, kept for the retention of the bookkeeping plugin.
      * @param fiscalYear - The fiscal year.
      * @param data - What it records.
+     * @param transaction - The transaction to write in, or undefined for none.
      * @returns The record.
      */
     protected async createFiling(
         fiscalYear: FiscalYear,
-        data: Omit<EBilanzFilingCreateData, 'fiscalYearId' | 'end' | 'createdAt' | 'retainUntil'>
+        data: Omit<EBilanzFilingCreateData, 'fiscalYearId' | 'end' | 'createdAt' | 'retainUntil'>,
+        transaction?: Transaction
     ): Promise<EBilanzFiling> {
         return await this.filingRepository.create({
             ...data,
@@ -1021,32 +1070,36 @@ export class EBilanzService implements EBilanzServiceInterface {
                 { retention: inject(ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.OPTIONS).retention, from: 'endOfYear' },
                 inject(ZIBRI_DI_TOKENS.LOCALIZE_OPTIONS).defaultTimezone
             )
-        });
+        }, { transaction });
     }
 
     /**
      * Stores a file in the store of the E-Bilanz.
      * @param file - The file.
      * @param createdBy - The id of the user it is of.
+     * @param transaction - The transaction to store it in, or undefined for none.
      * @returns The record of the file.
      */
-    protected async storeFile(file: EBilanzFile, createdBy: string): Promise<FileRecord> {
-        return await inject(ZIBRI_DI_TOKENS.FILE_SERVICE).store({
-            store: inject(ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.FILE_STORE),
-            name: file.name,
-            mimeType: file.mimeType,
-            data: file.data,
-            createdBy
-        });
+    protected async storeFile(file: EBilanzFile, createdBy: string, transaction?: Transaction): Promise<FileRecord> {
+        return await inject(ZIBRI_DI_TOKENS.FILE_SERVICE).store(
+            {
+                store: inject(ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.FILE_STORE),
+                name: file.name,
+                mimeType: file.mimeType,
+                data: file.data,
+                createdBy
+            },
+            transaction
+        );
     }
 
     /**
-     * Whether a record files the E-Bilanz: an accepted transmission, or a filing by hand.
+     * Whether a record files the E-Bilanz: an accepted transmission, a filing by hand, or one elsewhere.
      * @param filing - The record.
      * @returns Whether it does.
      */
     protected isFiled(filing: EBilanzFiling): boolean {
-        return (filing.kind === EBilanzFilingKind.TRANSMISSION && filing.succeeded) || filing.kind === EBilanzFilingKind.MANUAL_FILING;
+        return EBilanzUtilities.isFiled(filing);
     }
 
     /**
@@ -1065,18 +1118,52 @@ export class EBilanzService implements EBilanzServiceInterface {
     }
 
     /**
-     * Resolves the exporters registered with `E_BILANZ_EXPORTER_DI_VARIANT`.
+     * Resolves the exporters registered with `E_BILANZ_EXPORTER_DI_VARIANT`, one of several files as one writing them
+     * into a zip archive.
      * @returns The exporters.
      */
     protected resolveExporters(): EBilanzExporterInterface[] {
         return this.resolveVariant(
             E_BILANZ_EXPORTER_DI_VARIANT,
             'an E-Bilanz exporter',
-            (value): value is EBilanzExporterInterface => typeof value === 'object'
+            (value): value is EBilanzExporterInterface | EBilanzMultiFileExporterInterface => typeof value === 'object'
                 && value != undefined
-                && 'resolveFile' in value
-                && typeof value.resolveFile === 'function'
-        );
+                && (
+                    ('resolveFile' in value && typeof value.resolveFile === 'function')
+                    || ('resolveFiles' in value && typeof value.resolveFiles === 'function')
+                )
+        ).map(exporter => 'resolveFiles' in exporter ? this.toZipExporter(exporter) : exporter);
+    }
+
+    /**
+     * Wraps an exporter of several files into one writing them into a zip archive, the one file of an export.
+     * @param exporter - The exporter of several files.
+     * @returns The exporter of the archive.
+     */
+    private toZipExporter(exporter: EBilanzMultiFileExporterInterface): EBilanzExporterInterface {
+        return {
+            name: exporter.name,
+            mimeType: MimeType.ZIP,
+            fileExtension: 'zip',
+            resolveFile: async eBilanz => {
+                const files: EBilanzExportFile[] = await exporter.resolveFiles(eBilanz);
+                const modifiedAt: Date = new Date();
+                const parts: Buffer[] = [];
+                for await (const part of ZipUtilities.pack(this.toAsyncIterable(files.map(f => ({
+                    name: f.name,
+                    modifiedAt,
+                    content: this.toAsyncIterable([f.data])
+                }))))) {
+                    parts.push(part);
+                }
+                return Buffer.concat(parts);
+            }
+        };
+    }
+
+    // eslint-disable-next-line typescript/require-await
+    private async* toAsyncIterable<T>(values: T[]): AsyncGenerator<T> {
+        yield* values;
     }
 
     private resolveVariant<T>(variant: DiVariant, kind: string, isKind: (value: unknown) => value is T): T[] {

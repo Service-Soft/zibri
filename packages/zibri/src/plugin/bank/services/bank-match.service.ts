@@ -198,8 +198,10 @@ export class BankMatchService implements BankMatchServiceInterface {
     async suggestMatches(transactionIds?: string[]): Promise<ApprovalRequestDetails[]> {
         this.validateMatching();
         const matchers: BankMatcherInterface[] = this.resolveMatchers();
-        // money paid only when a matcher may match it, as invoices are paid with money received
-        const found: BankTransaction[] = await this.findTransactions(transactionIds, matchers.length > 0);
+        // money paid as well: a self-billed invoice is paid with it, and a matcher may match it. true for an override
+        // of 3.3, which reads money received alone without it
+        // TODO 4.0: no withPaid, see findTransactions
+        const found: BankTransaction[] = await this.findTransactions(transactionIds, true);
         const transactionOpen: Map<string, BigNumber> = await this.resolveTransactionOpenAmounts(found, undefined);
         const transactions: BankTransaction[] = found
             .filter(t => transactionOpen.get(t.id)?.isGreaterThan(0) === true)
@@ -225,7 +227,7 @@ export class BankMatchService implements BankMatchServiceInterface {
             proposedPairs: new Set(proposed.map(p => `${p.transactionId}:${p.targetId}`))
         };
         const res: ApprovalRequestDetails[] = await this.suggestInvoices(
-            transactions.filter(t => t.amount.isGreaterThan(0)),
+            transactions,
             transactionOpen,
             round
         );
@@ -377,11 +379,14 @@ export class BankMatchService implements BankMatchServiceInterface {
         filter: BankTransactionFilter
     ): Promise<PaginationResult<BankTransactionDetails>> {
         this.validateTransactionFilter(filter);
+        const awaitingApproval: string[] | undefined = filter.awaitingApproval == undefined
+            ? undefined
+            : await this.findTransactionIdsAwaitingApproval();
         // the page of the states, which hold what the list is narrowed and ordered by, and then its transactions
         const states: PaginationResult<BankTransactionState> = await this.stateRepository.findAllPaginated(
             page,
             limit,
-            { where: this.resolveStateWhere(filter), order: STATE_ORDER }
+            { where: this.resolveStateWhere(filter, awaitingApproval), order: STATE_ORDER }
         );
         const transactions: BankTransaction[] = states.items.length
             ? await this.transactionRepository.findAll({ where: { id: { oneOf: states.items.map(s => s.transactionId) } }, limit: 'all' })
@@ -495,11 +500,15 @@ export class BankMatchService implements BankMatchServiceInterface {
     /**
      * Resolves the filter of the states of the transactions a filter narrows to.
      * @param filter - The filter.
+     * @param awaitingApproval - The ids of the transactions with a pending match, for a filter by `awaitingApproval`.
      * @returns The where of the states.
      */
-    protected resolveStateWhere(filter: BankTransactionFilter): Where<BankTransactionState> {
+    protected resolveStateWhere(filter: BankTransactionFilter, awaitingApproval: string[] | undefined): Where<BankTransactionState> {
         const { accountId, statementId, from, until, status } = filter;
         return {
+            ...awaitingApproval == undefined
+                ? {}
+                : { transactionId: filter.awaitingApproval == true ? { oneOf: awaitingApproval } : { notOneOf: awaitingApproval } },
             ...accountId == undefined ? {} : { accountId },
             ...statementId == undefined ? {} : { statementId },
             ...status == undefined ? {} : { status },
@@ -513,6 +522,21 @@ export class BankMatchService implements BankMatchServiceInterface {
                     }
                 }
         };
+    }
+
+    /**
+     * Finds the ids of the transactions a pending request of `bank.match` proposes a match of.
+     * @returns The ids, none without `matching` of the options.
+     */
+    protected async findTransactionIdsAwaitingApproval(): Promise<string[]> {
+        if (this.options.matching == undefined) {
+            return [];
+        }
+        const requests: ApprovalRequest[] = await this.requestRepository.findAll({
+            where: { action: BANK_MATCH_ACTION_NAME, status: ApprovalRequestStatus.PENDING },
+            limit: 'all'
+        });
+        return [...new Set(requests.flatMap(request => this.findProposedMatch(request)?.transactionId ?? []))];
     }
 
     /**
@@ -737,7 +761,7 @@ export class BankMatchService implements BankMatchServiceInterface {
 
     /**
      * Suggests the invoices money received pays.
-     * @param transactions - The transactions of money received, oldest first.
+     * @param transactions - The transactions, oldest first: money received pays an invoice, money paid a self-billed one.
      * @param transactionOpen - What of each is not matched yet.
      * @param round - Where the suggestions stand, which this updates.
      * @returns The requests proposed.
@@ -837,7 +861,7 @@ export class BankMatchService implements BankMatchServiceInterface {
     ): ScoredInvoice[] {
         const recipientsPaidByIban: Set<string> = recipientsByIban.get(transaction.counterpartyIban ?? '') ?? new Set();
         return invoices
-            .filter(i => i.invoice.currency === transaction.currency)
+            .filter(i => i.invoice.currency === transaction.currency && this.isPaidWith(i.invoice, transaction))
             .flatMap(i => {
                 const score: BankMatchScore | undefined = BankMatchUtilities.resolveScore({
                     transaction,
@@ -879,7 +903,7 @@ export class BankMatchService implements BankMatchServiceInterface {
                 confidence: score.confidence,
                 reasons: score.reasons
             },
-            reason: score.reasons.map(r => this.resolveReasonText(r, targetType)).join(' '),
+            reason: score.reasons.map(r => this.resolveReasonText(r, targetType, transaction.amount.isLessThan(0))).join(' '),
             system: BANK_MATCHING_SYSTEM
         });
     }
@@ -888,13 +912,14 @@ export class BankMatchService implements BankMatchServiceInterface {
      * What a reason of a suggestion says to the reviewer.
      * @param reason - The reason.
      * @param targetType - What the suggestion matches the transaction with.
+     * @param paid - Whether the transaction is money paid, as for an expense or a self-billed invoice.
      * @returns One sentence.
      */
-    protected resolveReasonText(reason: BankMatchReason, targetType: BankMatchTargetType): TranslatedString {
+    protected resolveReasonText(reason: BankMatchReason, targetType: BankMatchTargetType, paid: boolean = false): TranslatedString {
         const expense: boolean = targetType === BankMatchTargetType.EXPENSE;
         switch (reason) {
             case BankMatchReason.INVOICE_NUMBER: {
-                return $ts`The payer names the invoice number.`;
+                return paid ? $ts`The payment names the invoice number.` : $ts`The payer names the invoice number.`;
             }
             case BankMatchReason.DOCUMENT_NUMBER: {
                 return $ts`The payment names the document number of the expense.`;
@@ -903,12 +928,17 @@ export class BankMatchService implements BankMatchServiceInterface {
                 return expense ? $ts`The amount is what of the expense is open.` : $ts`The amount is what of the invoice is open.`;
             }
             case BankMatchReason.COUNTERPARTY_NAME: {
-                return expense
-                    ? $ts`The payee has the name of the supplier of the expense.`
+                if (expense) {
+                    return $ts`The payee has the name of the supplier of the expense.`;
+                }
+                return paid
+                    ? $ts`The payee has the name of the recipient of the invoice.`
                     : $ts`The payer has the name of the recipient of the invoice.`;
             }
             case BankMatchReason.COUNTERPARTY_IBAN: {
-                return $ts`The account of the payer paid an invoice of the recipient before.`;
+                return paid
+                    ? $ts`The account of the payee is the recipient's, as the invoice or a match before names it.`
+                    : $ts`The account of the payer paid an invoice of the recipient before.`;
             }
             case BankMatchReason.ACCOUNT_RULE: {
                 return $ts`An account match rule names the counterparty or the text of the transaction.`;
@@ -919,16 +949,17 @@ export class BankMatchService implements BankMatchServiceInterface {
     /**
      * Finds the transactions of the active tenant that may be matched.
      * @param transactionIds - Their ids, or undefined for all of them.
-     * @param withPaid - Whether money paid is matched, besides money received.
-     * @returns The transactions.
+     * @param _withPaid - Deprecated and ignored, removed in 4.0: money received and money paid are read, whatever it is.
+     * @returns The transactions, money received and money paid.
      */
-    protected async findTransactions(transactionIds: string[] | undefined, withPaid: boolean): Promise<BankTransaction[]> {
-        const where: Where<BankTransaction> = withPaid ? {} : { amount: { greaterThan: 0 } };
+    // TODO 4.0: remove withPaid. Kept so that an override or a call of 3.3, which passes it, still compiles
+    // eslint-disable-next-line unusedImports/no-unused-vars
+    protected async findTransactions(transactionIds: string[] | undefined, _withPaid?: boolean): Promise<BankTransaction[]> {
         return transactionIds == undefined
-            ? await this.transactionRepository.findAll({ where, limit: 'all' })
+            ? await this.transactionRepository.findAll({ limit: 'all' })
             : await this.findInPages(
                 transactionIds,
-                async page => await this.transactionRepository.findAll({ where: { ...where, id: { oneOf: page } }, limit: 'all' })
+                async page => await this.transactionRepository.findAll({ where: { id: { oneOf: page } }, limit: 'all' })
             );
     }
 
@@ -1068,11 +1099,16 @@ export class BankMatchService implements BankMatchServiceInterface {
      * @param transaction - The transaction.
      * @param invoice - The invoice.
      * @param amount - The amount.
-     * @throws A ConflictError for money paid, a credit note, another currency or an amount not above zero.
+     * @throws A ConflictError for money paid of an invoice or money received of a self-billed one, a credit note,
+     * another currency or an amount not above zero.
      */
     protected validateMatchable(transaction: BankTransaction, invoice: Invoice, amount: BigNumber): void {
-        if (!transaction.amount.isGreaterThan(0)) {
-            throw new ConflictError($ts`The transaction is money paid, and a match needs money received.`);
+        if (!this.isPaidWith(invoice, transaction)) {
+            throw new ConflictError(
+                invoice.selfBilled === true
+                    ? $ts`The invoice ${invoice.number} is self-billed, and a match of it needs money paid.`
+                    : $ts`The transaction is money paid, and a match needs money received.`
+            );
         }
         if (invoice.type === InvoiceType.CREDIT_NOTE) {
             throw new ConflictError($ts`The invoice ${invoice.number} is a credit note, and a match needs an invoice.`);
@@ -1083,6 +1119,17 @@ export class BankMatchService implements BankMatchServiceInterface {
         if (!amount.isGreaterThan(0)) {
             throw new ConflictError($ts`The amount of a match needs to be above 0.`);
         }
+    }
+
+    /**
+     * Whether a transaction is in the direction an invoice is paid: money received for an invoice, money paid for a
+     * self-billed one, which the company pays its customer.
+     * @param invoice - The invoice.
+     * @param transaction - The transaction.
+     * @returns Whether it is.
+     */
+    protected isPaidWith(invoice: Invoice, transaction: BankTransaction): boolean {
+        return invoice.selfBilled === true ? transaction.amount.isLessThan(0) : transaction.amount.isGreaterThan(0);
     }
 
     /**

@@ -222,6 +222,9 @@ export class Hgb6EBilanzTaxonomyAdapter implements EBilanzTaxonomyAdapterInterfa
         for (const element of elements) {
             set(`${REPORT}.reportElement.reportElements.${element}`, 'true');
         }
+        // the legal form of the fiscal year by the history, not the one of the company, which states that of today: a
+        // UG that became a GmbH since still files this year as a UG
+        set(`${COMPANY}.legalStatus`, context.legalForm);
         this.resolveCompanyValues(context.company, set, res);
         return res;
     }
@@ -271,7 +274,6 @@ export class Hgb6EBilanzTaxonomyAdapter implements EBilanzTaxonomyAdapterInterfa
             return;
         }
         set(`${COMPANY}.name`, company.name);
-        set(`${COMPANY}.legalStatus`, company.legalStatus);
         set(`${COMPANY}.location.street`, company.address.street);
         set(`${COMPANY}.location.houseNo`, company.address.houseNumber);
         set(`${COMPANY}.location.zipCode`, company.address.postalCode);

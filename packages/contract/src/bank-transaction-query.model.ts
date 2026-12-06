@@ -33,5 +33,10 @@ export type BankTransactionQueryModel = {
     /**
      * Only the transactions with something left to match, `OPEN`, or those matched in full, `MATCHED`.
      */
-    status?: BankTransactionStatus
+    status?: BankTransactionStatus,
+    /**
+     * Only the transactions with a pending approval request of `bank.match`, `true`, or only those without one,
+     * `false`, such as the open transactions nobody but a person can match.
+     */
+    awaitingApproval?: boolean
 };

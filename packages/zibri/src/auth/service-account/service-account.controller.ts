@@ -66,6 +66,18 @@ export abstract class ServiceAccountController implements OnAppInit {
      */
     protected abstract readonly userEntity: Newable<BaseUser<string>>;
 
+    /**
+     * The platform roles a service account may hold, such as none, or undefined for every role the caller may hand
+     * out. A request giving one another answers `400`, so an account cannot be given more by mistake.
+     */
+    protected readonly allowedRoles: string[] | undefined = undefined;
+
+    /**
+     * The tenant roles a service account may hold, such as the one role of an AI assistant, or undefined for every role
+     * the caller may hand out. A request giving one another answers `400`.
+     */
+    protected readonly allowedTenantRoles: string[] | undefined = undefined;
+
     // read when used rather than injected, for the reason MailingListController reads its repository so
     private get authService(): AuthServiceInterface {
         return inject(ZIBRI_DI_TOKENS.AUTH_SERVICE);
@@ -109,6 +121,8 @@ export abstract class ServiceAccountController implements OnAppInit {
         @Body(NewServiceAccount)
         input: NewServiceAccount
     ): Promise<ServiceAccount> {
+        this.validateRolesOfServiceAccount(input.roles, this.allowedRoles);
+        this.validateRolesOfServiceAccount(input.tenantRoles, this.allowedTenantRoles);
         const tenantId: string | undefined = this.resolveTenantIdOfRoles(input.tenantRoles);
         const userMethods: ServiceAccountUserMethods = this.resolveUserMethods();
         const roleMethods: ServiceAccountRoleMethods = this.resolveRoleMethods();
@@ -158,6 +172,9 @@ export abstract class ServiceAccountController implements OnAppInit {
                 ...account.roles.filter(role => !input.roles.includes(role)),
                 ...tenantRoles.filter(role => !input.tenantRoles.includes(role))
             ];
+            // only the roles it gains: one it held before it may keep, or lose
+            this.validateRolesOfServiceAccount(gained, this.allowedRoles);
+            this.validateRolesOfServiceAccount(gainedInTenant, this.allowedTenantRoles);
             // assignRole takes the level from the role, so a role is checked against the level it is asked for first
             await roleMethods.validateMayAssign(caller, gained, undefined, transaction);
             if (tenantId != undefined && gainedInTenant.length) {
@@ -300,6 +317,19 @@ export abstract class ServiceAccountController implements OnAppInit {
             throw new BadRequestError($ts`The permission '${undeclared}' is not declared.`);
         }
         return permissions.filter(isDeclared);
+    }
+
+    /**
+     * Validates that a service account may hold the roles a request gives it.
+     * @param roles - The roles.
+     * @param allowed - The roles a service account may hold at their level, or undefined for every role.
+     * @throws {BadRequestError} For a role it may not hold.
+     */
+    private validateRolesOfServiceAccount(roles: string[], allowed: string[] | undefined): void {
+        const refused: string | undefined = allowed == undefined ? undefined : roles.find(role => !allowed.includes(role));
+        if (refused != undefined) {
+            throw new BadRequestError($ts`A service account cannot hold the role '${refused}'.`);
+        }
     }
 
     /**

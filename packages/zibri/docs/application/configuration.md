@@ -118,6 +118,7 @@ These have no default either. An application using the feature provides them.
 
 | Token | Type | What it is |
 |---|---|---|
+| [`HTTP_SERVER_LIMITS_INPUT`](./application-lifecycle.md#how-long-a-request-may-take) | `HttpServerLimitsInput` | The limits of `HTTP_SERVER_LIMITS` you change, each body size on its own. The rest keep their defaults |
 | [`HTTP_SERVER_LIMITS`](../endpoints/creating-endpoints.md) | `HttpServerLimits` | How long a request, its headers, an idle connection and a handler may take, how many and how large the headers may be, and how large a body may be. 60, 15, 75 and 30 seconds, 100 headers, 16 kilobytes, and 100 kilobytes for a body or ten megabytes for a stream by default |
 | [`HTTP_DRAIN_TIMEOUT_IN_MS`](./application-lifecycle.md) | `number` | How long open requests may take to finish on shutdown. Ten seconds by default |
 | [`COMPRESSION_OPTIONS`](../endpoints/creating-endpoints.md) | `CompressionOptions` | Whether responses are compressed, and from what size on. On, from one kilobyte, by default |
@@ -267,6 +268,7 @@ token to replace it.
 | [`AUTH_SERVICE`](../auth/auth.md) | `AuthServiceInterface` | Logs users in and out. `AuthService` by default |
 | [`ROUTE_AUTH_SERVICE`](../auth/auth.md) | `RouteAuthServiceInterface` | Resolves what each route requires of a caller. `RouteAuthService` by default |
 | [`ROLE_SERVICE`](../auth/roles-and-permissions.md) | `RoleServiceInterface` | Reads, creates, changes, gives and takes roles. `RoleService` by default |
+| [`AUTHORIZATION_CODE_SERVICE`](../auth/authorization-server.md) | `AuthorizationCodeServiceInterface` | Takes the requests, the decisions, the codes and the refresh tokens of the authorization code grant. `AuthorizationCodeService` by default |
 | [`AUTHORIZATION_SERVER_SERVICE`](../auth/authorization-server.md) | `AuthorizationServerServiceInterface` | Answers the routes of the authorization server. `AuthorizationServerService` by default |
 | [`AUTH_RATE_LIMITER`](../auth/auth.md) | `RateLimiterInterface` | Limits login attempts. `AuthRateLimiter` by default |
 | [`TWO_FACTOR_SERVICE`](../auth/two-factor.md) | `TwoFactorServiceInterface` | Checks and manages second factors. `TwoFactorService` by default |

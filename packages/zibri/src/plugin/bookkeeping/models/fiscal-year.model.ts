@@ -1,5 +1,6 @@
 import { type FiscalYearModel } from 'zibri-contract';
 
+import { FrameworkColumnRegistry } from '../../../data-source/migration/framework-column.registry';
 import { BaseEntity } from '../../../entity/base-entity.model';
 import { Entity } from '../../../entity/decorators/entity.decorator';
 import { Property } from '../../../entity/decorators/property.decorator';
@@ -41,6 +42,13 @@ export class FiscalYear extends BaseEntity implements FiscalYearModel {
      */
     @Property.array({ items: { type: 'string', maxLength: BookkeepingLimits.CONFORMANCE_NAME_MAX_LENGTH }, required: false })
     conformances?: string[] | null;
+
+    /**
+     * The names of the conformances that apply to the fiscal year beside those of `conformances`, or of the legal form,
+     * such as `ustg-small-business`, or null for none.
+     */
+    @Property.array({ items: { type: 'string', maxLength: BookkeepingLimits.CONFORMANCE_NAME_MAX_LENGTH }, required: false })
+    additionalConformances?: string[] | null;
 
     /**
      * The average number of employees during the fiscal year, such as for the size class of a company, or null while
@@ -91,5 +99,8 @@ export class FiscalYear extends BaseEntity implements FiscalYearModel {
  */
 export type FiscalYearCreateData = Pick<
     FiscalYear,
-    'start' | 'end' | 'conformances' | 'averageEmployees' | 'balanceSheetNote' | 'founded' | 'previousSizeClass'
+    'start' | 'end' | 'conformances' | 'additionalConformances' | 'averageEmployees' | 'balanceSheetNote' | 'founded' | 'previousSizeClass'
 >;
+
+// added in 3.4: the fiscal years stored before name no conformance beside the others
+FrameworkColumnRegistry.register({ entity: FiscalYear, property: 'additionalConformances' });

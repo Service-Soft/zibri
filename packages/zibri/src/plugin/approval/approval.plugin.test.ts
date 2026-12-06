@@ -190,6 +190,15 @@ const archiveTask: ApprovalAction<TaskInput> = {
 };
 
 /**
+ * Closing a task in a company of one person, who approves what they proposed.
+ */
+const closeTaskAlone: ApprovalAction<TaskInput> = {
+    ...closeTask,
+    name: 'tasks.close-alone',
+    proposerMayApprove: true
+};
+
+/**
  * A member of a tenant, with an api key carrying the permissions of their role.
  */
 type Member = {
@@ -243,7 +252,8 @@ beforeAll(async () => {
             provideApprovalAction(deleteTask),
             provideApprovalAction(labelTask),
             provideApprovalAction(lockTask),
-            provideApprovalAction(archiveTask)
+            provideApprovalAction(archiveTask),
+            provideApprovalAction(closeTaskAlone)
         ]
     });
     baseUrl = await server.start();
@@ -426,6 +436,19 @@ describe('approval requests', () => {
         expect(approved.status).toBe(403);
         expect(approved.body.message).toBe('You cannot approve an approval request you proposed.');
         expect((await findTask(tenantId, task.id))?.status).toBe('open');
+    });
+
+    it('let the proposer approve their own request of an action that allows it, such as in a company of one person', async () => {
+        const tenantId: string = await createTenant();
+        const admin: Member = await addMember(tenantId, MemberRoles.ADMIN);
+        const task: ApprovalTask = await createTask(tenantId);
+        const proposed: Answer<ApprovalRequestDetailsModel> = await propose(admin, 'tasks.close-alone', { taskId: task.id });
+
+        const approved: Answer<ApprovalRequestDetailsModel> = await decide(admin, proposed.body.request.id, 'approve');
+
+        expect(approved.status).toBe(200);
+        expect(approved.body.request.status).toBe(ApprovalRequestStatus.APPROVED);
+        expect((await findTask(tenantId, task.id))?.status).toBe('done');
     });
 
     it('refuse a request whose row changed since it was proposed, with a message', async () => {

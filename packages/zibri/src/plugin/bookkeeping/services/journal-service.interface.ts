@@ -114,9 +114,10 @@ export interface JournalServiceInterface {
      */
     updateFiscalYear: (fiscalYearId: string, change: FiscalYearChange, transaction?: Transaction) => Promise<FiscalYear>,
     /**
-     * Resolves the entries the conformances of a fiscal year propose to post before it is closed.
+     * Resolves the entries the conformances of a fiscal year propose to post before it is closed, in the transaction
+     * given, which sees the entries it posted.
      */
-    resolveClosingProposals: (fiscalYearId: string) => Promise<BookkeepingClosingProposal[]>,
+    resolveClosingProposals: (fiscalYearId: string, transaction?: Transaction) => Promise<BookkeepingClosingProposal[]>,
     /**
      * Resolves what the conformances of a closed fiscal year ask of it, such as filing its E-Bilanz, with their
      * deadlines. None for an open fiscal year.

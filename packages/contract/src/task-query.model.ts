@@ -24,6 +24,14 @@ export type TaskQueryModel = {
      */
     assigneeId?: string,
     /**
+     * Only the tasks due on this day or before it.
+     */
+    dueOnOrBefore?: Date,
+    /**
+     * Only the tasks that are done, in a column whose tasks are done, or with false only the ones that are not.
+     */
+    done?: boolean,
+    /**
      * Whether the tasks of archived projects are listed as well. They are left out by default.
      */
     includeArchived?: boolean

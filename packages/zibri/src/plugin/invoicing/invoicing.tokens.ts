@@ -3,6 +3,8 @@ import { type KeptRowCheckInterface } from '../../backup/kept-row-check.interfac
 import { TokenRecord } from '../../di/models/di-token.model';
 import { DiVariant } from '../../di/models/di-variant.model';
 import { InjectionToken } from '../../di/models/injection-token.model';
+import { type TenantWebDavConnectionUsageFinderInterface } from '../../web-dav/tenant-web-dav-connection-usage-finder.interface';
+import { type InvoiceEmailTemplate } from './models/invoice-email-template.model';
 import { InvoicingOptionsInput } from './models/invoicing-options-input.model';
 import { InvoicingOptions } from './models/invoicing-options.model';
 import { CompanyInfoServiceInterface } from './services/company-info-service.interface';
@@ -10,10 +12,15 @@ import { InvoiceConformanceServiceInterface } from './services/conformance/invoi
 import { InvoiceCalcServiceInterface } from './services/invoice-calc-service.interface';
 import { InvoiceCancellationServiceInterface } from './services/invoice-cancellation-service.interface';
 import { type InvoiceDocumentServiceInterface } from './services/invoice-document-service.interface';
+import { type InvoiceMirrorServiceInterface } from './services/invoice-mirror-service.interface';
 import { InvoiceNumberServiceInterface } from './services/invoice-number-service.interface';
 import { InvoicePaymentServiceInterface } from './services/invoice-payment-service.interface';
 import { InvoicePdfServiceInterface } from './services/invoice-pdf-service.interface';
+import { type InvoicePostingInterface } from './services/invoice-posting.interface';
+import { type InvoiceRecipientServiceInterface } from './services/invoice-recipient-service.interface';
 import { type InvoiceServiceInterface } from './services/invoice-service.interface';
+import { type InvoiceWritingServiceInterface } from './services/invoice-writing-service.interface';
+import { type RecurringInvoiceServiceInterface } from './services/recurring-invoice-service.interface';
 
 /**
  * The dependency injection tokens used by the ZibriInvoicingPlugin.
@@ -40,7 +47,16 @@ export const ZIBRI_INVOICING_PLUGIN_DI_TOKENS = {
     KEPT_ROW_CHECK: invoicingToken<KeptRowCheckInterface>('zi.invoicing.kept_row_check'),
     // the name of the store of the archived documents of issued invoices, read by InvoiceDocument, which names its
     // store by a token. The `store` of the `archive` of the options
-    DOCUMENT_FILE_STORE: invoicingToken<string>('zi.invoicing.document_file_store')
+    DOCUMENT_FILE_STORE: invoicingToken<string>('zi.invoicing.document_file_store'),
+    INVOICE_WRITING_SERVICE: invoicingToken<InvoiceWritingServiceInterface>('zi.invoicing.invoice_writing_service'),
+    INVOICE_RECIPIENT_SERVICE: invoicingToken<InvoiceRecipientServiceInterface | undefined>('zi.invoicing.invoice_recipient_service'),
+    INVOICE_EMAIL_TEMPLATE: invoicingToken<InvoiceEmailTemplate | undefined>('zi.invoicing.invoice_email_template'),
+    RECURRING_INVOICE_SERVICE: invoicingToken<RecurringInvoiceServiceInterface>('zi.invoicing.recurring_invoice_service'),
+    INVOICE_MIRROR_SERVICE: invoicingToken<InvoiceMirrorServiceInterface>('zi.invoicing.invoice_mirror_service'),
+    // the invoice mirror service, handed the issued invoices by the write observer, which finds it by its variant
+    INVOICE_MIRROR_ISSUED_INVOICES: invoicingToken<InvoicePostingInterface>('zi.invoicing.invoice_mirror_issued_invoices'),
+    // the invoice mirror usage finder, which keeps the connection of an invoice mirror
+    INVOICE_MIRROR_USAGE_FINDER: invoicingToken<TenantWebDavConnectionUsageFinderInterface>('zi.invoicing.invoice_mirror_usage_finder')
 } as const satisfies TokenRecord;
 
 /**

@@ -40,7 +40,11 @@ export type HttpClientErrorOptions = {
     /**
      * The data of the request, if one could be made.
      */
-    requestData: HttpClientErrorRequestData | undefined
+    requestData: HttpClientErrorRequestData | undefined,
+    /**
+     * Whether the request may have reached the server. Defaults to true.
+     */
+    mayHaveBeenSent?: boolean
 };
 
 /**
@@ -55,6 +59,12 @@ export class HttpClientError extends Error {
      * The data of the request, if one could be made.
      */
     readonly requestData?: HttpClientErrorRequestData;
+    /**
+     * Whether the request may have reached the server, and been carried out with only its answer lost. False only
+     * when no connection to the server was ever made, such as when it was refused or its name did not resolve: then
+     * nothing was sent, and sending the request again does not do anything twice.
+     */
+    readonly mayHaveBeenSent: boolean;
 
     constructor(
         message: string,
@@ -65,6 +75,7 @@ export class HttpClientError extends Error {
         this.name = 'HttpClientError';
         this.responseData = data.responseData;
         this.requestData = data.requestData;
+        this.mayHaveBeenSent = data.mayHaveBeenSent ?? true;
 
         Object.defineProperty(this, 'message', { enumerable: true });
     }

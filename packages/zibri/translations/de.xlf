@@ -58,6 +58,14 @@
         <source>A calendar to write the due dates into needs the calendar sync of your application turned on.</source>
         <target>Ein Kalender für die Fälligkeiten braucht den eingeschalteten Kalenderabgleich Ihrer Anwendung.</target>
       </trans-unit>
+      <trans-unit id="A client needs to be granted at least one permission." xml:space="preserve">
+        <source>A client needs to be granted at least one permission.</source>
+        <target>Einem Client muss mindestens eine Berechtigung erteilt werden.</target>
+      </trans-unit>
+      <trans-unit id="A client of the authorization code grant authenticates with nothing but its tokens." xml:space="preserve">
+        <source>A client of the authorization code grant authenticates with nothing but its tokens.</source>
+        <target>Ein Client des Authorization-Code-Grants authentifiziert sich nur mit seinen Tokens.</target>
+      </trans-unit>
       <trans-unit id="A client_assertion needs to be a jwt, sent with the client_assertion_type {$1}." xml:space="preserve">
         <source>A client_assertion needs to be a jwt, sent with the client_assertion_type <x id="$1" equiv-text="{$1}"/>.</source>
         <target>Eine client_assertion muss ein JWT sein, gesendet mit dem client_assertion_type <x id="$1" equiv-text="{$1}"/>.</target>
@@ -154,6 +162,14 @@
         <source>A patch request needs to name the PatchOp schema and hold Operations.</source>
         <target>Eine Patch-Anfrage muss das PatchOp-Schema nennen und Operations enthalten.</target>
       </trans-unit>
+      <trans-unit id="A path of the invoice mirror names {{year}}, {{number}} and {{recipient}}, and &#x22;{$1}&#x22; names {{{$2}}}." xml:space="preserve">
+        <source>A path of the invoice mirror names {year}, {number} and {recipient}, and "<x id="$1" equiv-text="{$1}"/>" names {<x id="$2" equiv-text="{$2}"/>}.</source>
+        <target>Ein Pfad der Rechnungsablage nennt {{year}}, {{number}} und {{recipient}}, und "<x id="$1" equiv-text="{$1}"/>" nennt {{<x id="$2" equiv-text="{$2}"/>}}.</target>
+      </trans-unit>
+      <trans-unit id="A path of the invoice mirror needs to be segments separated by /, none of them empty, . or .., and is &#x22;{$1}&#x22;." xml:space="preserve">
+        <source>A path of the invoice mirror needs to be segments separated by /, none of them empty, . or .., and is "<x id="$1" equiv-text="{$1}"/>".</source>
+        <target>Ein Pfad der Rechnungsablage muss aus durch / getrennten Abschnitten bestehen, von denen keiner leer, . oder .. ist, und ist "<x id="$1" equiv-text="{$1}"/>".</target>
+      </trans-unit>
       <trans-unit id="A payment for the transactionId &#x22;{$1}&#x22; already exists." xml:space="preserve">
         <source>A payment for the transactionId "<x id="$1" equiv-text="{$1}"/>" already exists.</source>
         <target>Eine Zahlung für die transactionId "<x id="$1" equiv-text="{$1}"/>" existiert bereits.</target>
@@ -201,6 +217,10 @@
       <trans-unit id="A row to delete was written while it was being deleted. Run the delete again." xml:space="preserve">
         <source>A row to delete was written while it was being deleted. Run the delete again.</source>
         <target>Ein zu löschender Datensatz wurde während des Löschens geschrieben. Führen Sie das Löschen erneut aus.</target>
+      </trans-unit>
+      <trans-unit id="A service account cannot hold the role '{$1}'." xml:space="preserve">
+        <source>A service account cannot hold the role '<x id="$1" equiv-text="{$1}"/>'.</source>
+        <target>Ein Dienstkonto kann die Rolle '<x id="$1" equiv-text="{$1}"/>' nicht haben.</target>
       </trans-unit>
       <trans-unit id="A share link needs a connection to a Nextcloud, and the WebDAV connection &#x22;{$1}&#x22; is to another server." xml:space="preserve">
         <source>A share link needs a connection to a Nextcloud, and the WebDAV connection "<x id="$1" equiv-text="{$1}"/>" is to another server.</source>
@@ -302,6 +322,14 @@
         <source>An invitation without a password logs its account in by a link, which needs LoginLinkAuthenticator among the authenticators of the application.</source>
         <target>Eine Einladung ohne Passwort meldet ihr Konto über einen Link an, wofür LoginLinkAuthenticator unter den Authenticators der Anwendung sein muss.</target>
       </trans-unit>
+      <trans-unit id="An invoice is imported with the archive of the invoicing options, which keeps its pdf." xml:space="preserve">
+        <source>An invoice is imported with the archive of the invoicing options, which keeps its pdf.</source>
+        <target>Eine Rechnung wird mit dem archive der Rechnungsoptionen importiert, das ihr PDF aufbewahrt.</target>
+      </trans-unit>
+      <trans-unit id="An invoice mirror needs 1 to {$1} paths." xml:space="preserve">
+        <source>An invoice mirror needs 1 to <x id="$1" equiv-text="{$1}"/> paths.</source>
+        <target>Eine Rechnungsablage braucht 1 bis <x id="$1" equiv-text="{$1}"/> Pfade.</target>
+      </trans-unit>
       <trans-unit id="An operation needs to be add, remove or replace, with an optional path." xml:space="preserve">
         <source>An operation needs to be add, remove or replace, with an optional path.</source>
         <target>Eine Operation muss add, remove oder replace sein, mit einem optionalen Pfad.</target>
@@ -358,13 +386,25 @@
         <source>Balance sheet (§ 266 HGB)</source>
         <target>Bilanz (§ 266 HGB)</target>
       </trans-unit>
+      <trans-unit id="Balance sheet of a partnership without a natural person liable without limit (§ 266 and § 264c HGB)" xml:space="preserve">
+        <source>Balance sheet of a partnership without a natural person liable without limit (§ 266 and § 264c HGB)</source>
+        <target>Bilanz einer Personenhandelsgesellschaft ohne natürliche Person als persönlich haftenden Gesellschafter (§ 266 und § 264c HGB)</target>
+      </trans-unit>
       <trans-unit id="BALANCE_SHEET or INCOME_STATEMENT." xml:space="preserve">
         <source>BALANCE_SHEET or INCOME_STATEMENT.</source>
         <target>BALANCE_SHEET (Bilanz) oder INCOME_STATEMENT (Gewinn- und Verlustrechnung).</target>
       </trans-unit>
+      <trans-unit id="Bank details:" xml:space="preserve">
+        <source>Bank details:</source>
+        <target>Bankverbindung:</target>
+      </trans-unit>
       <trans-unit id="Bank transaction of {$1}" xml:space="preserve">
         <source>Bank transaction of <x id="$1" equiv-text="{$1}"/></source>
         <target>Bankumsatz von <x id="$1" equiv-text="{$1}"/></target>
+      </trans-unit>
+      <trans-unit id="BIC/SWIFT:" xml:space="preserve">
+        <source>BIC/SWIFT:</source>
+        <target>BIC:</target>
       </trans-unit>
       <trans-unit id="Bonds" xml:space="preserve">
         <source>Bonds</source>
@@ -406,9 +446,21 @@
         <source>Capital reserve</source>
         <target>Kapitalrücklage</target>
       </trans-unit>
+      <trans-unit id="Capital shares" xml:space="preserve">
+        <source>Capital shares</source>
+        <target>Kapitalanteile</target>
+      </trans-unit>
       <trans-unit id="Cash on hand, central bank balances, bank balances and checks" xml:space="preserve">
         <source>Cash on hand, central bank balances, bank balances and checks</source>
         <target>Kassenbestand, Bundesbankguthaben, Guthaben bei Kreditinstituten und Schecks</target>
+      </trans-unit>
+      <trans-unit id="CEO:" xml:space="preserve">
+        <source>CEO:</source>
+        <target>Geschäftsführung:</target>
+      </trans-unit>
+      <trans-unit id="Change the task &#x22;{$1}&#x22;." xml:space="preserve">
+        <source>Change the task "<x id="$1" equiv-text="{$1}"/>".</source>
+        <target>Die Aufgabe "<x id="$1" equiv-text="{$1}"/>" ändern.</target>
       </trans-unit>
       <trans-unit id="Checking the books found that the chains of the journal entries and of their lines, or the balance of an entry, do not hold, see verification-problems. The rows are exported as they are. Books of the fiscal year from {$1} to {$2}, exported at {$3}." xml:space="preserve">
         <source>Checking the books found that the chains of the journal entries and of their lines, or the balance of an entry, do not hold, see verification-problems. The rows are exported as they are. Books of the fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/>, exported at <x id="$3" equiv-text="{$3}"/>.</source>
@@ -425,6 +477,10 @@
       <trans-unit id="Closing of the fiscal year from {$1} to {$2}" xml:space="preserve">
         <source>Closing of the fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/></source>
         <target>Abschluss des Geschäftsjahres vom <x id="$1" equiv-text="{$1}"/> bis <x id="$2" equiv-text="{$2}"/></target>
+      </trans-unit>
+      <trans-unit id="Comment on the task &#x22;{$1}&#x22;: {$2}" xml:space="preserve">
+        <source>Comment on the task "<x id="$1" equiv-text="{$1}"/>": <x id="$2" equiv-text="{$2}"/></source>
+        <target>Die Aufgabe "<x id="$1" equiv-text="{$1}"/>" kommentieren: <x id="$2" equiv-text="{$2}"/></target>
       </trans-unit>
       <trans-unit id="Confirm your new email address" xml:space="preserve">
         <source>Confirm your new email address</source>
@@ -490,6 +546,10 @@
         <source>Could not find tenant with id "<x id="$1" equiv-text="{$1}"/>".</source>
         <target>Der Mandant mit der ID "<x id="$1" equiv-text="{$1}"/>" wurde nicht gefunden.</target>
       </trans-unit>
+      <trans-unit id="Could not find the WebDAV connection &#x22;{$1}&#x22;." xml:space="preserve">
+        <source>Could not find the WebDAV connection "<x id="$1" equiv-text="{$1}"/>".</source>
+        <target>Die WebDAV-Verbindung "<x id="$1" equiv-text="{$1}"/>" wurde nicht gefunden.</target>
+      </trans-unit>
       <trans-unit id="Could not find user with email &#x22;{$1}&#x22;." xml:space="preserve">
         <source>Could not find user with email "<x id="$1" equiv-text="{$1}"/>".</source>
         <target>Der Benutzer mit der E-Mail-Adresse "<x id="$1" equiv-text="{$1}"/>" wurde nicht gefunden.</target>
@@ -518,6 +578,10 @@
         <source>Could not rollback to the given change set: The changeSet doesn't belong to the entity with the given id.</source>
         <target>Das Zurücksetzen auf das angegebene Change-Set war nicht möglich: Das Change-Set gehört nicht zur Entität mit der angegebenen ID.</target>
       </trans-unit>
+      <trans-unit id="Create the task &#x22;{$1}&#x22; in the project &#x22;{$2}&#x22;." xml:space="preserve">
+        <source>Create the task "<x id="$1" equiv-text="{$1}"/>" in the project "<x id="$2" equiv-text="{$2}"/>".</source>
+        <target>Die Aufgabe "<x id="$1" equiv-text="{$1}"/>" im Projekt "<x id="$2" equiv-text="{$2}"/>" anlegen.</target>
+      </trans-unit>
       <trans-unit id="Credit" xml:space="preserve">
         <source>Credit</source>
         <target>Haben</target>
@@ -526,9 +590,21 @@
         <source>Credit balance</source>
         <target>Saldo Haben</target>
       </trans-unit>
+      <trans-unit id="Credit note" xml:space="preserve">
+        <source>Credit note</source>
+        <target>Rechnungskorrektur</target>
+      </trans-unit>
       <trans-unit id="Credit note {$1}" xml:space="preserve">
         <source>Credit note <x id="$1" equiv-text="{$1}"/></source>
         <target>Stornorechnung <x id="$1" equiv-text="{$1}"/></target>
+      </trans-unit>
+      <trans-unit id="Credit note {$1} for invoice {$2}" xml:space="preserve">
+        <source>Credit note <x id="$1" equiv-text="{$1}"/> for invoice <x id="$2" equiv-text="{$2}"/></source>
+        <target>Stornorechnung <x id="$1" equiv-text="{$1}"/> zur Rechnung <x id="$2" equiv-text="{$2}"/></target>
+      </trans-unit>
+      <trans-unit id="Credit note no." xml:space="preserve">
+        <source>Credit note no.</source>
+        <target>Rechnungskorrektur-Nr.</target>
       </trans-unit>
       <trans-unit id="Current assets" xml:space="preserve">
         <source>Current assets</source>
@@ -537,6 +613,10 @@
       <trans-unit id="Date" xml:space="preserve">
         <source>Date</source>
         <target>Datum</target>
+      </trans-unit>
+      <trans-unit id="Date of performance" xml:space="preserve">
+        <source>Date of performance</source>
+        <target>Leistungsdatum</target>
       </trans-unit>
       <trans-unit id="Debit" xml:space="preserve">
         <source>Debit</source>
@@ -570,9 +650,21 @@
         <source>Document</source>
         <target>Beleg</target>
       </trans-unit>
+      <trans-unit id="Due date" xml:space="preserve">
+        <source>Due date</source>
+        <target>Fällig am</target>
+      </trans-unit>
+      <trans-unit id="E-Mail" xml:space="preserve">
+        <source>E-Mail</source>
+        <target>E-Mail</target>
+      </trans-unit>
       <trans-unit id="Each label of a task needs to be a label of its project." xml:space="preserve">
         <source>Each label of a task needs to be a label of its project.</source>
         <target>Jedes Label einer Aufgabe muss ein Label ihres Projekts sein.</target>
+      </trans-unit>
+      <trans-unit id="Each path of the invoice mirror needs to name {{number}}, so that each invoice has a file of its own, and &#x22;{$1}&#x22; does not." xml:space="preserve">
+        <source>Each path of the invoice mirror needs to name {number}, so that each invoice has a file of its own, and "<x id="$1" equiv-text="{$1}"/>" does not.</source>
+        <target>Jeder Pfad der Rechnungsablage muss {{number}} nennen, damit jede Rechnung eine eigene Datei hat, und "<x id="$1" equiv-text="{$1}"/>" tut es nicht.</target>
       </trans-unit>
       <trans-unit id="Each problem checking the books found, naming its entry or line, and each document that could not be read unchanged. None for intact books." xml:space="preserve">
         <source>Each problem checking the books found, naming its entry or line, and each document that could not be read unchanged. None for intact books.</source>
@@ -678,6 +770,10 @@
         <source>How often the fiscal year was reopened after a closing to correct its books.</source>
         <target>Wie oft das Geschäftsjahr nach einem Abschluss wieder geöffnet wurde, um seine Bücher zu berichtigen.</target>
       </trans-unit>
+      <trans-unit id="IBAN:" xml:space="preserve">
+        <source>IBAN:</source>
+        <target>IBAN:</target>
+      </trans-unit>
       <trans-unit id="Import the statements between them first." xml:space="preserve">
         <source>Import the statements between them first.</source>
         <target>Importieren Sie zuerst die Kontoauszüge dazwischen.</target>
@@ -742,6 +838,10 @@
         <source>Invitation</source>
         <target>Einladung</target>
       </trans-unit>
+      <trans-unit id="Invoice" xml:space="preserve">
+        <source>Invoice</source>
+        <target>Rechnung</target>
+      </trans-unit>
       <trans-unit id="Invoice {$1}" xml:space="preserve">
         <source>Invoice <x id="$1" equiv-text="{$1}"/></source>
         <target>Rechnung <x id="$1" equiv-text="{$1}"/></target>
@@ -749,6 +849,10 @@
       <trans-unit id="INVOICE or CREDIT_NOTE." xml:space="preserve">
         <source>INVOICE or CREDIT_NOTE.</source>
         <target>INVOICE (Rechnung) oder CREDIT_NOTE (Gutschrift bzw. Rechnungskorrektur).</target>
+      </trans-unit>
+      <trans-unit id="Invoice-No." xml:space="preserve">
+        <source>Invoice-No.</source>
+        <target>Rechnungs-Nr.</target>
       </trans-unit>
       <trans-unit id="is required" xml:space="preserve">
         <source>is required</source>
@@ -881,6 +985,10 @@
       <trans-unit id="Monday" xml:space="preserve">
         <source>Monday</source>
         <target>Montag</target>
+      </trans-unit>
+      <trans-unit id="Move the task &#x22;{$1}&#x22; to another column." xml:space="preserve">
+        <source>Move the task "<x id="$1" equiv-text="{$1}"/>" to another column.</source>
+        <target>Die Aufgabe "<x id="$1" equiv-text="{$1}"/>" in eine andere Spalte verschieben.</target>
       </trans-unit>
       <trans-unit id="Name" xml:space="preserve">
         <source>Name</source>
@@ -1150,9 +1258,21 @@
         <source>Payments received on account of orders</source>
         <target>Erhaltene Anzahlungen auf Bestellungen</target>
       </trans-unit>
+      <trans-unit id="Period of performance" xml:space="preserve">
+        <source>Period of performance</source>
+        <target>Leistungszeitraum</target>
+      </trans-unit>
       <trans-unit id="Personnel expenses" xml:space="preserve">
         <source>Personnel expenses</source>
         <target>Personalaufwand</target>
+      </trans-unit>
+      <trans-unit id="Phone" xml:space="preserve">
+        <source>Phone</source>
+        <target>Telefon</target>
+      </trans-unit>
+      <trans-unit id="Please specify when making payments and invoicing!" xml:space="preserve">
+        <source>Please specify when making payments and invoicing!</source>
+        <target>Bitte bei Zahlung und Schriftverkehr angeben!</target>
       </trans-unit>
       <trans-unit id="Post its corrected entry with POST /entries." xml:space="preserve">
         <source>Post its corrected entry with POST /entries.</source>
@@ -1165,6 +1285,10 @@
       <trans-unit id="Post the entry its closing proposals answer." xml:space="preserve">
         <source>Post the entry its closing proposals answer.</source>
         <target>Buchen Sie die Buchung aus den Abschlussvorschlägen des Geschäftsjahres.</target>
+      </trans-unit>
+      <trans-unit id="Preceding invoice" xml:space="preserve">
+        <source>Preceding invoice</source>
+        <target>Ursprüngliche Rechnung</target>
       </trans-unit>
       <trans-unit id="Prepaid expenses" xml:space="preserve">
         <source>Prepaid expenses</source>
@@ -1186,6 +1310,10 @@
         <source>Present a second factor to finish logging in.</source>
         <target>Bestätigen Sie die Anmeldung mit einem zweiten Faktor, um sie abzuschließen.</target>
       </trans-unit>
+      <trans-unit id="Price" xml:space="preserve">
+        <source>Price</source>
+        <target>Einzelpreis</target>
+      </trans-unit>
       <trans-unit id="Profit or loss carried forward" xml:space="preserve">
         <source>Profit or loss carried forward</source>
         <target>Gewinnvortrag/Verlustvortrag</target>
@@ -1201,6 +1329,10 @@
       <trans-unit id="Purchased concessions, industrial property rights and similar rights and assets, and licenses in such rights and assets" xml:space="preserve">
         <source>Purchased concessions, industrial property rights and similar rights and assets, and licenses in such rights and assets</source>
         <target>Entgeltlich erworbene Konzessionen, gewerbliche Schutzrechte und ähnliche Rechte und Werte sowie Lizenzen an solchen Rechten und Werten</target>
+      </trans-unit>
+      <trans-unit id="Quantity" xml:space="preserve">
+        <source>Quantity</source>
+        <target>Menge</target>
       </trans-unit>
       <trans-unit id="Rate limit was reached" xml:space="preserve">
         <source>Rate limit was reached</source>
@@ -1250,6 +1382,10 @@
         <source>Reserve for shares in a controlling or majority-owning company</source>
         <target>Rücklage für Anteile an einem herrschenden oder mehrheitlich beteiligten Unternehmen</target>
       </trans-unit>
+      <trans-unit id="Reserves" xml:space="preserve">
+        <source>Reserves</source>
+        <target>Rücklagen</target>
+      </trans-unit>
       <trans-unit id="Result after taxes" xml:space="preserve">
         <source>Result after taxes</source>
         <target>Ergebnis nach Steuern</target>
@@ -1290,6 +1426,18 @@
         <source>Securities</source>
         <target>Wertpapiere</target>
       </trans-unit>
+      <trans-unit id="Self-billed credit note" xml:space="preserve">
+        <source>Self-billed credit note</source>
+        <target>Korrektur der Gutschrift</target>
+      </trans-unit>
+      <trans-unit id="Self-billed invoice" xml:space="preserve">
+        <source>Self-billed invoice</source>
+        <target>Gutschrift</target>
+      </trans-unit>
+      <trans-unit id="Self-billed invoice no." xml:space="preserve">
+        <source>Self-billed invoice no.</source>
+        <target>Gutschrift-Nr.</target>
+      </trans-unit>
       <trans-unit id="Self-created industrial property rights and similar rights and assets" xml:space="preserve">
         <source>Self-created industrial property rights and similar rights and assets</source>
         <target>Selbst geschaffene gewerbliche Schutzrechte und ähnliche Rechte und Werte</target>
@@ -1314,6 +1462,10 @@
         <source>Shortened balance sheet of a small corporation (§ 266 (1) sentence 3 HGB)</source>
         <target>Verkürzte Bilanz einer kleinen Kapitalgesellschaft (§ 266 Abs. 1 Satz 3 HGB)</target>
       </trans-unit>
+      <trans-unit id="Shortened balance sheet of a small partnership without a natural person liable without limit (§ 266 (1) sentence 3 and § 264c HGB)" xml:space="preserve">
+        <source>Shortened balance sheet of a small partnership without a natural person liable without limit (§ 266 (1) sentence 3 and § 264c HGB)</source>
+        <target>Verkürzte Bilanz einer kleinen Personenhandelsgesellschaft ohne natürliche Person als persönlich haftenden Gesellschafter (§ 266 Abs. 1 Satz 3 und § 264c HGB)</target>
+      </trans-unit>
       <trans-unit id="Shortened income statement of a micro corporation (§ 275 (5) HGB)" xml:space="preserve">
         <source>Shortened income statement of a micro corporation (§ 275 (5) HGB)</source>
         <target>Verkürzte Gewinn- und Verlustrechnung einer Kleinstkapitalgesellschaft (§ 275 Abs. 5 HGB)</target>
@@ -1337,6 +1489,14 @@
       <trans-unit id="Tangible assets" xml:space="preserve">
         <source>Tangible assets</source>
         <target>Sachanlagen</target>
+      </trans-unit>
+      <trans-unit id="Tax number of the supplier:" xml:space="preserve">
+        <source>Tax number of the supplier:</source>
+        <target>Steuernummer des Leistenden:</target>
+      </trans-unit>
+      <trans-unit id="Tax number:" xml:space="preserve">
+        <source>Tax number:</source>
+        <target>Steuernummer:</target>
       </trans-unit>
       <trans-unit id="Tax provisions" xml:space="preserve">
         <source>Tax provisions</source>
@@ -1458,6 +1618,10 @@
         <source>The account of an expense needs to be an account of the books, and "<x id="$1" equiv-text="{$1}"/>" is none.</source>
         <target>Das Konto einer Ausgabe muss ein Konto der Bücher sein, und "<x id="$1" equiv-text="{$1}"/>" ist keines.</target>
       </trans-unit>
+      <trans-unit id="The account of the payee is the recipient's, as the invoice or a match before names it." xml:space="preserve">
+        <source>The account of the payee is the recipient's, as the invoice or a match before names it.</source>
+        <target>Das Konto des Zahlungsempfängers ist das des Empfängers, wie es die Rechnung oder eine frühere Zuordnung nennt.</target>
+      </trans-unit>
       <trans-unit id="The account of the payer paid an invoice of the recipient before." xml:space="preserve">
         <source>The account of the payer paid an invoice of the recipient before.</source>
         <target>Das Konto des Zahlers hat schon eine Rechnung des Empfängers bezahlt.</target>
@@ -1546,9 +1710,21 @@
         <source>The approval request was decided or expired meanwhile.</source>
         <target>Über die Freigabeanfrage wurde inzwischen entschieden, oder sie ist abgelaufen.</target>
       </trans-unit>
+      <trans-unit id="The authorization code is not valid, has expired or was used." xml:space="preserve">
+        <source>The authorization code is not valid, has expired or was used.</source>
+        <target>Der Autorisierungscode ist ungültig, abgelaufen oder wurde bereits verwendet.</target>
+      </trans-unit>
       <trans-unit id="The authorization header holds no client id and secret." xml:space="preserve">
         <source>The authorization header holds no client id and secret.</source>
         <target>Der Authorization-Header enthält keine Client-ID und kein Secret.</target>
+      </trans-unit>
+      <trans-unit id="The authorization request does not exist or has expired." xml:space="preserve">
+        <source>The authorization request does not exist or has expired.</source>
+        <target>Die Autorisierungsanfrage existiert nicht oder ist abgelaufen.</target>
+      </trans-unit>
+      <trans-unit id="The authorization_code grant needs a code, a code_verifier, a redirect_uri and a client_id." xml:space="preserve">
+        <source>The authorization_code grant needs a code, a code_verifier, a redirect_uri and a client_id.</source>
+        <target>Der authorization_code-Grant benötigt einen code, einen code_verifier, eine redirect_uri und eine client_id.</target>
       </trans-unit>
       <trans-unit id="The backup &#x22;{$1}&#x22; holds the resources {$2}, and not {$3}." xml:space="preserve">
         <source>The backup "<x id="$1" equiv-text="{$1}"/>" holds the resources <x id="$2" equiv-text="{$2}"/>, and not <x id="$3" equiv-text="{$3}"/>.</source>
@@ -1638,6 +1814,14 @@
         <source>The certificate of an api key needs to be PEM encoded.</source>
         <target>Das Zertifikat eines API-Schlüssels muss PEM-codiert sein.</target>
       </trans-unit>
+      <trans-unit id="The client &#x22;{$1}&#x22; may not ask for access." xml:space="preserve">
+        <source>The client "<x id="$1" equiv-text="{$1}"/>" may not ask for access.</source>
+        <target>Der Client "<x id="$1" equiv-text="{$1}"/>" darf keinen Zugriff anfragen.</target>
+      </trans-unit>
+      <trans-unit id="The client &#x22;{$1}&#x22; needs to authenticate with nothing but its tokens." xml:space="preserve">
+        <source>The client "<x id="$1" equiv-text="{$1}"/>" needs to authenticate with nothing but its tokens.</source>
+        <target>Der Client "<x id="$1" equiv-text="{$1}"/>" muss sich allein mit seinen Tokens authentifizieren.</target>
+      </trans-unit>
       <trans-unit id="The client could not be authenticated." xml:space="preserve">
         <source>The client could not be authenticated.</source>
         <target>Der Client konnte nicht authentifiziert werden.</target>
@@ -1645,6 +1829,10 @@
       <trans-unit id="The client may not use the permissions {$1}." xml:space="preserve">
         <source>The client may not use the permissions <x id="$1" equiv-text="{$1}"/>.</source>
         <target>Der Client darf die Berechtigungen <x id="$1" equiv-text="{$1}"/> nicht verwenden.</target>
+      </trans-unit>
+      <trans-unit id="The client was refused access." xml:space="preserve">
+        <source>The client was refused access.</source>
+        <target>Dem Client wurde der Zugriff verweigert.</target>
       </trans-unit>
       <trans-unit id="The client_id differs from the client in the authorization header." xml:space="preserve">
         <source>The client_id differs from the client in the authorization header.</source>
@@ -1782,6 +1970,10 @@
         <source>The document could not be read unchanged: <x id="$1" equiv-text="{$1}"/></source>
         <target>Der Beleg konnte nicht unverändert gelesen werden: <x id="$1" equiv-text="{$1}"/></target>
       </trans-unit>
+      <trans-unit id="The document of the invoice {$1} needs to be a pdf." xml:space="preserve">
+        <source>The document of the invoice <x id="$1" equiv-text="{$1}"/> needs to be a pdf.</source>
+        <target>Das Dokument der Rechnung <x id="$1" equiv-text="{$1}"/> muss ein PDF sein.</target>
+      </trans-unit>
       <trans-unit id="The domain '{$1}' is verified by another site already." xml:space="preserve">
         <source>The domain '<x id="$1" equiv-text="{$1}"/>' is verified by another site already.</source>
         <target>Die Domain '<x id="$1" equiv-text="{$1}"/>' ist bereits von einer anderen Website verifiziert.</target>
@@ -1817,6 +2009,10 @@
       <trans-unit id="The E-Bilanz of a fiscal year starting on {$1} needs a version of the taxonomy registered in ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.TAXONOMIES." xml:space="preserve">
         <source>The E-Bilanz of a fiscal year starting on <x id="$1" equiv-text="{$1}"/> needs a version of the taxonomy registered in ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.TAXONOMIES.</source>
         <target>Die E-Bilanz eines Geschäftsjahres, das am <x id="$1" equiv-text="{$1}"/> beginnt, braucht eine Version der Taxonomie in ZIBRI_E_BILANZ_PLUGIN_DI_TOKENS.TAXONOMIES.</target>
+      </trans-unit>
+      <trans-unit id="The E-Bilanz of the fiscal year has records here already, so it is recorded as filed by hand rather than as filed elsewhere." xml:space="preserve">
+        <source>The E-Bilanz of the fiscal year has records here already, so it is recorded as filed by hand rather than as filed elsewhere.</source>
+        <target>Zur E-Bilanz des Geschäftsjahres gibt es hier bereits Einträge, daher wird sie als von Hand eingereicht erfasst statt als anderweitig eingereicht.</target>
       </trans-unit>
       <trans-unit id="The E-Bilanz of the fiscal year is being sent, or filed by hand, right now." xml:space="preserve">
         <source>The E-Bilanz of the fiscal year is being sent, or filed by hand, right now.</source>
@@ -1857,6 +2053,10 @@
       <trans-unit id="The end needs to be on or after the start, {$1}." xml:space="preserve">
         <source>The end needs to be on or after the start, <x id="$1" equiv-text="{$1}"/>.</source>
         <target>Das Ende muss am oder nach dem Beginn liegen, dem <x id="$1" equiv-text="{$1}"/>.</target>
+      </trans-unit>
+      <trans-unit id="The end of the performance period of an invoice needs to be on or after its start." xml:space="preserve">
+        <source>The end of the performance period of an invoice needs to be on or after its start.</source>
+        <target>Das Ende des Leistungszeitraums einer Rechnung muss am oder nach seinem Beginn liegen.</target>
       </trans-unit>
       <trans-unit id="The endpoint of a bucket needs to be https." xml:space="preserve">
         <source>The endpoint of a bucket needs to be https.</source>
@@ -2022,6 +2222,10 @@
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> needs to be closed before its E-Bilanz is prepared.</source>
         <target>Das Geschäftsjahr vom <x id="$1" equiv-text="{$1}"/> bis <x id="$2" equiv-text="{$2}"/> muss abgeschlossen sein, bevor seine E-Bilanz erstellt wird.</target>
       </trans-unit>
+      <trans-unit id="The fiscal year from {$1} to {$2} needs to be closed before its E-Bilanz is recorded as filed elsewhere." xml:space="preserve">
+        <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> needs to be closed before its E-Bilanz is recorded as filed elsewhere.</source>
+        <target>Das Geschäftsjahr vom <x id="$1" equiv-text="{$1}"/> bis <x id="$2" equiv-text="{$2}"/> muss abgeschlossen sein, bevor seine E-Bilanz als anderweitig eingereicht erfasst wird.</target>
+      </trans-unit>
       <trans-unit id="The fiscal year from {$1} to {$2} needs to be closed before the fiscal year after it." xml:space="preserve">
         <source>The fiscal year from <x id="$1" equiv-text="{$1}"/> to <x id="$2" equiv-text="{$2}"/> needs to be closed before the fiscal year after it.</source>
         <target>Das Geschäftsjahr vom <x id="$1" equiv-text="{$1}"/> bis <x id="$2" equiv-text="{$2}"/> muss vor dem folgenden Geschäftsjahr abgeschlossen werden.</target>
@@ -2046,6 +2250,18 @@
         <source>The folder of a transport needs to be segments separated by "/", none of them empty, "." or "..", or empty for the folder of the connection.</source>
         <target>Der Ordner eines Transports muss aus durch "/" getrennten Segmenten bestehen, von denen keines leer, "." oder ".." ist, oder für den Ordner der Verbindung leer sein.</target>
       </trans-unit>
+      <trans-unit id="The folder of the invoice mirror needs to be a folder on the server, and &#x22;{$1}&#x22; is none." xml:space="preserve">
+        <source>The folder of the invoice mirror needs to be a folder on the server, and "<x id="$1" equiv-text="{$1}"/>" is none.</source>
+        <target>Der Ordner der Rechnungsablage muss ein Ordner auf dem Server sein, und "<x id="$1" equiv-text="{$1}"/>" ist keiner.</target>
+      </trans-unit>
+      <trans-unit id="The folder of the invoice mirror needs to be segments separated by /, none of them empty, . or .., and is &#x22;{$1}&#x22;." xml:space="preserve">
+        <source>The folder of the invoice mirror needs to be segments separated by /, none of them empty, . or .., and is "<x id="$1" equiv-text="{$1}"/>".</source>
+        <target>Der Ordner der Rechnungsablage muss aus durch / getrennten Abschnitten bestehen, von denen keiner leer, . oder .. ist, und ist "<x id="$1" equiv-text="{$1}"/>".</target>
+      </trans-unit>
+      <trans-unit id="The form &#x22;{$1}&#x22; is not offered for the statements of the fiscal year from {$2} to {$3}." xml:space="preserve">
+        <source>The form "<x id="$1" equiv-text="{$1}"/>" is not offered for the statements of the fiscal year from <x id="$2" equiv-text="{$2}"/> to <x id="$3" equiv-text="{$3}"/>.</source>
+        <target>Die Form "<x id="$1" equiv-text="{$1}"/>" wird für die Abschlüsse des Geschäftsjahres vom <x id="$2" equiv-text="{$2}"/> bis <x id="$3" equiv-text="{$3}"/> nicht angeboten.</target>
+      </trans-unit>
       <trans-unit id="The form &#x22;{$1}&#x22; needs to be a statement structure of the type {$2} in ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.STATEMENT_STRUCTURES." xml:space="preserve">
         <source>The form "<x id="$1" equiv-text="{$1}"/>" needs to be a statement structure of the type <x id="$2" equiv-text="{$2}"/> in ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.STATEMENT_STRUCTURES.</source>
         <target>Die Form "<x id="$1" equiv-text="{$1}"/>" muss eine Gliederung vom Typ <x id="$2" equiv-text="{$2}"/> in ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.STATEMENT_STRUCTURES sein.</target>
@@ -2065,6 +2281,10 @@
       <trans-unit id="The given refresh session has already been used." xml:space="preserve">
         <source>The given refresh session has already been used.</source>
         <target>Die angegebene Refresh-Sitzung wurde bereits verwendet.</target>
+      </trans-unit>
+      <trans-unit id="The grant is not for {$1}." xml:space="preserve">
+        <source>The grant is not for <x id="$1" equiv-text="{$1}"/>.</source>
+        <target>Die Berechtigung gilt nicht für <x id="$1" equiv-text="{$1}"/>.</target>
       </trans-unit>
       <trans-unit id="The hash of the newest entry, or empty for a chain that is broken." xml:space="preserve">
         <source>The hash of the newest entry, or empty for a chain that is broken.</source>
@@ -2222,9 +2442,21 @@
         <source>The invoice <x id="$1" equiv-text="{$1}"/> is a credit note, and a match needs an invoice.</source>
         <target>Die Rechnung <x id="$1" equiv-text="{$1}"/> ist eine Stornorechnung, und eine Zuordnung braucht eine Rechnung.</target>
       </trans-unit>
+      <trans-unit id="The invoice {$1} is a draft, which is issued rather than sent." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> is a draft, which is issued rather than sent.</source>
+        <target>Die Rechnung <x id="$1" equiv-text="{$1}"/> ist ein Entwurf, der ausgestellt statt erneut gesendet wird.</target>
+      </trans-unit>
+      <trans-unit id="The invoice {$1} is issued already." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> is issued already.</source>
+        <target>Die Rechnung <x id="$1" equiv-text="{$1}"/> ist bereits ausgestellt.</target>
+      </trans-unit>
       <trans-unit id="The invoice {$1} is issued, and cannot be changed or deleted. A credit note corrects it." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> is issued, and cannot be changed or deleted. A credit note corrects it.</source>
         <target>Die Rechnung <x id="$1" equiv-text="{$1}"/> ist ausgestellt und kann weder geändert noch gelöscht werden. Eine Stornorechnung korrigiert sie.</target>
+      </trans-unit>
+      <trans-unit id="The invoice {$1} is issued, which is cancelled rather than changed." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> is issued, which is cancelled rather than changed.</source>
+        <target>Die Rechnung <x id="$1" equiv-text="{$1}"/> ist ausgestellt und wird storniert statt geändert.</target>
       </trans-unit>
       <trans-unit id="The invoice {$1} is not issued, and a draft is deleted rather than credited." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> is not issued, and a draft is deleted rather than credited.</source>
@@ -2234,6 +2466,18 @@
         <source>The invoice <x id="$1" equiv-text="{$1}"/> is referenced by the credit note <x id="$2" equiv-text="{$2}"/>, and cannot be changed or deleted.</source>
         <target>Auf die Rechnung <x id="$1" equiv-text="{$1}"/> verweist die Stornorechnung <x id="$2" equiv-text="{$2}"/>, daher kann sie weder geändert noch gelöscht werden.</target>
       </trans-unit>
+      <trans-unit id="The invoice {$1} is self-billed, and a match of it needs money paid." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> is self-billed, and a match of it needs money paid.</source>
+        <target>Die Rechnung <x id="$1" equiv-text="{$1}"/> ist eine Gutschrift, und ihre Zuordnung braucht eine ausgehende Zahlung.</target>
+      </trans-unit>
+      <trans-unit id="The invoice {$1} names no recipient to send it to." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> names no recipient to send it to.</source>
+        <target>Die Rechnung <x id="$1" equiv-text="{$1}"/> nennt keinen Empfänger, an den sie gesendet werden kann.</target>
+      </trans-unit>
+      <trans-unit id="The invoice {$1} needs the id of its recipient, whose invoice numbers it continues." xml:space="preserve">
+        <source>The invoice <x id="$1" equiv-text="{$1}"/> needs the id of its recipient, whose invoice numbers it continues.</source>
+        <target>Die Rechnung <x id="$1" equiv-text="{$1}"/> braucht die ID ihres Empfängers, dessen Rechnungsnummern sie fortsetzt.</target>
+      </trans-unit>
       <trans-unit id="The invoice {$1} was archived without an electronic invoice." xml:space="preserve">
         <source>The invoice <x id="$1" equiv-text="{$1}"/> was archived without an electronic invoice.</source>
         <target>Die Rechnung <x id="$1" equiv-text="{$1}"/> wurde ohne elektronische Rechnung archiviert.</target>
@@ -2241,6 +2485,10 @@
       <trans-unit id="The invoices and credit notes the journal entries were posted from." xml:space="preserve">
         <source>The invoices and credit notes the journal entries were posted from.</source>
         <target>Die Rechnungen und Gutschriften, aus denen die Buchungen gebucht wurden.</target>
+      </trans-unit>
+      <trans-unit id="The invoices are mirrored nowhere." xml:space="preserve">
+        <source>The invoices are mirrored nowhere.</source>
+        <target>Die Rechnungen werden nirgendwohin gespiegelt.</target>
       </trans-unit>
       <trans-unit id="The journal entries posted into the fiscal year, each once, by their sequence. An entry is never changed: a wrong one is reversed by another entry." xml:space="preserve">
         <source>The journal entries posted into the fiscal year, each once, by their sequence. An entry is never changed: a wrong one is reversed by another entry.</source>
@@ -2345,6 +2593,10 @@
       <trans-unit id="The message needs to be of JSON-RPC 2.0." xml:space="preserve">
         <source>The message needs to be of JSON-RPC 2.0.</source>
         <target>Die Nachricht muss JSON-RPC 2.0 sein.</target>
+      </trans-unit>
+      <trans-unit id="The metadata document of the client &#x22;{$1}&#x22; could not be read." xml:space="preserve">
+        <source>The metadata document of the client "<x id="$1" equiv-text="{$1}"/>" could not be read.</source>
+        <target>Das Metadatendokument des Clients "<x id="$1" equiv-text="{$1}"/>" konnte nicht gelesen werden.</target>
       </trans-unit>
       <trans-unit id="The method &#x22;{$1}&#x22; does not exist." xml:space="preserve">
         <source>The method "<x id="$1" equiv-text="{$1}"/>" does not exist.</source>
@@ -2474,6 +2726,10 @@
         <source>The path the document that could not be read would have in the export.</source>
         <target>Der Pfad, den der Beleg, der nicht gelesen werden konnte, im Export hätte.</target>
       </trans-unit>
+      <trans-unit id="The payee has the name of the recipient of the invoice." xml:space="preserve">
+        <source>The payee has the name of the recipient of the invoice.</source>
+        <target>Der Zahlungsempfänger trägt den Namen des Empfängers der Rechnung.</target>
+      </trans-unit>
       <trans-unit id="The payee has the name of the supplier of the expense." xml:space="preserve">
         <source>The payee has the name of the supplier of the expense.</source>
         <target>Der Zahlungsempfänger hat den Namen des Lieferanten der Ausgabe.</target>
@@ -2489,6 +2745,14 @@
       <trans-unit id="The payment names the document number of the expense." xml:space="preserve">
         <source>The payment names the document number of the expense.</source>
         <target>Die Zahlung nennt die Belegnummer der Ausgabe.</target>
+      </trans-unit>
+      <trans-unit id="The payment names the invoice number." xml:space="preserve">
+        <source>The payment names the invoice number.</source>
+        <target>Die Zahlung nennt die Rechnungsnummer.</target>
+      </trans-unit>
+      <trans-unit id="The pdfs of the issued invoices are mirrored through it." xml:space="preserve">
+        <source>The pdfs of the issued invoices are mirrored through it.</source>
+        <target>Die PDFs der ausgestellten Rechnungen werden über sie gespiegelt.</target>
       </trans-unit>
       <trans-unit id="The permission '{$1}' is not declared at the level of the role." xml:space="preserve">
         <source>The permission '<x id="$1" equiv-text="{$1}"/>' is not declared at the level of the role.</source>
@@ -2570,6 +2834,10 @@
         <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name a payment difference account for <x id="$2" equiv-text="{$2}"/> %.</source>
         <target>Die am <x id="$1" equiv-text="{$1}"/> gültigen Buchungsregeln müssen ein Konto für Zahlungsdifferenzen zu <x id="$2" equiv-text="{$2}"/> % nennen.</target>
       </trans-unit>
+      <trans-unit id="The posting rules valid on {$1} need to name a purchase account for the VAT {$2} {$3} % of a self-billed invoice." xml:space="preserve">
+        <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name a purchase account for the VAT <x id="$2" equiv-text="{$2}"/> <x id="$3" equiv-text="{$3}"/> % of a self-billed invoice.</source>
+        <target>Die am <x id="$1" equiv-text="{$1}"/> gültigen Buchungsregeln müssen ein Aufwandskonto für die Vorsteuer <x id="$2" equiv-text="{$2}"/> <x id="$3" equiv-text="{$3}"/> % einer Gutschrift nennen.</target>
+      </trans-unit>
       <trans-unit id="The posting rules valid on {$1} need to name a receivables account." xml:space="preserve">
         <source>The posting rules valid on <x id="$1" equiv-text="{$1}"/> need to name a receivables account.</source>
         <target>Die am <x id="$1" equiv-text="{$1}"/> gültigen Buchungsregeln müssen ein Konto der Forderungen nennen.</target>
@@ -2638,6 +2906,18 @@
         <source>The public key of an api key needs to be an EC, Ed25519 or RSA key, PEM encoded or as a JSON Web Key.</source>
         <target>Der öffentliche Schlüssel eines API-Schlüssels muss ein EC-, Ed25519- oder RSA-Schlüssel sein, PEM-codiert oder als JSON Web Key.</target>
       </trans-unit>
+      <trans-unit id="The redirect_uri needs to be one the metadata document of the client lists." xml:space="preserve">
+        <source>The redirect_uri needs to be one the metadata document of the client lists.</source>
+        <target>Die redirect_uri muss im Metadatendokument des Clients aufgeführt sein.</target>
+      </trans-unit>
+      <trans-unit id="The refresh token is not valid, has expired or was used." xml:space="preserve">
+        <source>The refresh token is not valid, has expired or was used.</source>
+        <target>Das Refresh-Token ist ungültig, abgelaufen oder wurde bereits verwendet.</target>
+      </trans-unit>
+      <trans-unit id="The refresh_token grant needs a refresh_token and a client_id." xml:space="preserve">
+        <source>The refresh_token grant needs a refresh_token and a client_id.</source>
+        <target>Der refresh_token-Grant benötigt ein refresh_token und eine client_id.</target>
+      </trans-unit>
       <trans-unit id="The remittance information." xml:space="preserve">
         <source>The remittance information.</source>
         <target>Der Verwendungszweck.</target>
@@ -2658,6 +2938,10 @@
         <source>The request could not be handled right now, please try again.</source>
         <target>Die Anfrage konnte gerade nicht bearbeitet werden, bitte versuchen Sie es erneut.</target>
       </trans-unit>
+      <trans-unit id="The request names no client_id." xml:space="preserve">
+        <source>The request names no client_id.</source>
+        <target>Die Anfrage nennt keine client_id.</target>
+      </trans-unit>
       <trans-unit id="The request names no grant_type." xml:space="preserve">
         <source>The request names no grant_type.</source>
         <target>Die Anfrage nennt keinen grant_type.</target>
@@ -2669,6 +2953,10 @@
       <trans-unit id="The request names the tenant &#x22;{$1}&#x22; in its header and &#x22;{$2}&#x22; in its query." xml:space="preserve">
         <source>The request names the tenant "<x id="$1" equiv-text="{$1}"/>" in its header and "<x id="$2" equiv-text="{$2}"/>" in its query.</source>
         <target>Die Anfrage nennt im Header den Mandanten "<x id="$1" equiv-text="{$1}"/>" und in der Query "<x id="$2" equiv-text="{$2}"/>".</target>
+      </trans-unit>
+      <trans-unit id="The request needs a code_challenge made with the code_challenge_method S256." xml:space="preserve">
+        <source>The request needs a code_challenge made with the code_challenge_method S256.</source>
+        <target>Die Anfrage benötigt eine code_challenge mit der code_challenge_method S256.</target>
       </trans-unit>
       <trans-unit id="The request needs the capabilities of its client in its _meta." xml:space="preserve">
         <source>The request needs the capabilities of its client in its _meta.</source>
@@ -2693,6 +2981,10 @@
       <trans-unit id="The resources {$1} cannot delete what they hold before a restore." xml:space="preserve">
         <source>The resources <x id="$1" equiv-text="{$1}"/> cannot delete what they hold before a restore.</source>
         <target>Die Ressourcen <x id="$1" equiv-text="{$1}"/> können ihren Inhalt vor einer Wiederherstellung nicht löschen.</target>
+      </trans-unit>
+      <trans-unit id="The response_type needs to be code." xml:space="preserve">
+        <source>The response_type needs to be code.</source>
+        <target>Der response_type muss code sein.</target>
       </trans-unit>
       <trans-unit id="The result account needs to be an equity account of the books." xml:space="preserve">
         <source>The result account needs to be an equity account of the books.</source>
@@ -2729,6 +3021,10 @@
       <trans-unit id="The route at &#x22;{$1}&#x22; does not exist." xml:space="preserve">
         <source>The route at "<x id="$1" equiv-text="{$1}"/>" does not exist.</source>
         <target>Die Route "<x id="$1" equiv-text="{$1}"/>" existiert nicht.</target>
+      </trans-unit>
+      <trans-unit id="The route is not turned on." xml:space="preserve">
+        <source>The route is not turned on.</source>
+        <target>Die Route ist nicht eingeschaltet.</target>
       </trans-unit>
       <trans-unit id="The row {$1} of {$2} changed since the approval request was proposed. Propose the action again." xml:space="preserve">
         <source>The row <x id="$1" equiv-text="{$1}"/> of <x id="$2" equiv-text="{$2}"/> changed since the approval request was proposed. Propose the action again.</source>
@@ -2830,6 +3126,10 @@
         <source>The task to put it after needs to be another task of the same column.</source>
         <target>Die Aufgabe, nach der sie eingeordnet wird, muss eine andere Aufgabe derselben Spalte sein.</target>
       </trans-unit>
+      <trans-unit id="The tax number {$1} needs to be in the 13 digit format of ELSTER, such as 5340057495554." xml:space="preserve">
+        <source>The tax number <x id="$1" equiv-text="{$1}"/> needs to be in the 13 digit format of ELSTER, such as 5340057495554.</source>
+        <target>Die Steuernummer <x id="$1" equiv-text="{$1}"/> muss im 13-stelligen ELSTER-Format angegeben sein, etwa 5340057495554.</target>
+      </trans-unit>
       <trans-unit id="The taxonomy {$1} of the E-Bilanz applies to fiscal years starting on {$2} or later, and the fiscal year starts on {$3}." xml:space="preserve">
         <source>The taxonomy <x id="$1" equiv-text="{$1}"/> of the E-Bilanz applies to fiscal years starting on <x id="$2" equiv-text="{$2}"/> or later, and the fiscal year starts on <x id="$3" equiv-text="{$3}"/>.</source>
         <target>Die Taxonomie <x id="$1" equiv-text="{$1}"/> der E-Bilanz gilt für Geschäftsjahre, die am <x id="$2" equiv-text="{$2}"/> oder später beginnen, und das Geschäftsjahr beginnt am <x id="$3" equiv-text="{$3}"/>.</target>
@@ -2873,6 +3173,10 @@
       <trans-unit id="The tenant of an export needs to be a uuid." xml:space="preserve">
         <source>The tenant of an export needs to be a uuid.</source>
         <target>Der Mandant eines Exports muss eine UUID sein.</target>
+      </trans-unit>
+      <trans-unit id="The text needs to be written without &#x22;{$1}&#x22; (U+{$2}), which Windows-1252 does not have." xml:space="preserve">
+        <source>The text needs to be written without "<x id="$1" equiv-text="{$1}"/>" (U+<x id="$2" equiv-text="{$2}"/>), which Windows-1252 does not have.</source>
+        <target>Der Text muss ohne "<x id="$1" equiv-text="{$1}"/>" (U+<x id="$2" equiv-text="{$2}"/>) geschrieben werden, das Windows-1252 nicht hat.</target>
       </trans-unit>
       <trans-unit id="The ticket is invalid or has expired." xml:space="preserve">
         <source>The ticket is invalid or has expired.</source>
@@ -3009,6 +3313,10 @@
       <trans-unit id="The user of the WebDAV connection needs to be allowed to read the folder at {$1}." xml:space="preserve">
         <source>The user of the WebDAV connection needs to be allowed to read the folder at <x id="$1" equiv-text="{$1}"/>.</source>
         <target>Der Benutzer der WebDAV-Verbindung muss den Ordner unter <x id="$1" equiv-text="{$1}"/> lesen dürfen.</target>
+      </trans-unit>
+      <trans-unit id="The user the grant acts as is gone or deactivated." xml:space="preserve">
+        <source>The user the grant acts as is gone or deactivated.</source>
+        <target>Der Benutzer, als der die Berechtigung handelt, existiert nicht mehr oder ist deaktiviert.</target>
       </trans-unit>
       <trans-unit id="The userName {$1} is taken." xml:space="preserve">
         <source>The userName <x id="$1" equiv-text="{$1}"/> is taken.</source>
@@ -3198,9 +3506,17 @@
         <source>Tokens are issued for the client_credentials grant only.</source>
         <target>Tokens werden nur für den client_credentials-Grant ausgestellt.</target>
       </trans-unit>
+      <trans-unit id="Tokens are issued for the client_credentials, authorization_code and refresh_token grants only." xml:space="preserve">
+        <source>Tokens are issued for the client_credentials, authorization_code and refresh_token grants only.</source>
+        <target>Tokens werden nur für die Grants client_credentials, authorization_code und refresh_token ausgestellt.</target>
+      </trans-unit>
       <trans-unit id="Tokens are not issued for {$1}." xml:space="preserve">
         <source>Tokens are not issued for <x id="$1" equiv-text="{$1}"/>.</source>
         <target>Für <x id="$1" equiv-text="{$1}"/> werden keine Tokens ausgestellt.</target>
+      </trans-unit>
+      <trans-unit id="Tokens are not issued for the authorization code grant." xml:space="preserve">
+        <source>Tokens are not issued for the authorization code grant.</source>
+        <target>Für den Authorization-Code-Grant werden keine Tokens ausgestellt.</target>
       </trans-unit>
       <trans-unit id="Too many fields, at most {$1} are accepted." xml:space="preserve">
         <source>Too many fields, at most <x id="$1" equiv-text="{$1}"/> are accepted.</source>
@@ -3225,6 +3541,14 @@
       <trans-unit id="Total" xml:space="preserve">
         <source>Total</source>
         <target>Summe</target>
+      </trans-unit>
+      <trans-unit id="Total (excl. tax)" xml:space="preserve">
+        <source>Total (excl. tax)</source>
+        <target>Gesamt (netto)</target>
+      </trans-unit>
+      <trans-unit id="Total (incl. tax)" xml:space="preserve">
+        <source>Total (incl. tax)</source>
+        <target>Gesamt (brutto)</target>
       </trans-unit>
       <trans-unit id="Trade payables" xml:space="preserve">
         <source>Trade payables</source>
@@ -3281,6 +3605,14 @@
       <trans-unit id="Validation failed for websocket request" xml:space="preserve">
         <source>Validation failed for websocket request</source>
         <target>Validierung der WebSocket-Anfrage fehlgeschlagen</target>
+      </trans-unit>
+      <trans-unit id="VAT" xml:space="preserve">
+        <source>VAT</source>
+        <target>USt.</target>
+      </trans-unit>
+      <trans-unit id="VAT ID of the supplier:" xml:space="preserve">
+        <source>VAT ID of the supplier:</source>
+        <target>USt-IdNr. des Leistenden:</target>
       </trans-unit>
       <trans-unit id="Verify your email address" xml:space="preserve">
         <source>Verify your email address</source>

@@ -193,11 +193,15 @@ export const bookkeepingTestConformances: DiProvider<BookkeepingConformanceServi
 });
 
 /**
- * The options the books of the cases are kept with: a tenant without settings posts nothing.
+ * The options the books of the cases are kept with: a tenant without settings posts nothing, and their `GmbH`, which
+ * none of {@link bookkeepingTestConformances} applies to, is a legal form without rules beside the default ones.
  */
 export const bookkeepingTestOptions: DiProvider<BookkeepingPluginOptionsInput> = defineProvider({
     token: ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.OPTIONS_INPUT,
-    useValue: { tenantsWithoutBooks: 'post-nothing' }
+    useValue: {
+        tenantsWithoutBooks: 'post-nothing',
+        legalFormsWithoutConformance: ['GmbH', 'e.K.', 'GbR', 'OHG', 'KG', 'PartG', 'PartG mbB']
+    }
 });
 
 /**
@@ -1117,6 +1121,46 @@ export function describeBookkeeping(dataSourceName: string): void {
 
                 await inTenant(books.tenantId, async () => await fiscalYears().updateById(books.fiscalYear.id, { conformances: [] }));
                 expect((await close(books)).fiscalYear.closedAt).toBeInstanceOf(Date);
+            });
+
+            it('applies the additional conformances a fiscal year names beside those of the legal form', async () => {
+                const books: TestBooks = await createBooks('UG');
+                await inTenant(
+                    books.tenantId,
+                    async () => await fiscalYears().updateById(books.fiscalYear.id, { additionalConformances: ['test-refusing'] })
+                );
+                await postYear(books);
+
+                const proposals: BookkeepingClosingProposal[] = await inTenant(
+                    books.tenantId,
+                    async () => await journal().resolveClosingProposals(books.fiscalYear.id)
+                );
+                expect(proposals.map(p => p.conformance)).toEqual(['test-reserve']);
+                await expect(close(books)).rejects.toThrow(`The fiscal year ${books.fiscalYear.id} needs to be closed by hand.`);
+                await expect(inTenant(
+                    books.tenantId,
+                    async () => await journal().createFiscalYear({ additionalConformances: ['unknown'] })
+                )).rejects.toThrow(
+                    'The conformance "unknown" needs to be registered in '
+                    + 'ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.BOOKKEEPING_CONFORMANCE_SERVICES.'
+                );
+            });
+
+            it('goes on with the conformances of the fiscal year before, unless a fiscal year names its own', async () => {
+                const books: TestBooks = await createBooks('UG');
+
+                await inTenant(books.tenantId, async () => {
+                    await fiscalYears().updateById(
+                        books.fiscalYear.id,
+                        { conformances: ['test-reserve'], additionalConformances: ['test-refusing'] }
+                    );
+                    const next: FiscalYear = await journal().createFiscalYear({});
+
+                    const after: FiscalYear = await journal().createFiscalYear({ additionalConformances: null });
+
+                    expect([next.conformances, next.additionalConformances]).toEqual([['test-reserve'], ['test-refusing']]);
+                    expect([after.conformances, after.additionalConformances]).toEqual([['test-reserve'], null]);
+                });
             });
 
             it('proposes the entries of a conformance, which are posted before the year is closed', async () => {

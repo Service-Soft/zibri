@@ -39,6 +39,12 @@ export type EBilanzFieldContext = {
      */
     readonly company: GermanBookkeepingCompany | undefined,
     /**
+     * The legal form the company has on the last day of the fiscal year, by the history of the bookkeeping settings,
+     * or undefined for none.
+     */
+    // TODO 4.0: required, see legalForm of EBilanzBooks
+    readonly legalForm?: string | undefined,
+    /**
      * Which balance sheet it states.
      */
     readonly accountingStandard: EBilanzAccountingStandard,

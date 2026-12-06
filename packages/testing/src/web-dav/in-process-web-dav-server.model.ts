@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto';
 import { createServer, IncomingMessage, Server, ServerResponse } from 'node:http';
 import { AddressInfo } from 'node:net';
 
-import { UrlUtilities } from '../../utilities/url.utilities';
-import { WebDavConnection } from '../../web-dav/web-dav-connection.model';
+import { UrlUtilities, WebDavConnection } from 'zibri';
 
 /**
  * The path every path of the server is below, as Nextcloud's `remote.php/dav`.
@@ -203,7 +202,7 @@ export class InProcessWebDavServer {
 
     /**
      * How many of the next moves the server refuses as a folder another request holds locked, moving nothing: with a
-     * `500` naming `OCP\Lock\LockedException`, as Nextcloud answers a move rather than with a `423`.
+     * `500` naming `OCP\Lock\LockedException`, as Nextcloud answers such a move, not with a `423`.
      */
     lockedMoves: number = 0;
 

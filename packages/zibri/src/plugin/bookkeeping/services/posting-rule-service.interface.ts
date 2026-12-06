@@ -24,9 +24,9 @@ export interface PostingRuleServiceInterface {
      */
     resolveEntry: (source: PostingSource, settings: BookkeepingSettings, transaction: Transaction) => Promise<NewJournalEntry | undefined>,
     /**
-     * Finds the rule sets, of one fiscal year or of all, by the day they are valid from.
+     * Finds the rule sets, of one fiscal year or of all, by the day they are valid from, in the transaction given.
      */
-    findRuleSets: (fiscalYearId: string | undefined) => Promise<PostingRuleSet[]>,
+    findRuleSets: (fiscalYearId: string | undefined, transaction?: Transaction) => Promise<PostingRuleSet[]>,
     /**
      * Adds a rule set to a fiscal year.
      * @throws A BadRequestError for a day with a time, and a rate, VAT category or bank account named twice.

@@ -2,7 +2,7 @@
 import { type Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 
 import { PdfmakeTestUtilities } from '../../__testing__/pdfmake-test.utilities';
 import { Repository } from '../../data-source/repository/repository';
@@ -14,6 +14,7 @@ import { type PdfDocumentDefinition } from '../../document/pdf.utilities';
 import { BadRequestError } from '../../error-handling/errors/bad-request.error';
 import { ConflictError } from '../../error-handling/errors/conflict.error';
 import { NotFoundError } from '../../error-handling/errors/not-found.error';
+import { type LoggerInterface } from '../../logging/logger.interface';
 import { BigNumber, NumberUtilities } from '../../utilities/number.utilities';
 import { ObjectUtilities } from '../../utilities/object.utilities';
 import { UUIDUtilities } from '../../utilities/uuid.utilities';
@@ -59,7 +60,9 @@ import { HGB_BALANCE_SHEET } from './statements/hgb-balance-sheet.model';
 import { HGB_INCOME_STATEMENT } from './statements/hgb-income-statement.model';
 import { HGB_MICRO_BALANCE_SHEET } from './statements/hgb-micro-balance-sheet.model';
 import { HGB_MICRO_INCOME_STATEMENT } from './statements/hgb-micro-income-statement.model';
+import { HGB_PARTNERSHIP_BALANCE_SHEET } from './statements/hgb-partnership-balance-sheet.model';
 import { HGB_SMALL_BALANCE_SHEET } from './statements/hgb-small-balance-sheet.model';
+import { HGB_SMALL_PARTNERSHIP_BALANCE_SHEET } from './statements/hgb-small-partnership-balance-sheet.model';
 
 /**
  * The cases every data source answers the same way about the reports of the books: the journal, the ledger, the
@@ -809,6 +812,80 @@ export function describeBookkeepingReports(dataSourceName: string): void {
                 expect(smallStatement.form).toBe(HGB_INCOME_STATEMENT.id);
             });
 
+            it('resolves the balance sheet of a GmbH & Co. KG with the equity of a partnership, § 264c (2) HGB, '
+                + 'but that of a micro one', async () => {
+                const small: HandBooks = await createHandBooks(
+                    [{ legalForm: 'GmbH & Co. KG', validFrom: day('2020-01-01') }],
+                    { start: day('2026-01-01'), averageEmployees: 11 }
+                );
+                const micro: HandBooks = await createHandBooks(
+                    [{ legalForm: 'GmbH & Co. KG', validFrom: day('2020-01-01') }],
+                    { start: day('2026-01-01'), averageEmployees: 5 }
+                );
+                await book(small, '2026-01-02', 'bank', 'capital', '1000.00');
+                await book(small, '2026-01-02', 'bank', 'reserve', '500.00');
+                await book(small, '2026-01-02', 'bank', 'carried', '200.00');
+                await book(small, '2026-03-01', 'bank', 'revenue', '1000000.00');
+
+                await inTenant(small.tenantId, async () => {
+                    expect(await reports().resolveStatementForms(small.fiscalYear.id))
+                        .toEqual({ balanceSheet: HGB_SMALL_PARTNERSHIP_BALANCE_SHEET.id, incomeStatement: HGB_INCOME_STATEMENT.id });
+                    const sheet: BookkeepingStatement = await reports().resolveBalanceSheet(small.fiscalYear.id, undefined);
+                    expect(sheet.form).toBe(HGB_SMALL_PARTNERSHIP_BALANCE_SHEET.id);
+                    // the reserves of a partnership are one position, the capital reserve and the revenue reserves together
+                    expect(sheet.positions.filter(p => p.id.startsWith('equity-and-liabilities.A'))
+                        .map(p => [p.id, p.label, p.amount.toFixed(2)]))
+                        .toEqual([
+                            ['equity-and-liabilities.A', 'Equity', '1001700.00'],
+                            ['equity-and-liabilities.A.I', 'Capital shares', '1000.00'],
+                            ['equity-and-liabilities.A.II', 'Reserves', '500.00'],
+                            ['equity-and-liabilities.A.III', 'Profit or loss carried forward', '200.00'],
+                            ['equity-and-liabilities.A.IV', 'Net income or net loss for the year', '1000000.00']
+                        ]);
+
+                    const full: BookkeepingStatement = await reports().resolveBalanceSheet(small.fiscalYear.id, HGB_BALANCE_SHEET.id);
+                    for (const structure of [HGB_PARTNERSHIP_BALANCE_SHEET, HGB_SMALL_PARTNERSHIP_BALANCE_SHEET]) {
+                        const partnership: BookkeepingStatement = await reports().resolveBalanceSheet(small.fiscalYear.id, structure.id);
+                        expect(amountsOf(partnership)).toEqual(rolledUpAmountsOf(structure, full));
+                    }
+                    // the full form keeps the positions below the Roman numerals of the assets and the liabilities
+                    expect((await reports().resolveBalanceSheet(small.fiscalYear.id, HGB_PARTNERSHIP_BALANCE_SHEET.id)).positions
+                        .map(p => p.id)).toEqual(expect.arrayContaining(['assets.B.II.4', 'equity-and-liabilities.C.8']));
+
+                    // offered the forms stating its equity alone, and the full one of a corporation answered all the same
+                    expect((await reports().resolveStatementFormChoices(small.fiscalYear.id)).balanceSheet).toEqual({
+                        applies: HGB_SMALL_PARTNERSHIP_BALANCE_SHEET.id,
+                        forms: [HGB_MICRO_BALANCE_SHEET.id, HGB_PARTNERSHIP_BALANCE_SHEET.id, HGB_SMALL_PARTNERSHIP_BALANCE_SHEET.id]
+                            .map(id => ({ id, name: expect.any(String) }))
+                    });
+                    await expect(reports().resolveBalanceSheet(small.fiscalYear.id, HGB_SMALL_BALANCE_SHEET.id))
+                        .rejects.toThrow('The form "hgb.balance-sheet.small" is not offered for the statements of the fiscal year '
+                            + 'from 2026-01-01 to 2026-12-31.');
+                    await expect(reports().resolveBalanceSheet(small.fiscalYear.id, HGB_SMALL_BALANCE_SHEET.id))
+                        .rejects.toThrow(BadRequestError);
+
+                    await journal().closeFiscalYear(small.fiscalYear.id, { resultAccountId: small.accounts.carried.id });
+                    expect((await reports().resolveStatementFormChoices(small.fiscalYear.id)).balanceSheet.forms.map(f => f.id))
+                        .toEqual([HGB_MICRO_BALANCE_SHEET.id, HGB_PARTNERSHIP_BALANCE_SHEET.id, HGB_SMALL_PARTNERSHIP_BALANCE_SHEET.id]);
+                    await expect(reports().resolveBalanceSheet(small.fiscalYear.id, HGB_SMALL_BALANCE_SHEET.id))
+                        .rejects.toThrow(BadRequestError);
+                    expect((await reports().resolveBalanceSheet(small.fiscalYear.id, HGB_PARTNERSHIP_BALANCE_SHEET.id)).form)
+                        .toBe(HGB_PARTNERSHIP_BALANCE_SHEET.id);
+                });
+                await inTenant(micro.tenantId, async () => {
+                    // the micro balance sheet states the equity as one position, which names no capital
+                    expect(await reports().resolveStatementForms(micro.fiscalYear.id))
+                        .toEqual({ balanceSheet: HGB_MICRO_BALANCE_SHEET.id, incomeStatement: HGB_MICRO_INCOME_STATEMENT.id });
+
+                    // a corporation by the end of the fiscal year is not offered the forms of a partnership
+                    await journal().updateSettings({ legalForm: { legalForm: 'GmbH', validFrom: day('2026-12-31') } });
+                    expect((await reports().resolveStatementFormChoices(micro.fiscalYear.id)).balanceSheet.forms.map(f => f.id))
+                        .toEqual([HGB_BALANCE_SHEET.id, HGB_SMALL_BALANCE_SHEET.id, HGB_MICRO_BALANCE_SHEET.id]);
+                    await expect(reports().resolveBalanceSheet(micro.fiscalYear.id, HGB_PARTNERSHIP_BALANCE_SHEET.id))
+                        .rejects.toThrow(BadRequestError);
+                });
+            });
+
             it('lists every form a fiscal year can be shown in, with the one that applies, '
                 + 'and the archived one once it is closed', async () => {
                 const small: HandBooks = await createHandBooks(
@@ -922,7 +999,7 @@ export function describeBookkeepingReports(dataSourceName: string): void {
         });
 
         describe('what the conformances of a corporation need', () => {
-            it('refuse the settings of a corporation without its company and register, '
+            it('refuse the settings of a corporation or a GmbH & Co. KG without its company and register, '
                 + 'and take those of another legal form without', async () => {
                 const tenantId: string = UUIDUtilities.generate();
 
@@ -937,6 +1014,12 @@ export function describeBookkeepingReports(dataSourceName: string): void {
                         legalForms: [{ legalForm: 'GmbH', validFrom: day('2020-01-01') }],
                         company: { name: 'Acme GmbH', seat: 'Berlin' }
                     })).rejects.toThrow(BadRequestError);
+                    // a partnership held to the rules of a corporation, § 264a HGB
+                    await expect(journal().createSettings({
+                        currency: 'EUR',
+                        legalForms: [{ legalForm: 'GmbH & Co. KG', validFrom: day('2020-01-01') }]
+                    })).rejects.toThrow('The bookkeeping settings of a GmbH & Co. KG need the name, seat, registerCourt, '
+                        + 'registerNumber of its company, § 264 (1a) HGB.');
                     const settings: BookkeepingSettings = await journal().createSettings({
                         currency: 'EUR',
                         legalForms: [{ legalForm: 'e.K.', validFrom: day('2020-01-01') }]
@@ -953,6 +1036,49 @@ export function describeBookkeepingReports(dataSourceName: string): void {
                     expect(changed.company).toEqual(testCompany);
                     await expect(journal().updateSettings({ company: null })).rejects.toThrow(BadRequestError);
                 });
+            });
+
+            it('warn of a legal form neither a conformance applies to nor the options name, created or appended, '
+                + 'which would keep books to no rules, and store it', async () => {
+                const warn: jest.SpiedFunction<LoggerInterface['warn']> = jest.spyOn(inject(ZIBRI_DI_TOKENS.LOGGER), 'warn');
+                const warningsOf: (legalForm: string) => number = legalForm => warn.mock.calls
+                    .filter(([message]) => typeof message === 'string' && message.startsWith(`The legal form "${legalForm}" `))
+                    .length;
+
+                try {
+                    await inTenant(UUIDUtilities.generate(), async () => {
+                        // a name the conformance of a UG does not know, which would leave out its legal reserve
+                        await journal().createSettings({
+                            currency: 'EUR',
+                            legalForms: [{ legalForm: 'UG (haftungsbeschränkt)', validFrom: day('2020-01-01') }],
+                            company: testCompany
+                        });
+                        expect(warningsOf('UG (haftungsbeschränkt)')).toBe(1);
+                        expect((await journal().findSettings())?.legalForms.map(form => form.legalForm))
+                            .toEqual(['UG (haftungsbeschränkt)']);
+                    });
+
+                    await inTenant(UUIDUtilities.generate(), async () => {
+                        // one a conformance applies to, and one the options name as without rules
+                        await journal().createSettings({
+                            currency: 'EUR',
+                            legalForms: [{ legalForm: 'e.K.', validFrom: day('2020-01-01') }],
+                            company: testCompany
+                        });
+                        await journal().updateSettings({ legalForm: { legalForm: 'UG', validFrom: day('2026-01-01') } });
+                        expect(warningsOf('e.K.')).toBe(0);
+                        expect(warningsOf('UG')).toBe(0);
+
+                        const appended: BookkeepingLegalForm = { legalForm: 'UG (haftungsbeschränkt)', validFrom: day('2027-01-01') };
+                        await journal().updateSettings({ legalForm: appended });
+                        expect(warningsOf('UG (haftungsbeschränkt)')).toBe(2);
+                        expect((await journal().findSettings())?.legalForms.map(form => form.legalForm))
+                            .toEqual(['e.K.', 'UG', 'UG (haftungsbeschränkt)']);
+                    });
+                }
+                finally {
+                    warn.mockRestore();
+                }
             });
 
             it('refuse posting rules of a UG without the accounts of its legal reserve, '
@@ -1079,6 +1205,61 @@ export function describeBookkeepingReports(dataSourceName: string): void {
                         'equity-and-liabilities.A.V': '7500.00'
                     });
                     expect(await reports().resolveBalanceSheet(closedYear.id, HGB_BALANCE_SHEET.id)).toEqual(archived.statement);
+                });
+            });
+
+            it('is proposed from the entries and the posting rules of the transaction given, such as of an import', async () => {
+                const books: HandBooks = await createHandBooks(
+                    [{ legalForm: 'UG', validFrom: day('2020-01-01') }],
+                    { start: day('2026-01-01'), averageEmployees: 1 }
+                );
+
+                await inTenant(books.tenantId, async () => {
+                    await accounts().dataSource.runInTransaction(
+                        async started => {
+                            await inject(ZIBRI_BOOKKEEPING_PLUGIN_DI_TOKENS.POSTING_RULE_SERVICE).createRuleSet(
+                                {
+                                    fiscalYearId: books.fiscalYear.id,
+                                    rules: {
+                                        ...EMPTY_RULES,
+                                        legalReserveAccountId: books.accounts.reserve.id,
+                                        reserveAllocationAccountId: books.accounts.allocation.id
+                                    }
+                                },
+                                started
+                            );
+                            await journal().post(
+                                {
+                                    documentDate: day('2026-03-01'),
+                                    postingDate: day('2026-03-01'),
+                                    text: 'bank to revenue',
+                                    lines: [
+                                        { accountId: books.accounts.bank.id, debit: new BigNumber('10000.00'), credit: null },
+                                        { accountId: books.accounts.revenue.id, debit: null, credit: new BigNumber('10000.00') }
+                                    ]
+                                },
+                                started
+                            );
+                            const [proposal, ...others] = await journal().resolveClosingProposals(books.fiscalYear.id, started);
+                            if (proposal == undefined) {
+                                throw new Error('The legal reserve was not proposed.');
+                            }
+
+                            // a quarter of the 10,000.00 posted in the transaction, on the accounts of its rule set
+                            expect(others).toEqual([]);
+                            expect(proposal.entry.lines.map(l => [l.accountId, l.debit?.toFixed(2) ?? null, l.credit?.toFixed(2) ?? null]))
+                                .toEqual([
+                                    [books.accounts.allocation.id, '2500.00', null],
+                                    [books.accounts.reserve.id, null, '2500.00']
+                                ]);
+                            await journal().post(proposal.entry, started);
+                            await journal().closeFiscalYear(books.fiscalYear.id, { resultAccountId: books.accounts.carried.id }, started);
+                        },
+                        { maxAttempts: 1 }
+                    );
+
+                    expect((await inject<Repository<FiscalYear>>(repositoryTokenFor(FiscalYear)).findById(books.fiscalYear.id)).closedAt)
+                        .toBeInstanceOf(Date);
                 });
             });
 
