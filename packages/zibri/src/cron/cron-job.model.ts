@@ -165,7 +165,7 @@ export abstract class CronJob {
     /**
      * The runs going on right now, which shutdown waits for.
      */
-    private readonly runs: Set<Promise<void>> = new Set();
+    private readonly runsInFlight: Set<Promise<void>> = new Set();
 
     // eslint-disable-next-line jsdoc/require-returns
     /**
@@ -428,12 +428,12 @@ export abstract class CronJob {
                 this.logger.error(new InternalError(`cron job "${this.name}": failed`, { cause: error }));
             }
         })();
-        this.runs.add(run);
+        this.runsInFlight.add(run);
         try {
             await run;
         }
         finally {
-            this.runs.delete(run);
+            this.runsInFlight.delete(run);
         }
     }
 
@@ -487,7 +487,7 @@ export abstract class CronJob {
         this.stopping.abort();
         this.stopSchedule();
         // a run that outlived the application finished against a released container
-        await Promise.all(this.runs);
+        await Promise.all(this.runsInFlight);
     }
 
     /**
